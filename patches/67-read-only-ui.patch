@@ -78,6 +78,20 @@ diff -ru -U2 a/init/sprite/imps/SpriteHead.java b/init/sprite/imps/SpriteHead.ja
  		
  		if (count < (r2 & 0x0FF))
  			return false;
+diff -ru -U2 a/settlement/recipe/RecipeRatesPlayer.java b/settlement/recipe/RecipeRatesPlayer.java
+--- a/settlement/recipe/RecipeRatesPlayer.java	2026-05-29 12:21:22.000000000 -0400
++++ b/settlement/recipe/RecipeRatesPlayer.java	2026-11-29 16:25:43.442513300 -0500
+@@ -112,8 +112,8 @@
+ 	};
+ 	
+ 	private void calc() {
+-		if (rateI == GAME.updateI())
+-			return;
++		if (rateI == GAME.updateI() || sosdet.Hooks.outsideStep())
++			return; // SOSDET: a workshop panel's bonus line reads the step's rates; only the step moves the cursor and the saved bonuses
+ 		rateI = GAME.updateI();
+ 		
+ 		{
 diff -ru -U2 a/settlement/room/home/house/HomeInstance.java b/settlement/room/home/house/HomeInstance.java
 --- a/settlement/room/home/house/HomeInstance.java	2026-06-17 18:46:32.000000000 +0500
 +++ b/settlement/room/home/house/HomeInstance.java	2026-11-06 20:34:49.019147600 +0500
