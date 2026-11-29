@@ -1,3 +1,15 @@
+diff -ru -U2 a/game/events/advice/EventAdvisor.java b/game/events/advice/EventAdvisor.java
+--- a/game/events/advice/EventAdvisor.java	2026-04-06 08:52:04.000000000 -0400
++++ b/game/events/advice/EventAdvisor.java	2026-11-29 14:09:13.172182200 -0500
+@@ -95,7 +95,7 @@
+ 	protected void update(double ds) {
+ 		if (!toggled)
+ 			return;
+-		if (!VIEW.s().isActive()) {
++		if (!sosdet.Hooks.cityView(VIEW.s().isActive())) { // SOSDET: with a shared city the hints tick on every PC alike, whoever looks at the world map
+ 			timer = 3;
+ 			return;
+ 		}
 diff -ru -U2 a/settlement/environment/SettEnvMap.java b/settlement/environment/SettEnvMap.java
 --- a/settlement/environment/SettEnvMap.java	2026-06-17 10:48:04.000000000 +0500
 +++ b/settlement/environment/SettEnvMap.java	2026-10-24 20:18:27.066875300 +0500
@@ -149,7 +161,8 @@ diff -ru -U2 a/view/main/VIEW.java b/view/main/VIEW.java
  		}
  
  		if (KEYS.MAIN().SWAP.consumeClick()) {
-@@ -250,11 +252,13 @@
+@@ -249,12 +251,14 @@
+ 			SPRITES.loader().minify(false, Dic.¤¤SAVING);
  		}
  		
 -		if (KEYS.MAIN().QUICKLOAD.consumeClick() && GameLoader.quickload()) {
