@@ -53,6 +53,41 @@ public final class RoomActions {
     /** Queues the action named by {@code a[0]} to run outside the step; false if this area has no such action. */
     public static boolean run(String[] a) {
         switch (a[0]) {
+        case "uiclicks": // uiclicks: what only this PC's UI changes (engine ADR 0005): the notification bar's room
+            // notices (a finished-room notice only this PC still has, then each queue's click), every message read, and
+            // every title's "new" badge hovered away; none is a command, so it stays on this PC
+            Rig.later(() -> {
+                int c = SETT.TWIDTH / 2;
+                SETT.ROOMS().stats.finished().add(c, c);
+                SETT.ROOMS().stats.finished().poll();
+                SETT.ROOMS().stats.broken().poll();
+                SETT.ROOMS().stats.finished().add(c, c + 1);
+                int read = 0;
+                try {
+                    java.lang.reflect.Field all = view.ui.message.Messages.class.getDeclaredField("all");
+                    all.setAccessible(true);
+                    java.lang.reflect.Field isRead = view.ui.message.Message.class.getDeclaredField("isRead");
+                    isRead.setAccessible(true);
+                    snake2d.util.sets.LIST<?> messages = (snake2d.util.sets.LIST<?>) all.get(view.main.VIEW.messages());
+                    for (int i = 0; i < messages.size(); i++) {
+                        isRead.setBoolean(messages.get(i), true);
+                        read++;
+                    }
+                    java.lang.reflect.Field titles = game.faction.player.PTitles.class.getDeclaredField("titles");
+                    titles.setAccessible(true);
+                    snake2d.util.sets.LIST<?> ts = (snake2d.util.sets.LIST<?>) titles.get(game.faction.FACTIONS.player().titles);
+                    for (int i = 0; i < ts.size(); i++) {
+                        java.lang.reflect.Field isNew = ts.get(i).getClass().getDeclaredField("isNew");
+                        isNew.setAccessible(true);
+                        isNew.setBoolean(ts.get(i), false);
+                    }
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("SOSDET rig: uiclicks", e);
+                }
+                Rig.note("ui clicks at step " + sosdet.Engine.step() + ": " + SETT.ROOMS().stats.finished().amount()
+                        + " finished-room notices left, " + read + " messages read");
+            });
+            return true;
         case "room-activate": // room-activate <kind> 1|0: the room panel's on/off button
             Rig.later(() -> room(a[1]).activate(on(a[2])));
             return true;

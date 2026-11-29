@@ -113,6 +113,12 @@ import view.main.VIEW;
  *   inbattle &lt;steps&gt; &lt;action...&gt;       a player action (as cmd), once, that many steps after a map battle's Start
  *                                       (SOS-41: a world command in a battle is skipped)
  *   nudge &lt;step&gt;                        forced desync: at that step, inside it, one soldier gets fatal injuries
+ *   citynudge &lt;step&gt;                    forced city-only desync (engine ADR 0005): at that step, inside it, the grass
+ *                                       of the map's middle tile grows by one on this copy only
+ *   citydump &lt;step&gt; &lt;name&gt;             at that step, inside it: the save data of the first city part whose name
+ *                                       contains &lt;name&gt; (spaces as _), to &lt;tag&gt;-citydump-&lt;step&gt;.bin
+ *   cityparts &lt;step&gt;                    at that step, inside it: every city part's bytes, save time and hash, to
+ *                                       &lt;tag&gt;-cityparts-&lt;step&gt;.txt (the city section, SOS city hash)
  *   resyncat &lt;step&gt; &lt;save&gt; &lt;state&gt;     host: hold the run at that step, save the resync there and load it
  *   resyncnow &lt;save&gt; &lt;state&gt;           host: save the resync at the current step and load it
  *   resyncload &lt;save&gt; &lt;state&gt;          peer: load the host's resync and run on from its step
@@ -246,6 +252,10 @@ public final class Rig implements SCRIPT {
         /** Resyncs loaded: a desync after the first gets its own report file. */
         private int resyncs;
         private long nudgeStep = -1;
+        private long cityNudgeStep = -1;
+        private final List<Long> cityPartsSteps = new ArrayList<>();
+        private long cityDumpStep = -1;
+        private String cityDumpName;
         // pacing (SOS-38, in the engine since SOS-42): the host runs at most that many steps past its slowest peer
         private long paceLead;
         /** A slow link to the other copies (SOS-94): what this copy reads from them arrives late. */
@@ -407,6 +417,17 @@ public final class Rig implements SCRIPT {
             }
             if (step == nudgeStep) {
                 nudge();
+            }
+            if (step == cityNudgeStep) {
+                int c = SETT.TWIDTH / 2;
+                SETT.GRASS().grow(c, c, 1);
+                event("citynudged", String.format(Locale.ROOT, "\"step\":%d,\"tile\":%d", step, c));
+            }
+            if (cityPartsSteps.contains(step)) {
+                cityParts(step);
+            }
+            if (step == cityDumpStep) {
+                cityDump(step);
             }
             try {
                 log.write(step + "," + Long.toHexString(stateHash()) + "," + men() + ","
@@ -930,8 +951,10 @@ public final class Rig implements SCRIPT {
                 for (String name : d.sections()) {
                     sections.append(sections.length() == 0 ? "\"" : ",\"").append(name).append('"');
                 }
-                event("desync", String.format(Locale.ROOT, "\"step\":%d,\"pc\":%d,\"noticedAt\":%d,\"sections\":[%s],\"divisions\":%s,\"resyncs\":%d",
-                        d.step, d.pc, d.noticedAt, sections, Arrays.toString(d.divisions()), resyncs));
+                String cityPart = Engine.desyncCityPart();
+                event("desync", String.format(Locale.ROOT, "\"step\":%d,\"pc\":%d,\"noticedAt\":%d,\"sections\":[%s],\"divisions\":%s,"
+                        + "\"resyncs\":%d,\"cityStep\":%d,\"cityPart\":\"%s\"", d.step, d.pc, d.noticedAt, sections,
+                        Arrays.toString(d.divisions()), resyncs, d.cityStep(), cityPart == null ? "" : clean(cityPart)));
             }
             String detail = d == null || detailReported ? null : Engine.desyncDetail();
             if (detail != null) {
@@ -999,6 +1022,47 @@ public final class Rig implements SCRIPT {
                 }
             }
             event("error", "\"message\":\"nudge: no soldier\"");
+        }
+
+        /** The city section's parts at this step, as the engine hashes them: bytes, times and hashes, one line each. */
+        private void cityParts(long step) {
+            if (cityProbe == null) {
+                cityProbe = new sosdet.game.GameCity();
+            }
+            String text;
+            try {
+                text = cityProbe.probe();
+            } catch (RuntimeException | LinkageError e) { // the probe's one boundary: its failure is the run's finding
+                java.io.StringWriter w = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(w));
+                text = w.toString();
+            }
+            try {
+                Files.write(dir.resolve(tag + "-cityparts-" + step + ".txt"), text.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException e) {
+                throw new IllegalStateException("SOSDET rig: cannot write the city parts", e);
+            }
+            event("citypartsdone", "\"step\":" + step);
+        }
+
+        private sosdet.game.GameCity cityProbe;
+
+        /** One city part's save data at this step, as the engine hashes it, for comparing two copies byte by byte. */
+        private void cityDump(long step) {
+            if (cityProbe == null) {
+                cityProbe = new sosdet.game.GameCity();
+            }
+            byte[] bytes = cityProbe.dump(cityDumpName);
+            if (bytes == null) {
+                event("error", "\"message\":\"citydump: no city part " + clean(cityDumpName) + "\"");
+                return;
+            }
+            try {
+                Files.write(dir.resolve(tag + "-citydump-" + step + ".bin"), bytes);
+            } catch (IOException e) {
+                throw new IllegalStateException("SOSDET rig: cannot write the city dump", e);
+            }
+            event("citydumped", "\"step\":" + step + ",\"bytes\":" + bytes.length);
         }
 
         /** Host: saves the resync at the current step (between steps), then loads it like every peer. */
@@ -1661,6 +1725,19 @@ public final class Rig implements SCRIPT {
             case "nudge":
                 nudgeStep = Long.parseLong(c[1]);
                 event("nudge", "\"step\":" + nudgeStep);
+                return;
+            case "citynudge":
+                cityNudgeStep = Long.parseLong(c[1]);
+                event("citynudge", "\"step\":" + cityNudgeStep);
+                return;
+            case "citydump":
+                cityDumpStep = Long.parseLong(c[1]);
+                cityDumpName = c[2].replace('_', ' ');
+                event("citydump", "\"step\":" + cityDumpStep);
+                return;
+            case "cityparts":
+                cityPartsSteps.add(Long.parseLong(c[1]));
+                event("cityparts", "\"step\":" + c[1]);
                 return;
             case "run":
                 run(c[1].equals("city"), Long.parseLong(c[2]), Double.parseDouble(c[3]), c[4]);

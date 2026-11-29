@@ -60,6 +60,14 @@ python rig\rig.py field --tag D1 --copies 2 --steps 1200 --nudge 601
 
 `--nudge STEP` forces a desync: at that step, inside it, one soldier of the last copy (or `--nudge-copy K`) gets fatal injuries; the game kills them on their next update. The run doesn't stop at the difference. It passes when every copy's engine reports it at the first hashed step at or after `STEP`, in the `soldiers` section, against the nudged copy (SOS-29 acceptance).
 
+The shared city's section (engine ADR 0005), in co-op runs:
+
+```
+python rig\rig.py city --tag D2 --save <file> --copies 3 --speeds 5,7,8 --steps 2400 --city-nudge 1000 --on-desync exit
+```
+
+`--city-nudge STEP` forces a city-only desync: at that step, inside it, the grass of the map's middle tile grows by one in the last copy (or `--nudge-copy K`). It passes when every copy's engine names the city part `tiles Grass` against the nudged copy; the summary gives each copy's record step, the step that hashed the part and the latency from the change. The engine holds every copy at the desync, so `--on-desync exit` ends the run there (each copy saves `desync-exit.save`). `--city-dump STEP:NAME` writes, in every copy at that step, the save data of the first city part whose name holds NAME (`_` for spaces), as the engine hashes it (`<tag>-citydump-<step>.bin`): compare two copies' files byte by byte to find the field. `--city-parts STEP[,STEP]` writes every city part's bytes, its first and warm save-and-hash times (min, median, max of 15) and its hash (`<tag>-cityparts-<step>.txt`); between copies the hashes must match. The player action `uiclicks` (`--cmds "2: uiclicks"`) does what only one PC's UI does: a finished-room notice only that copy has, the notification bar's clicks, every message read, every title's "new" badge hovered away; the copies must stay identical.
+
 ## Resync
 
 ```
@@ -280,4 +288,4 @@ In the field battle the first frame after the battle save loads is left out (own
 - **Battle:** every soldier in a division (index, id, position, speed, injuries, division).
 - **City:** every person and animal (index, type, id, position, speed; people also injuries).
 
-Rooms, stock and stats are not hashed; a difference there shows up in the entities a few steps later. The engine's own state hash is another thing: see "State hashes and desyncs".
+Rooms, stock and stats are not in this per-step log; a difference there shows up in the entities a few steps later. The engine's own state hash is another thing, and in co-op its city section covers them: see "State hashes and desyncs".
