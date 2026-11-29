@@ -55,6 +55,31 @@ class StreamsTest {
     }
 
     /**
+     * A resync loads on PCs that stand at different steps (in the rig the host saves at 3000 while its peers have run
+     * to 3040). A step that drew nothing after its last reseed left that reseed waiting, so the load's first draw took
+     * the step's seed instead of the load's, and the game the load built (the lightning's timers, a stage's acts, the
+     * traits' totals) came out differently on each PC. Seeded by hand, the load draws from the load's seed alone.
+     */
+    @Test
+    void aLoadSeededByHandIgnoresAReseedTheLastStepLeftWaiting() {
+        Random a = new Random(1);
+        Random b = new Random(2);
+        Streams pcA = new Streams();
+        Streams pcB = new Streams();
+        pcA.reseed(3000); // each PC's last step reseeded and drew nothing after
+        pcB.reseed(3040);
+        a.setSeed(99); // the load's seed, as RND.setSeed does
+        b.setSeed(99);
+        pcA.seeded();
+        pcB.seeded();
+        pcA.enter();
+        pcB.enter();
+        int expected = new Random(99).nextInt();
+        assertEquals(expected, pcA.pick(a).nextInt());
+        assertEquals(expected, pcB.pick(b).nextInt());
+    }
+
+    /**
      * SOS-223: a message's window is built only on the PC whose player the message is for (SOS-89). A random text
      * picked while it was built was a world draw there alone, so the clock split by one draw (248018 against 248017
      * in the 2026-11-17 playtest, after an NPC's help against raiders). Built inside cosmetic, every PC counts alike
