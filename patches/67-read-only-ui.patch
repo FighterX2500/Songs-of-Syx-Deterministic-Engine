@@ -10,6 +10,17 @@ diff -ru -U2 a/game/battle/util/Boosts.java b/game/battle/util/Boosts.java
  				checkI = GAME.updateI();
  				badd.set(bo, false);
  				bmul.set(bo, true);
+diff -ru -U2 a/game/events/citizen/EventCitizenEmmigrate.java b/game/events/citizen/EventCitizenEmmigrate.java
+--- a/game/events/citizen/EventCitizenEmmigrate.java	2026-06-17 10:48:06.000000000 -0400
++++ b/game/events/citizen/EventCitizenEmmigrate.java	2026-11-29 16:31:24.590907500 -0500
+@@ -71,6 +71,7 @@
+ 	
+ 	public boolean shouldEmigrate(Race r) {
+ 		if (STATS.POP().POP.data(HCLASSES.CITIZEN()).get(r) == 0) {
++			if (!sosdet.Hooks.outsideStep()) // SOSDET: the immigration panel asks too; only the step clears the saved count
+ 			emmigrations[r.index()] = 0;
+ 			return false;
+ 		}
 diff -ru -U2 a/game/faction/trade/ResourcePrices.java b/game/faction/trade/ResourcePrices.java
 --- a/game/faction/trade/ResourcePrices.java	2026-06-17 10:48:04.000000000 +0500
 +++ b/game/faction/trade/ResourcePrices.java	2026-11-06 20:34:49.012199500 +0500
