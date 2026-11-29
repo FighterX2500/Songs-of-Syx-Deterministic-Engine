@@ -360,6 +360,10 @@ public final class Hooks {
             s.part = StepParts.CITY; // a stationed ally's soldiers come into the fight, stay in it and leave it (SOS-234)
             sosdet.game.GameStationedDivs.get().cityStep(s.cityHuman());
         }
+        if (s.plans().inGame()) { // unit tests have no game
+            s.part = -1; // a shared city's part of its save data, every step (engine ADR 0005); nothing in own-city mode
+            s.hashes.cityStep(step, s.source());
+        }
         if (s.hashes.due(step)) {
             // an own city's draws are its own: the world part's alone are counted (ADR 0005 §1); in a battle every PC
             // runs the same game, its draws counted from the battle's load (plan 0006)

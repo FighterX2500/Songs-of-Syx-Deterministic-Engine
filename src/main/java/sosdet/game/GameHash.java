@@ -56,6 +56,8 @@ public final class GameHash implements StateSource {
     private static final int FIELDS = 12;
 
     private final GameCodec codec = new GameCodec(MAX_SAVE_BYTES);
+    /** A shared city's save data, one part a step (engine ADR 0005). */
+    private final GameCity city = new GameCity();
     private final long[] keptStep = new long[KEPT];
     private long[][] kept;
     private int keptCount;
@@ -612,6 +614,21 @@ public final class GameHash implements StateSource {
                     f[o + 11]));
         }
         return b.toString();
+    }
+
+    @Override
+    public void city(long step, int interval, long[] parts) {
+        city.hash(step, interval, parts);
+    }
+
+    @Override
+    public String cityPart(long step, int slot) {
+        return city.nameAt(step, slot);
+    }
+
+    @Override
+    public String describeCity(long step, int slot) {
+        return city.describeAt(step, slot);
     }
 
     @Override

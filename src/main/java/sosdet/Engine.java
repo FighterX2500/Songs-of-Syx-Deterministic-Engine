@@ -2531,6 +2531,16 @@ public final class Engine {
     }
 
     /**
+     * A shared city's desync (engine ADR 0005): the city part that first differed, as {@code desync().cityStep()} names
+     * it, for the mod's window; null with no desync or when the city section is the same. Between steps.
+     */
+    public static String desyncCityPart() {
+        Session s = required();
+        Desync d = s.hashes.desync();
+        return d == null || d.cityStep() < 0 ? null : s.source().cityPart(d.cityStep(), d.citySlot());
+    }
+
+    /**
      * Debugging: record where in the game's code every simulation draw comes from, for the last {@code keepSteps}
      * steps (0: off). Slow; for hunting a desync, not for play.
      */
@@ -2653,7 +2663,8 @@ public final class Engine {
                 t.percentileMs(0.999), t.maxMs(), t.over100Ms(), t.over1S(), s.ai().mode(), s.ai().applied(),
                 s.ai().applied(AiEntry.ARTILLERY), s.ai().pending(), s.ai().appliedOrders(), s.ai().applied(AiEntry.COMMAND),
                 s.ai().commandsSkipped(), s.clock.agreedSpeed(),
-                s.hashes.taken(), s.hashes.meanMs(), s.hashes.maxMs(),
+                s.hashes.taken(), s.hashes.meanMs(), s.hashes.maxMs(), s.hashes.cityTaken(), s.hashes.cityMeanMs(),
+                s.hashes.cityMaxMs(),
                 s.hashes.compared(), s.hashes.missed(), s.reportsTaken, s.reportNanos, s.reportBytes, s.reportMaxBytes,
                 s.reportMisses, s.city == null ? 0 : s.city.layout().count(Shape.BOOST),
                 s.city == null ? 0 : s.city.layout().count(Shape.VALUE), s.txns.applied(), s.txns.skipped(),
