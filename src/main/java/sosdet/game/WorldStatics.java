@@ -2,6 +2,8 @@ package sosdet.game;
 
 import java.lang.reflect.Field;
 
+import game.battle.thread.order.BattleOrderTask;
+
 /**
  * The world's and the city's static state that vanilla never clears between games in one process, reset at every load in a session
  * (SOS-35), so a PC that loads in a fresh process and one that played before both start from the same values. One
@@ -14,6 +16,10 @@ import java.lang.reflect.Field;
  * <li>{@code RDRace.RDRacePopulation.upI} and {@code RoomEmploymentIns.employeesI}/{@code employeesO}: the tick a
  * region's race target and a room's employee list were last cached at (SOS-36). A PC that already ran a tick of its own
  * timeline (a resync load) could find that tick's old cache valid after the load. Back to -1 (and no room).</li>
+ * <li>{@code BattleOrderUpdater.Plan.task}: the battle orders' static scratch task. An inactive division's order is
+ * stopped or moved through it without loading the division's own task first, so its saved and hashed target is
+ * whatever the last division updated in this process left there, a battle or a game ago. Back to a new task's
+ * values, the ones a fresh process starts with.</li>
  * </ul>
  *
  * <p>In a process that hasn't built a game yet (a campaign resumed from the menu, SOS-64), every one of them still holds
@@ -30,6 +36,7 @@ public final class WorldStatics {
     private static final Class<?> EMPLOYMENT = className("settlement.room.main.employment.RoomEmploymentIns");
     private static final Field EMPLOYEES_UP = field(EMPLOYMENT, "employeesI");
     private static final Field EMPLOYEES_ROOM = field(EMPLOYMENT, "employeesO");
+    private static final Field ORDER_TASK = field(className("game.battle.thread.order.BattleOrderUpdater$Plan"), "task");
     /** The game's clock: set when the first game is built, never cleared. */
     private static final Field CLOCK = field(className("game.time.TIME"), "t");
 
@@ -47,6 +54,7 @@ public final class WorldStatics {
             RACE_TARGET_UP.setInt(null, -1);
             EMPLOYEES_UP.setInt(null, -1);
             EMPLOYEES_ROOM.set(null, null);
+            ((BattleOrderTask) ORDER_TASK.get(null)).copy(new BattleOrderTask());
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("SOSDET: cannot reset the world's static state" + VERSION, e);
         }
