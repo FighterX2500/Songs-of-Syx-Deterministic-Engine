@@ -49,6 +49,7 @@ Status: **done** (hooked, with its command id), **to do**, or why it needs no co
 | rooms | `HaulerInstance` `setResource(RESOURCE)`, `fetchingSet(boolean)`, `prioSet()`, `storingSet(boolean)` | B | done: 2012-2015 |
 | rooms | `ImportInstance` `allocate(RESOURCE)` | B | done: 2016 importAllocate |
 | rooms | `StationInstance` `allocate(RESOURCE, int)` | B | done: 2017 stationAllocate |
+| rooms | `StationInstance` `setPrepared(double)`, `unreserve(RESOURCE)` at `station.Gui` (the prep button, a resource row's button) | B | done: 2047 stationPrepare, 2048 stationUnreserve (found in a shared city: Stonefletcher co-op fork) |
 | rooms | `TransportInstance` `fetchingSet(boolean)` | B | done: 2018 transportFetching |
 | rooms | `settlement.room.infra.transport.Cart` `resourceSet(RESOURCE, TransportInstance)` | B | done: 2020 transportResource (call site) |
 | rooms | `StockpileInstance` `fetchingSet(boolean)`, `prioritizeToggle()`, `storingSet(boolean)`, `allocateCrate(RESOURCE, int)`, `setSpecialAmount(RESOURCE, int)` | B | done: 2021-2025 |
