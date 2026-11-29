@@ -36,4 +36,26 @@ public interface StateSource {
      * {@code <part> <index> <hash>}, in a fixed order, so two PCs' reports compare line by line (SOS-250).
      */
     String describeWorld(long step, boolean[] differs);
+
+    /**
+     * A shared city's parts for {@code step}, hashed (engine ADR 0005): the parts whose number is {@code step % interval},
+     * in order, one a slot of {@code parts} (zeroed), the last slot holding the rest, so the parts depend only on the
+     * step and the city and every {@code interval} steps cover it once. Called on the simulation thread at the end of
+     * every step of a shared city; it must not allocate, draw random numbers or change anything. No city by default.
+     */
+    default void city(long step, int interval, long[] parts) {
+    }
+
+    /** The name of the city part in {@code slot} at {@code step}, for a desync report and the mod's window (not in the step). */
+    default String cityPart(long step, int slot) {
+        return "none";
+    }
+
+    /**
+     * The city part in {@code slot} at {@code step}, item by item as it is now (a room type, a stats table, a person), one
+     * line each, {@code <item> <hash>}, so two PCs' reports compare line by line. Not in the step.
+     */
+    default String describeCity(long step, int slot) {
+        return "";
+    }
 }

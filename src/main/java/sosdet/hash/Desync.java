@@ -23,9 +23,12 @@ public final class Desync {
     private final long[] remoteParts;
     private final long[] localReport;
     private final long[] remoteReport;
+    private final long cityStep;
+    private final int citySlot;
 
     Desync(long step, int pc, long noticedAt, long[] local, long[] remote, int[] divisions, long[] clockParts,
-            long[] localParts, long[] remoteParts, long[] localReport, long[] remoteReport) {
+            long[] localParts, long[] remoteParts, long[] localReport, long[] remoteReport, long cityStep,
+            int citySlot) {
         this.step = step;
         this.pc = pc;
         this.noticedAt = noticedAt;
@@ -37,6 +40,22 @@ public final class Desync {
         this.remoteParts = remoteParts.clone();
         this.localReport = localReport.clone();
         this.remoteReport = remoteReport.clone();
+        this.cityStep = cityStep;
+        this.citySlot = citySlot;
+    }
+
+    /**
+     * The first step whose city parts differ (engine ADR 0005): that step's part in {@link #citySlot}, named by
+     * {@link StateSource#cityPart}, is where the shared city went differently, at that step or before it. -1 when the
+     * city section is the same.
+     */
+    public long cityStep() {
+        return cityStep;
+    }
+
+    /** Which of {@link #cityStep}'s parts differs first, 0 to {@link HashLog#CITY_SLOTS} - 1; -1 with no city difference. */
+    public int citySlot() {
+        return citySlot;
     }
 
     /** The names of the sections that differ, in {@link HashLog#SECTION_NAMES} order. */
@@ -108,6 +127,9 @@ public final class Desync {
                     : i == HashLog.REPORT && !reportParts.isEmpty() ? ", first in part " + reportParts.get(0) + " ("
                             + String.join(", ", reportParts) + "; " + reportParts.size() + " of " + HashLog.REPORT_PARTS
                             + " parts)" : "";
+            if (i == HashLog.CITY && cityStep >= 0) {
+                from = ", part " + names.cityPart(cityStep, citySlot) + " at step " + cityStep;
+            }
             b.append(String.format(Locale.ROOT, "  %-12s %016x %016x%s%s%n", HashLog.SECTION_NAMES[i], local[i], remote[i],
                     local[i] != remote[i] ? "  DIFFERS" : "", from));
         }
@@ -130,6 +152,11 @@ public final class Desync {
                 differs[i] = localParts[i] != remoteParts[i];
             }
             b.append(names.describeWorld(step, differs));
+        }
+        if (cityStep >= 0) {
+            b.append("\nThe city part ").append(names.cityPart(cityStep, citySlot)).append(", hashed at step ")
+                    .append(cityStep).append(", item by item now (compare with the other PC's report):\n");
+            b.append(names.describeCity(cityStep, citySlot));
         }
         b.append("\nAI log entries applied last (step, sequence, kind, division):\n");
         lines(b, recentAi);

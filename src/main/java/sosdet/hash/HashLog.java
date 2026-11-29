@@ -1,6 +1,9 @@
 package sosdet.hash;
 
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,12 +19,19 @@ import sosdet.report.ReportParts;
  * <p>The hashes as bytes: a header (magic, format version, interval, sections, divisions), then one record per hash:
  * step, epoch, the PC's capacity (steps a second it could run, -1 unknown; SOS-94), total, the sections, the world
  * section's {@link #WORLD_PARTS} running hashes (SOS-250), the report section's {@link #REPORT_PARTS} part hashes
- * (N9), one hash per division's soldiers. The epoch counts resyncs: hashes taken before the last resync are never
- * compared with those taken after it. After a desync a PC also sends one detail record ({@link #detailOut}): the
- * marker {@link #DETAIL} in place of a step, the epoch, the desync's step, a length and the bytes the engine gave, so
- * the other PCs can show both PCs' values.
+ * (N9), the city section's {@link #interval()} x {@link #CITY_SLOTS} part hashes, one hash per division's soldiers.
+ * The epoch counts resyncs: hashes taken before the last resync are never compared with those taken after it. After a
+ * desync a PC also sends one detail record ({@link #detailOut}): the marker {@link #DETAIL} in place of a step, the
+ * epoch, the desync's step, a length and the bytes the engine gave, so the other PCs can show both PCs' values.
  *
- * <p>Taking a hash ({@link #take}) runs in the step: no allocation, except once for the ring and on a desync.
+ * <p>The city section (a shared city, co-op; engine ADR 0005): the city's save data is cut into parts, and at the end
+ * of every step the source hashes the parts whose number is the step's remainder by the interval ({@link #cityStep}),
+ * so every record covers the whole city once. A record carries each step's parts since the record before, up to
+ * {@link #CITY_SLOTS} a step (the last slot holds the rest of that step's parts), 0 for a step this PC didn't hash in
+ * this epoch; the first slot that differs names the part ({@link Desync#cityStep}, {@link Desync#citySlot}).
+ *
+ * <p>Taking a hash ({@link #take}) and a city step run in the step: no allocation, except once for the ring and on a
+ * desync.
  */
 public final class HashLog {
 
@@ -41,9 +51,13 @@ public final class HashLog {
     public static final int WORLD = 5;
     /** The city report the world part reads (ADR 0005 §2, SOS-38). */
     public static final int REPORT = 6;
-    public static final int SECTIONS = 7;
+    /** A shared city's save data, one part a step (engine ADR 0005); 0 in own-city mode. */
+    public static final int CITY = 7;
+    public static final int SECTIONS = 8;
+    /** City parts a step carried one by one in a record; a step's parts past the last slot share it. */
+    public static final int CITY_SLOTS = 4;
     static final String[] SECTION_NAMES = {"clock", "soldiers", "divisions", "projectiles", "entities", "world",
-            "report"};
+            "report", "city"};
     /**
      * The world section's parts, in the order it hashes them (SOS-250). Each record carries the running hash after
      * each, so the first that differs is where the world first went differently; every later part differs with it.
@@ -59,13 +73,18 @@ public final class HashLog {
     /** In place of a step: a detail record (N9). */
     static final long DETAIL = Long.MIN_VALUE;
 
-    // 10: the report section's parts and detail records (N9); 9: the world section's parts (SOS-250); 8: each record
-    // carries its PC's capacity (SOS-94)
-    static final int FORMAT_VERSION = 10;
+    // 11: the city section and its steps (engine ADR 0005); 10: the report section's parts and detail records (N9);
+    // 9: the world section's parts (SOS-250); 8: each record carries its PC's capacity (SOS-94)
+    static final int FORMAT_VERSION = 11;
     static final int MAGIC = 0x53444853; // "SDHS"
     static final int HEADER_BYTES = 4 * 5;
     static final long FNV_OFFSET = 0xcbf29ce484222325L;
     private static final long FNV_PRIME = 0x100000001b3L;
+    private static final long WIDE_PRIME = 0x9e3779b97f4a7c15L;
+    private static final long WIDE_B = 0x632be59bd9b4e019L;
+    private static final long WIDE_C = 0x85ebca77c2b2ae63L;
+    private static final long WIDE_D = 0xc2b2ae3d27d4eb4fL;
+    private static final VarHandle LONGS = MethodHandles.byteArrayViewVarHandle(long[].class, ByteOrder.LITTLE_ENDIAN);
 
     private int interval = DEFAULT_INTERVAL;
     private boolean worldOnly;
@@ -76,6 +95,16 @@ public final class HashLog {
     private long[][] sections;
     private long[][] worldParts;
     private long[][] reportParts;
+    /** Per record, each step's city parts since the record before, oldest first, CITY_SLOTS a step (0: not hashed). */
+    private long[][] citySteps;
+    /** The city parts of the steps since the last record, CITY_SLOTS at (step % interval), with the step they were taken at. */
+    private long[] cityWindow;
+    private long[] cityWindowStep;
+    /** One step's city parts, as the source fills them. */
+    private final long[] cityParts = new long[CITY_SLOTS];
+    private long cityNanos;
+    private long cityMaxNanos;
+    private long cityTaken;
     private long[][] divisionHashes;
     private int taken;
     private long lastStep;
@@ -114,6 +143,37 @@ public final class HashLog {
         return h;
     }
 
+    /**
+     * A fast hash over bytes, for the city's save data (megabytes): four lanes of eight little-endian bytes, each a
+     * multiply and a shift, then the tail and the length. Integer arithmetic only, the same on every PC.
+     */
+    public static long mixWide(long h, byte[] bytes, int from, int to) {
+        long a = h;
+        long b = h ^ WIDE_B;
+        long c = h ^ WIDE_C;
+        long d = h ^ WIDE_D;
+        int i = from;
+        for (; i + 32 <= to; i += 32) {
+            a = wide(a, (long) LONGS.get(bytes, i));
+            b = wide(b, (long) LONGS.get(bytes, i + 8));
+            c = wide(c, (long) LONGS.get(bytes, i + 16));
+            d = wide(d, (long) LONGS.get(bytes, i + 24));
+        }
+        for (; i + 8 <= to; i += 8) {
+            a = wide(a, (long) LONGS.get(bytes, i));
+        }
+        long t = 0;
+        for (int s = 0; i < to; i++, s += 8) {
+            t |= (bytes[i] & 0xffL) << s;
+        }
+        return mix(mix(mix(mix(mix(mix(FNV_OFFSET, a), b), c), d), t), to - from);
+    }
+
+    private static long wide(long h, long v) {
+        h = (h ^ v) * WIDE_PRIME;
+        return h ^ (h >>> 31);
+    }
+
     public static long start() {
         return FNV_OFFSET;
     }
@@ -143,6 +203,31 @@ public final class HashLog {
         worldOnly = on;
     }
 
+    /**
+     * A shared city's step (engine ADR 0005): at the end of {@code step}, after its last change and before {@link #take},
+     * the source hashes that step's parts of the city. Nothing in own-city mode.
+     */
+    public void cityStep(long step, StateSource source) {
+        if (worldOnly) {
+            return;
+        }
+        long t0 = System.nanoTime();
+        if (cityWindow == null) {
+            cityWindow = new long[interval * CITY_SLOTS];
+            cityWindowStep = new long[interval];
+            Arrays.fill(cityWindowStep, -1);
+        }
+        int i = (int) (step % interval);
+        Arrays.fill(cityParts, 0);
+        source.city(step, interval, cityParts);
+        System.arraycopy(cityParts, 0, cityWindow, i * CITY_SLOTS, CITY_SLOTS);
+        cityWindowStep[i] = step;
+        long nanos = System.nanoTime() - t0;
+        cityNanos += nanos;
+        cityMaxNanos = Math.max(cityMaxNanos, nanos);
+        cityTaken++;
+    }
+
     public boolean due(long step) {
         return step > 0 && step % interval == 0;
     }
@@ -170,11 +255,14 @@ public final class HashLog {
         sec[REPORT] = report;
         System.arraycopy(reportParts, 0, this.reportParts[slot], 0, REPORT_PARTS);
         source.hash(sec, div, worldParts[slot]);
+        sec[CITY] = cityRecord(step, citySteps[slot]);
         if (worldOnly) {
             Arrays.fill(div, FNV_OFFSET);
             sec[DIVISIONS] = 0;
             sec[PROJECTILES] = 0;
             sec[ENTITIES] = 0;
+            Arrays.fill(citySteps[slot], 0);
+            sec[CITY] = 0;
         }
         long soldiers = FNV_OFFSET;
         for (long d : div) {
@@ -197,6 +285,21 @@ public final class HashLog {
         maxNanos = Math.max(maxNanos, nanos);
     }
 
+    /** Each step's city parts since the last record into {@code out}, oldest first; returns their hash. */
+    private long cityRecord(long step, long[] out) {
+        long h = FNV_OFFSET;
+        for (int k = 0; k < interval; k++) {
+            long at = step - interval + 1 + k;
+            int i = (int) (at % interval);
+            boolean hashed = cityWindow != null && cityWindowStep[i] == at;
+            for (int c = 0; c < CITY_SLOTS; c++) {
+                out[k * CITY_SLOTS + c] = hashed ? cityWindow[i * CITY_SLOTS + c] : 0;
+                h = mix(h, out[k * CITY_SLOTS + c]);
+            }
+        }
+        return h;
+    }
+
     private void allocate(int divs) {
         if (divs < 0) {
             throw new IllegalArgumentException("SOSDET: " + divs + " divisions");
@@ -206,6 +309,7 @@ public final class HashLog {
         sections = new long[RING][SECTIONS];
         worldParts = new long[RING][WORLD_PARTS];
         reportParts = new long[RING][REPORT_PARTS];
+        citySteps = new long[RING][interval * CITY_SLOTS];
         clockParts = new long[RING][CLOCK_PARTS];
         divisionHashes = new long[RING][divs];
         out = ByteBuffer.allocate(HEADER_BYTES + RING * recordBytes());
@@ -244,7 +348,8 @@ public final class HashLog {
     // ------------------------------------------------------------ the hashes as bytes
 
     private int recordBytes() {
-        return 8 + 4 + 4 + 8 + 8 * SECTIONS + 8 * WORLD_PARTS + 8 * REPORT_PARTS + 8 * divisions;
+        return 8 + 4 + 4 + 8 + 8 * SECTIONS + 8 * WORLD_PARTS + 8 * REPORT_PARTS + 8 * interval * CITY_SLOTS
+                + 8 * divisions;
     }
 
     /** The hashes taken since the last call (the header first); empty before the first hash. */
@@ -310,6 +415,9 @@ public final class HashLog {
         }
         for (long p : reportParts[slot]) {
             out.putLong(p);
+        }
+        for (long c : citySteps[slot]) {
+            out.putLong(c);
         }
         for (long d : divisionHashes[slot]) {
             out.putLong(d);
@@ -403,6 +511,15 @@ public final class HashLog {
         int at = 3 + SECTIONS + WORLD_PARTS;
         long[] remoteReport = Arrays.copyOfRange(rec, at, at + REPORT_PARTS);
         at += REPORT_PARTS;
+        long cityStep = -1;
+        int citySlot = -1;
+        for (int k = 0; k < interval * CITY_SLOTS && cityStep < 0; k++) {
+            if (citySteps[slot][k] != rec[at + k]) {
+                cityStep = rec[0] - interval + 1 + k / CITY_SLOTS;
+                citySlot = k % CITY_SLOTS;
+            }
+        }
+        at += interval * CITY_SLOTS;
         int[] diff = new int[divisions];
         int n = 0;
         for (int d = 0; d < divisions; d++) {
@@ -411,7 +528,7 @@ public final class HashLog {
             }
         }
         desync = new Desync(rec[0], pc, lastStep, sections[slot], remoteSections, Arrays.copyOf(diff, n), clockParts[slot],
-                worldParts[slot], remoteParts, reportParts[slot], remoteReport);
+                worldParts[slot], remoteParts, reportParts[slot], remoteReport, cityStep, citySlot);
     }
 
     /** One other PC's incoming hashes: bytes not yet read, and records for steps this PC has not reached. */
@@ -443,8 +560,8 @@ public final class HashLog {
         }
 
         /**
-         * The next whole record (step, epoch, total, sections, world parts, report parts, divisions), or null. A detail
-         * record before it is kept as this PC's {@link #detail}.
+         * The next whole record (step, epoch, total, sections, world parts, report parts, city parts, divisions), or
+         * null. A detail record before it is kept as this PC's {@link #detail}.
          */
         long[] next() {
             in.flip();
@@ -475,7 +592,7 @@ public final class HashLog {
                 if (in.remaining() < recordBytes()) {
                     return null;
                 }
-                long[] rec = new long[3 + SECTIONS + WORLD_PARTS + REPORT_PARTS + divisions];
+                long[] rec = new long[3 + SECTIONS + WORLD_PARTS + REPORT_PARTS + interval * CITY_SLOTS + divisions];
                 rec[0] = in.getLong();
                 rec[1] = in.getInt();
                 capacity = in.getInt();
@@ -524,6 +641,9 @@ public final class HashLog {
         desync = null;
         detailPending = null;
         detailSent = false;
+        if (cityWindowStep != null) {
+            Arrays.fill(cityWindowStep, -1); // the steps up to the resync ran before its load: hashed again from it on
+        }
         for (int i = 0; i < remotes.size(); i++) {
             compareWaiting(remotes.get(i)); // drops what is older than the new epoch
         }
@@ -560,5 +680,18 @@ public final class HashLog {
 
     public double maxMs() {
         return maxNanos / 1e6;
+    }
+
+    /** Steps whose city parts were hashed ({@link #cityStep}). */
+    public long cityTaken() {
+        return cityTaken;
+    }
+
+    public double cityMeanMs() {
+        return cityTaken == 0 ? 0 : cityNanos / 1e6 / cityTaken;
+    }
+
+    public double cityMaxMs() {
+        return cityMaxNanos / 1e6;
     }
 }

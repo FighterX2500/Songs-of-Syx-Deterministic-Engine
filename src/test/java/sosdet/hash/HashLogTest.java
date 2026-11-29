@@ -3,6 +3,7 @@ package sosdet.hash;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -20,6 +21,20 @@ class HashLogTest {
         final long[] soldiers = new long[4];
         long projectiles;
         final long[] world = new long[HashLog.WORLD_PARTS];
+        /** The city differs from this step on (a shared city's part per step); -1 never. */
+        long cityChangesAt = -1;
+        int cityParts = 7;
+
+        @Override
+        public void city(long step, int interval, long[] parts) {
+            parts[0] = HashLog.mix(step % cityParts, cityChangesAt >= 0 && step >= cityChangesAt ? 1 : 0);
+            parts[1] = step;
+        }
+
+        @Override
+        public String cityPart(long step, int slot) {
+            return "part " + step % cityParts + " slot " + slot;
+        }
 
         @Override
         public int divisions() {
@@ -72,6 +87,7 @@ class HashLogTest {
     /** Runs a PC from step {@code from} to {@code to}, hashing where due. */
     private static void run(HashLog log, FakeState state, long from, long to) {
         for (long s = from; s <= to; s++) {
+            log.cityStep(s, state);
             if (log.due(s)) {
                 log.take(s, s, new long[HashLog.CLOCK_PARTS], 0, state);
             }
@@ -425,7 +441,74 @@ class HashLogTest {
         assertNull(a.desync());
     }
 
+    @Test
+    void aCityChangeIsFoundAtItsFirstRecordWithTheStepThatHashedIt() {
+        HashLog a = new HashLog();
+        HashLog b = new HashLog();
+        FakeState sa = new FakeState();
+        FakeState sb = new FakeState();
+        sb.cityChangesAt = 75;
+        run(a, sa, 1, 120);
+        run(b, sb, 1, 120);
+        a.in(2, b.out());
+        Desync d = a.desync();
+        assertEquals(90, d.step, "the record of steps 61 to 90");
+        assertEquals(List.of("city"), d.sections());
+        assertEquals(75, d.cityStep());
+        assertEquals(0, d.citySlot());
+        assertTrue(d.report(sa, List.of(), List.of()).contains("part 5 slot 0 at step 75"), "75 % 7");
+    }
+
+    @Test
+    void theWideHashSeesEveryByteAndTheLength() {
+        byte[] b = new byte[77]; // two blocks of 32, one of 8, a tail of 5
+        long h = HashLog.mixWide(HashLog.start(), b, 0, b.length);
+        assertEquals(h, HashLog.mixWide(HashLog.start(), b.clone(), 0, b.length));
+        for (int i = 0; i < b.length; i++) {
+            b[i] = 1;
+            assertNotEquals(h, HashLog.mixWide(HashLog.start(), b, 0, b.length), "byte " + i);
+            b[i] = 0;
+        }
+        assertNotEquals(h, HashLog.mixWide(HashLog.start(), b, 0, b.length - 1), "a zero byte less");
+    }
+
+    @Test
+    void ownCityLeavesTheCityOut() {
+        HashLog a = new HashLog();
+        HashLog b = new HashLog();
+        a.worldOnly(true);
+        b.worldOnly(true);
+        FakeState sa = new FakeState();
+        FakeState sb = new FakeState();
+        sb.cityChangesAt = 10;
+        run(a, sa, 1, 120);
+        run(b, sb, 1, 120);
+        a.in(2, b.out());
+        assertNull(a.desync());
+        assertEquals(0, a.cityTaken());
+    }
+
+    @Test
+    void afterAResyncOnlyTheStepsHashedSinceItCount() {
+        HashLog a = new HashLog();
+        HashLog b = new HashLog();
+        FakeState sa = new FakeState();
+        FakeState sb = new FakeState();
+        sb.cityChangesAt = 40; // b's city went differently; the resync at 75 repairs it
+        run(a, sa, 1, 75);
+        run(b, sb, 1, 75);
+        a.rewind(75, 1);
+        b.rewind(75, 1);
+        sb.cityChangesAt = -1;
+        run(a, sa, 76, 150);
+        run(b, sb, 76, 150);
+        a.in(2, b.out());
+        assertNull(a.desync(), "steps 61 to 75 of the record at 90 were hashed before the load: they count as 0 on both");
+        assertEquals(3, a.compared());
+    }
+
     private static int recordBytes(int divisions) {
-        return 8 + 4 + 4 + 8 + 8 * HashLog.SECTIONS + 8 * HashLog.WORLD_PARTS + 8 * divisions;
+        return 8 + 4 + 4 + 8 + 8 * HashLog.SECTIONS + 8 * HashLog.WORLD_PARTS + 8 * HashLog.REPORT_PARTS
+                + 8 * HashLog.DEFAULT_INTERVAL * HashLog.CITY_SLOTS + 8 * divisions;
     }
 }
