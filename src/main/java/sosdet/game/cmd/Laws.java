@@ -3,6 +3,7 @@ package sosdet.game.cmd;
 import java.util.List;
 
 import game.faction.FACTIONS;
+import game.tourism.TOURISM;
 import init.race.Race;
 import init.resources.RESOURCE;
 import init.tech.TECH;
@@ -52,6 +53,9 @@ public final class Laws {
     static final int BIRTH_LIMIT = 1018;
     static final int BREEDING = 1019;
     static final int FAVOURITE = 1020;
+    static final int TOURIST_PERMIT = 1021;
+    static final int RACE_ORDER = 1022;
+    static final int FAMILY_REF_REMOVE = 1023;
 
     static final List<Command> ALL = List.of(
             new Command(CURFEW, "curfew", r -> {
@@ -210,9 +214,65 @@ public final class Laws {
                 }
                 STATS.APPEARANCE().favo.set(h.indu(), on ? 1 : 0);
                 return true;
+            }),
+            new Command(TOURIST_PERMIT, "touristPermit", r -> {
+                Race race = Args.race(r);
+                boolean allowed = r.b();
+                if (race == null) {
+                    return false;
+                }
+                TOURISM.permit(race, allowed);
+                return true;
+            }),
+            new Command(RACE_ORDER, "raceOrder", r -> {
+                Race race = Args.race(r);
+                int index = r.i();
+                if (race == null || index < 0 || index >= FACTIONS.player().races.size()) {
+                    return false;
+                }
+                FACTIONS.player().races.order(race, index);
+                return true;
+            }),
+            new Command(FAMILY_REF_REMOVE, "familyRefRemove", r -> {
+                int ref = r.i();
+                if (!STATS.REL().isRef(ref)) {
+                    return false;
+                }
+                STATS.REL().removeRef(ref);
+                return true;
             }));
 
     private Laws() {
+    }
+
+    /** Hook in {@code TOURISM.permit(Race, boolean)}: the tourism screen's race buttons (which races may visit). */
+    public static boolean touristPermit(Race race, boolean allowed) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        Commands.capture(Args.race(new CmdWriter(TOURIST_PERMIT), race).b(allowed));
+        return true;
+    }
+
+    /**
+     * Call site in {@code UIMiniRaces}: a race dragged to another place in the races list. The order is saved with
+     * the player and read through {@code races.get(i)} by the simulation.
+     */
+    public static boolean raceOrder(Race race, int index) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        Commands.capture(Args.race(new CmdWriter(RACE_ORDER), race).i(index));
+        return true;
+    }
+
+    /** Call site in {@code UIFamilyTree}: a family reference removed from the tree. */
+    public static boolean familyRefRemove(int ref) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        Commands.capture(new CmdWriter(FAMILY_REF_REMOVE).i(ref));
+        return true;
     }
 
     /** Hook in {@code Curfew.setForADay}: the law screen's curfew button. */
