@@ -10,6 +10,13 @@ public interface AiApplier {
         return 0;
     }
 
+    /**
+     * A player's command from this PC reached its step, applied or skipped (on every PC alike): display state only,
+     * such as the setting overlay ({@code PendingValues}). It must change nothing a step reads.
+     */
+    default void ownCommandReached(byte[] payload) {
+    }
+
     /** The step's world part begins: the world commands held back from its start apply now (ADR 0005). */
     default void worldPart() {
     }

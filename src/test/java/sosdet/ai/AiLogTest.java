@@ -361,6 +361,46 @@ class AiLogTest {
         assertTrue(host.recent().isEmpty(), "the general's entries are listed apart");
     }
 
+    /** The setting overlay (commands.md, Settings) hears each of this PC's commands reach its step, and no other PC's. */
+    private static final class Own implements AiApplier {
+        final List<String> reached = new ArrayList<>();
+
+        @Override
+        public void apply(AiEntry e) {
+        }
+
+        @Override
+        public void ownCommandReached(byte[] payload) {
+            reached.add(Arrays.toString(payload));
+        }
+    }
+
+    @Test
+    void eachPcHearsOnlyItsOwnCommandsReachTheirStep() {
+        Own hr = new Own();
+        AiLog host = AiLog.host(START, hr);
+        host.localPc(0);
+        Own pr = new Own();
+        AiLog peer = AiLog.peer(START, pr);
+        peer.localPc(2);
+        byte[] mine = new CmdWriter(1017).i(3).i(50).bytes();
+        byte[] theirs = new CmdWriter(1017).i(3).i(60).bytes();
+        host.captureOrder(AiEntry.COMMAND, -1, mine);
+        peer.captureOrder(AiEntry.COMMAND, -1, theirs);
+        byte[] fromPeer = peer.ordersOut();
+        host.ordersIn(2, fromPeer);
+        runStep(host, new Recorder(), 1);
+        peer.logIn(host.logOut());
+        for (long s = 2; s <= 31; s++) {
+            host.stepBegin(s);
+        }
+        for (long s = 1; s <= 31; s++) {
+            peer.stepBegin(s);
+        }
+        assertEquals(List.of(Arrays.toString(mine)), hr.reached);
+        assertEquals(List.of(Arrays.toString(theirs)), pr.reached);
+    }
+
     @Test
     void aWatchingPlayerStillAnswersAWorldQuestion() {
         AiLog peer = AiLog.peer(START, new ByPc());

@@ -150,7 +150,7 @@ diff -ru -U2 a/view/sett/ui/standing/CatAccess.java b/view/sett/ui/standing/CatA
  					@Override
 diff -ru -U2 a/view/sett/ui/standing/CatPopulationGrowth.java b/view/sett/ui/standing/CatPopulationGrowth.java
 --- a/view/sett/ui/standing/CatPopulationGrowth.java	2026-06-25 09:14:08.000000000 +0500
-+++ b/view/sett/ui/standing/CatPopulationGrowth.java	2026-10-25 02:22:41.208742200 +0500
++++ b/view/sett/ui/standing/CatPopulationGrowth.java	2026-11-29 22:49:40.747671500 -0500
 @@ -144,7 +144,7 @@
  			
  			@Override
@@ -160,7 +160,14 @@ diff -ru -U2 a/view/sett/ui/standing/CatPopulationGrowth.java b/view/sett/ui/sta
  					SETT.ENTRY().immi().admit(race.get(), m.get());
  			}
  			
-@@ -182,7 +182,7 @@
+@@ -176,13 +176,13 @@
+ 			@Override
+ 			public int get() {
+ 				if (cl == HCLASSES.CITIZEN() && race.get() != null)
+-					return SETT.ENTRY().immi().auto(race.get()).get();
++					return sosdet.game.cmd.Laws.admitAutoShown(race.get(), SETT.ENTRY().immi().auto(race.get()).get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 				return 0;
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -169,7 +176,13 @@ diff -ru -U2 a/view/sett/ui/standing/CatPopulationGrowth.java b/view/sett/ui/sta
  					SETT.ENTRY().immi().auto(race.get()).set(t);
  			}
  		};
-@@ -253,7 +253,8 @@
+@@ -248,12 +248,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return STATS.POP().reproduction.propagates(cl, race.get()) ? STATS.POP().reproduction.limit.get(HCLASS_RACE.clP(race.get(), cl)) : 0;
++				return STATS.POP().reproduction.propagates(cl, race.get()) ? sosdet.game.cmd.Laws.birthLimitShown(HCLASS_RACE.clP(race.get(), cl), STATS.POP().reproduction.limit.get(HCLASS_RACE.clP(race.get(), cl))) : 0; // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -179,7 +192,13 @@ diff -ru -U2 a/view/sett/ui/standing/CatPopulationGrowth.java b/view/sett/ui/sta
  			}
  		};
  		s.addRightCAbs(80, new GInputInt(a, true, true));
-@@ -279,7 +280,8 @@
+@@ -274,12 +275,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return STATS.POP().reproduction.settings.get(HCLASS_RACE.clP(race.get(), cl).index);
++				return sosdet.game.cmd.Laws.breedingShown(HCLASS_RACE.clP(race.get(), cl), STATS.POP().reproduction.settings.get(HCLASS_RACE.clP(race.get(), cl).index)); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -237,8 +256,14 @@ diff -ru -U2 a/view/sett/ui/standing/CatServices.java b/view/sett/ui/standing/Ca
  				
 diff -ru -U2 a/view/sett/ui/standing/decree/DPanel.java b/view/sett/ui/standing/decree/DPanel.java
 --- a/view/sett/ui/standing/decree/DPanel.java	2026-05-27 11:40:06.000000000 +0500
-+++ b/view/sett/ui/standing/decree/DPanel.java	2026-10-25 02:22:41.210415800 +0500
-@@ -108,7 +108,8 @@
++++ b/view/sett/ui/standing/decree/DPanel.java	2026-11-29 22:49:40.749187200 -0500
+@@ -103,12 +103,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return dec.auto(cl, race.get()).get();
++				return sosdet.game.cmd.Laws.actionAutoShown(dec, cl, race.get(), dec.auto(cl, race.get()).get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -302,8 +327,14 @@ diff -ru -U2 a/view/ui/family/UIFamilyTree.java b/view/ui/family/UIFamilyTree.ja
  					if (hovered == currentRef && STATS.REL().human(hovered) != null) {
 diff -ru -U2 a/view/ui/goods/UIGoodsExport.java b/view/ui/goods/UIGoodsExport.java
 --- a/view/ui/goods/UIGoodsExport.java	2026-06-03 11:07:14.000000000 -0400
-+++ b/view/ui/goods/UIGoodsExport.java	2026-11-29 22:03:43.478493700 -0500
-@@ -302,7 +302,8 @@
++++ b/view/ui/goods/UIGoodsExport.java	2026-11-29 22:49:40.794776900 -0500
+@@ -297,12 +297,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().seller(res.get()).priceCapsI.get();
++				return sosdet.game.cmd.Laws.sellPriceCapShown(res.get(), FACTIONS.player().seller(res.get()).priceCapsI.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -313,7 +344,13 @@ diff -ru -U2 a/view/ui/goods/UIGoodsExport.java b/view/ui/goods/UIGoodsExport.ja
  			}
  		};
  		
-@@ -342,7 +343,8 @@
+@@ -337,12 +338,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().seller(res.get()).limit.get();
++				return sosdet.game.cmd.Laws.sellLimitShown(res.get(), FACTIONS.player().seller(res.get()).limit.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -325,8 +362,14 @@ diff -ru -U2 a/view/ui/goods/UIGoodsExport.java b/view/ui/goods/UIGoodsExport.ja
  		
 diff -ru -U2 a/view/ui/goods/UIGoodsImport.java b/view/ui/goods/UIGoodsImport.java
 --- a/view/ui/goods/UIGoodsImport.java	2026-06-05 07:54:26.000000000 -0400
-+++ b/view/ui/goods/UIGoodsImport.java	2026-11-29 22:03:43.460997500 -0500
-@@ -316,7 +316,8 @@
++++ b/view/ui/goods/UIGoodsImport.java	2026-11-29 22:49:40.776005800 -0500
+@@ -311,12 +311,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().buyer(res.get()).priceCapsI.get();
++				return sosdet.game.cmd.Laws.buyPriceCapShown(res.get(), FACTIONS.player().buyer(res.get()).priceCapsI.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -336,7 +379,13 @@ diff -ru -U2 a/view/ui/goods/UIGoodsImport.java b/view/ui/goods/UIGoodsImport.ja
  			}
  		};
  		
-@@ -358,7 +359,8 @@
+@@ -353,12 +354,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().buyer(res.get()).minMoney.get();
++				return sosdet.game.cmd.Laws.buyMinMoneyShown(res.get(), FACTIONS.player().buyer(res.get()).minMoney.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -346,6 +395,15 @@ diff -ru -U2 a/view/ui/goods/UIGoodsImport.java b/view/ui/goods/UIGoodsImport.ja
  			}
  		};
  		
+@@ -376,7 +378,7 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return FACTIONS.player().buyer(res.get()).limit.get();
++				return sosdet.game.cmd.Laws.buyLimitShown(res.get(), FACTIONS.player().buyer(res.get()).limit.get()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 
+ 			@Override
 @@ -391,7 +393,8 @@
  
  			@Override

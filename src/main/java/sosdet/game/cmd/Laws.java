@@ -65,9 +65,6 @@ public final class Laws {
     static final int SELL_LIMIT = 1027;
     static final int SELL_PRICE_CAP = 1028;
 
-    /** This PC's trade setting values on their way: a slider sends each value once, not once a frame. */
-    private static final SentValues SENT = new SentValues();
-
     static final List<Command> ALL = List.of(
             new Command(CURFEW, "curfew", r -> {
                 STATS.LAW().getCurfew().setForADay(r.b());
@@ -333,8 +330,17 @@ public final class Laws {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(Args.race(Args.hclass(action(new CmdWriter(ACTION_AUTO), a), cl), race).i(value));
+        Commands.setting(actionAutoTarget(a, cl, race), value, a.auto(cl, race).get());
         return true;
+    }
+
+    /** The decree panel's input: the automatic amount it shows ({@link Commands#shown}). */
+    public static int actionAutoShown(StatMultiplierAction a, HCLASS cl, Race race, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(actionAutoTarget(a, cl, race), actual);
+    }
+
+    private static CmdWriter actionAutoTarget(StatMultiplierAction a, HCLASS cl, Race race) {
+        return Args.race(Args.hclass(action(new CmdWriter(ACTION_AUTO), a), cl), race);
     }
 
     /**
@@ -454,8 +460,14 @@ public final class Laws {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(Args.race(new CmdWriter(ADMIT_AUTO), race).i(value));
+        int current = race == null ? PendingValues.UNKNOWN : SETT.ENTRY().immi().auto(race).get();
+        Commands.setting(Args.race(new CmdWriter(ADMIT_AUTO), race), value, current);
         return true;
+    }
+
+    /** {@code CatPopulationGrowth}'s input: the automatic admission limit it shows ({@link Commands#shown}). */
+    public static int admitAutoShown(Race race, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(Args.race(new CmdWriter(ADMIT_AUTO), race), actual);
     }
 
     /** Call site in {@code CatPopulationGrowth}: the birth limit ({@code reproduction.limit.set}). */
@@ -463,8 +475,13 @@ public final class Laws {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(new CmdWriter(BIRTH_LIMIT).i(cr.index).i(limit));
+        Commands.setting(new CmdWriter(BIRTH_LIMIT).i(cr.index), limit, STATS.POP().reproduction.limit.get(cr));
         return true;
+    }
+
+    /** {@code CatPopulationGrowth}'s input: the birth limit it shows ({@link Commands#shown}). */
+    public static int birthLimitShown(HCLASS_RACE cr, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(new CmdWriter(BIRTH_LIMIT).i(cr.index), actual);
     }
 
     /** Call site in {@code CatPopulationGrowth}: forced breeding ({@code reproduction.settings.set}). */
@@ -472,8 +489,13 @@ public final class Laws {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(new CmdWriter(BREEDING).i(cr.index).i(value));
+        Commands.setting(new CmdWriter(BREEDING).i(cr.index), value, STATS.POP().reproduction.settings.get(cr.index));
         return true;
+    }
+
+    /** {@code CatPopulationGrowth}'s input: the forced breeding it shows ({@link Commands#shown}). */
+    public static int breedingShown(HCLASS_RACE cr, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(new CmdWriter(BREEDING).i(cr.index), actual);
     }
 
     /** Call site in the subject panel ({@code UISubjectType}): a person marked as favourite. */
@@ -513,19 +535,46 @@ public final class Laws {
         return trade(SELL_PRICE_CAP, t, value);
     }
 
+    /** {@code UIGoodsImport}'s input: the import level it shows ({@link Commands#shown}). */
+    public static int buyLimitShown(TRADABLE t, int actual) {
+        return tradeShown(BUY_LIMIT, t, actual);
+    }
+
+    /** {@code UIGoodsImport}'s input: the import price cap it shows. */
+    public static int buyPriceCapShown(TRADABLE t, int actual) {
+        return tradeShown(BUY_PRICE_CAP, t, actual);
+    }
+
+    /** {@code UIGoodsImport}'s input: the treasury limit it shows. */
+    public static int buyMinMoneyShown(TRADABLE t, int actual) {
+        return tradeShown(BUY_MIN_MONEY, t, actual);
+    }
+
+    /** {@code UIGoodsExport}'s input: the export level it shows. */
+    public static int sellLimitShown(TRADABLE t, int actual) {
+        return tradeShown(SELL_LIMIT, t, actual);
+    }
+
+    /** {@code UIGoodsExport}'s input: the export price floor it shows. */
+    public static int sellPriceCapShown(TRADABLE t, int actual) {
+        return tradeShown(SELL_PRICE_CAP, t, actual);
+    }
+
     /**
      * The trade settings are saved with the city and only the report reads them (patch 13: NPC traders read the city
      * through it), so a setting changed on one PC moved its report alone: the co-op desync after an Import depot's
-     * settings (2026-11-29). Captured, it is sent once per new value and applies on every PC.
+     * settings (2026-11-29). Captured as a setting, its latest value is sent and applies on every PC.
      */
     private static boolean trade(int id, TRADABLE t, int value) {
         if (!Commands.capturing()) {
             return false;
         }
-        if (SENT.send(SentValues.key(id, t.index()), value, setting(id, t).get(), System.nanoTime())) {
-            Commands.capture(new CmdWriter(id).i(t.index()).i(value));
-        }
+        Commands.setting(new CmdWriter(id).i(t.index()), value, setting(id, t).get());
         return true;
+    }
+
+    private static int tradeShown(int id, TRADABLE t, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(new CmdWriter(id).i(t.index()), actual);
     }
 
     private static boolean tradeSet(CmdReader r, int id) {
@@ -536,7 +585,6 @@ public final class Laws {
         }
         TRADABLE t = TR.ALL().get(index);
         setting(id, t).set(value); // IntImp clamps to its range, as the UI's own set did
-        SENT.applied(SentValues.key(id, index), value);
         return true;
     }
 

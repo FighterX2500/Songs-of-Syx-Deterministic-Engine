@@ -3089,6 +3089,7 @@ public final class Hooks {
         s.stepPrompts.clear(); // the load's questions are not asked again
         s.stepPromptShown = -1;
         s.bannerDraft.reset(); // the load's banners are every PC's: no draft or Accept of this PC's is over them (SOS-78)
+        s.pendingValues.clear(); // the load's settings are every PC's: no edit of this PC's waits over them
         if (s.plans().inGame()) { // unit tests have no game to reset
             WorldStatics.reset();
             s.dropGameObjects();
@@ -3254,6 +3255,7 @@ public final class Hooks {
             while ((action = s.betweenSteps.poll()) != null) {
                 action.run();
             }
+            sosdet.game.cmd.Commands.sendSettings(); // the settings whose inputs settled, paused too
         }
     }
 
@@ -3265,6 +3267,12 @@ public final class Hooks {
     /** This PC's player's banner draft (SOS-32), for the profile's banner editor. */
     public static BannerDraft bannerDraft() {
         return Engine.session().bannerDraft;
+    }
+
+    /** This PC's setting edits not yet applied (display state, docs/commands.md "Settings"); null without a session. */
+    public static sosdet.game.cmd.PendingValues pendingValues() {
+        Session s = Engine.session();
+        return s == null ? null : s.pendingValues;
     }
 
     /**

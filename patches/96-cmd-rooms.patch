@@ -141,7 +141,7 @@ diff -ru -U2 a/settlement/room/infra/importt/ImportInstance.java b/settlement/ro
  		dispose();
 diff -ru -U2 a/settlement/room/infra/logistics/MoveOrderPullUI.java b/settlement/room/infra/logistics/MoveOrderPullUI.java
 --- a/settlement/room/infra/logistics/MoveOrderPullUI.java	2026-01-13 14:58:24.000000000 +0500
-+++ b/settlement/room/infra/logistics/MoveOrderPullUI.java	2026-10-23 02:36:58.146296000 +0500
++++ b/settlement/room/infra/logistics/MoveOrderPullUI.java	2026-11-29 22:50:21.274341700 -0500
 @@ -95,6 +95,8 @@
  								for (int ii = 0; ii < source.get().moveOrdersPull().length; ii++) {
  									MoveOrderPull o = source.get().moveOrdersPull()[ii];
@@ -178,7 +178,13 @@ diff -ru -U2 a/settlement/room/infra/logistics/MoveOrderPullUI.java b/settlement
  							o.resbits.toggle(r);
  						}
  						
-@@ -380,6 +388,8 @@
+@@ -375,11 +383,13 @@
+ 				
+ 				@Override
+ 				public int get() {
+-					return o.pullLimit;
++					return sosdet.game.cmd.Rooms.moveOrderLimitShown(room.get(), oi, o.pullLimit); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 				}
  				
  				@Override
  				public void set(int t) {
@@ -452,8 +458,14 @@ diff -ru -U2 a/settlement/room/military/supply/SupplyInstance.java b/settlement/
  	}
 diff -ru -U2 a/settlement/room/military/training/Gui.java b/settlement/room/military/training/Gui.java
 --- a/settlement/room/military/training/Gui.java	2026-01-31 09:04:10.000000000 +0500
-+++ b/settlement/room/military/training/Gui.java	2026-10-23 02:36:58.159810600 +0500
-@@ -62,7 +62,8 @@
++++ b/settlement/room/military/training/Gui.java	2026-11-29 22:50:21.241336100 -0500
+@@ -57,12 +57,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return getter.get().employees().target();
++				return sosdet.game.cmd.Employment.workersShown(getter.get(), getter.get().employees().target()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -463,7 +475,13 @@ diff -ru -U2 a/settlement/room/military/training/Gui.java b/settlement/room/mili
  			}
  		};
  		
-@@ -147,6 +148,8 @@
+@@ -142,11 +143,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return blueprint.trainingLimit;
++				return sosdet.game.cmd.Rooms.trainerLimitShown(blueprint, blueprint.trainingLimit); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -474,7 +492,7 @@ diff -ru -U2 a/settlement/room/military/training/Gui.java b/settlement/room/mili
  		};
 diff -ru -U2 a/settlement/room/service/breeder/Gui.java b/settlement/room/service/breeder/Gui.java
 --- a/settlement/room/service/breeder/Gui.java	2026-07-01 09:30:58.000000000 +0500
-+++ b/settlement/room/service/breeder/Gui.java	2026-10-23 02:36:58.153294300 +0500
++++ b/settlement/room/service/breeder/Gui.java	2026-11-29 22:50:21.259219500 -0500
 @@ -73,6 +73,8 @@
  			
  			@Override
@@ -484,7 +502,14 @@ diff -ru -U2 a/settlement/room/service/breeder/Gui.java b/settlement/room/servic
  				blueprint.prosecute = !blueprint.prosecute;
  			}
  			
-@@ -147,6 +149,8 @@
+@@ -141,12 +143,14 @@
+ 				
+ 				@Override
+ 				public int get() {
+-					return CLAMP.i(blueprint.limitTotal, min(), max());
++					return CLAMP.i(sosdet.game.cmd.Rooms.breederLimitTotalShown(blueprint, blueprint.limitTotal), min(), max()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 				}
+ 				
  				@Override
  				public void set(int t) {
  					CLAMP.i(t, min(), max());
@@ -493,7 +518,14 @@ diff -ru -U2 a/settlement/room/service/breeder/Gui.java b/settlement/room/servic
  					blueprint.limitTotal = t;
  				}
  			};
-@@ -212,6 +216,8 @@
+@@ -206,12 +210,14 @@
+ 				
+ 				@Override
+ 				public int get() {
+-					return CLAMP.i(blueprint.limitSpecies, min(), max());
++					return CLAMP.i(sosdet.game.cmd.Rooms.breederLimitSpeciesShown(blueprint, blueprint.limitSpecies), min(), max()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 				}
+ 				
  				@Override
  				public void set(int t) {
  					CLAMP.i(t, min(), max());
@@ -554,8 +586,14 @@ diff -ru -U2 a/view/sett/ui/room/ModulePunish.java b/view/sett/ui/room/ModulePun
  						
 diff -ru -U2 a/view/sett/ui/room/ModuleRadius.java b/view/sett/ui/room/ModuleRadius.java
 --- a/view/sett/ui/room/ModuleRadius.java	2025-09-12 16:09:02.000000000 +0500
-+++ b/view/sett/ui/room/ModuleRadius.java	2026-10-23 02:36:58.155812800 +0500
-@@ -113,6 +113,8 @@
++++ b/view/sett/ui/room/ModuleRadius.java	2026-11-29 22:50:21.284729400 -0500
+@@ -108,11 +108,13 @@
+ 					
+ 					@Override
+ 					public int get() {
+-						return r.radiusInstance(get.get()).radiusRaw();
++						return sosdet.game.cmd.Rooms.radiusShown(get.get(), r.radiusInstance(get.get()).radiusRaw()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 					}
  					
  					@Override
  					public void set(int t) {

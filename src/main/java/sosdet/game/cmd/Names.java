@@ -408,8 +408,7 @@ public final class Names {
      * Hook in {@code GColorPicker}'s three sliders ({@code channel} 0 red, 1 green, 2 blue). Map marks become commands.
      * The player's banner and the division banners are drafts ({@link BannerDraft}): the slider sets them on this PC
      * only, and Accept sends them. Any other picker's colour (the profile's colour masks, debug tools) stays local, as
-     * before. A slider held down sets its value every frame; the log drops an exact repeat of this PC's last command
-     * until it applies, so a drag sends one command per new value.
+     * before. A drag is a setting ({@link Commands#setting}): its latest value goes once the slider settles.
      */
     public static boolean colour(ColorImp c, int channel, int value) {
         if (!Commands.capturing()) {
@@ -427,8 +426,21 @@ public final class Names {
         if (!owner(w, c)) {
             return false;
         }
-        Commands.capture(w.i(channel).i(value));
+        Commands.setting(w.i(channel), value, channel(c, channel));
         return true;
+    }
+
+    /** {@code GColorPicker}'s slider: the channel value it shows for a commanded colour ({@link Commands#shown}). */
+    public static int colourShown(ColorImp c, int channel, int actual) {
+        if (Commands.nonePending() || BannerDraft.owner(c) != BannerDraft.NONE) {
+            return actual;
+        }
+        CmdWriter w = new CmdWriter(COLOUR);
+        return owner(w, c) ? Commands.shown(w.i(channel), actual) : actual;
+    }
+
+    private static int channel(ColorImp c, int channel) {
+        return (channel == 0 ? c.red() : channel == 1 ? c.green() : c.blue()) & 0x0FF;
     }
 
     /** Hook in {@code FBanner.bannerTypeSet}: the profile's arrows change the player's banner shape in the draft. */

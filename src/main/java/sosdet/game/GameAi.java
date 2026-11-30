@@ -108,6 +108,11 @@ public final class GameAi implements AiApplier {
     }
 
     @Override
+    public void ownCommandReached(byte[] payload) {
+        Commands.reachedHere(payload);
+    }
+
+    @Override
     public void apply(AiEntry e) {
         switch (e.kind) {
         case AiEntry.COMMAND:
