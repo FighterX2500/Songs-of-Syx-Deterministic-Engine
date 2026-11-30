@@ -164,6 +164,7 @@ Each line is a class of cause found in practice. The patch named holds the fix; 
 | | A formation's unused tail carrying this PC's move preview | `66` |
 | **The world reading a live city** | Trade stock, credits, population, the garrison, army power, opinion and trust read from this PC's city in the world step; own cities differ per PC | `12`, `13`, `14`, `98`: the city report and transactions (ADR 0005 in SOSGSGMP) |
 | **Loading part of a save** | The world resync loaded only the world's sections of a whole save; the game writes one object stream for the whole file, so the skipped city sections broke its back-references, the raiders misread and were regenerated per PC | `GameWorldLoad.save` writes a world-only save (no patch) |
+| **A hash writer's history** | The city hash wrote the rooms (Java objects) into one putter for the whole session; its object stream wrote a room hashed before as a back-reference numbered by everything that PC had hashed, so a co-op rejoiner (or the host after a desync report) hashed other bytes for the same city (coop-test-3) | `GameCodec` resets the object stream before every payload (no patch, ADR 0006) |
 | **Tick order** | Commands applied before the tick counted up, so they read a tick-keyed cache only this PC's UI had filled | `10` |
 | **Static state surviving a load** | Garrison supply sums, a static world generator, static tick keys (race target, employee list) | `98` (`WorldStatics`) |
 | **A player action applied at once on one PC** | Every UI setter, tool and dialog | commands: `95`, `96-*`, `97`, `99` |

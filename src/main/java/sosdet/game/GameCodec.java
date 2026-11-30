@@ -1,6 +1,7 @@
 package sosdet.game;
 
 import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.lang.reflect.Field;
 import java.nio.BufferOverflowException;
 import java.nio.ByteBuffer;
@@ -25,10 +26,17 @@ final class GameCodec {
 
     private static final Field PUTTER_BUFFER = field(FilePutter.class, "buffer");
     private static final Field GETTER_BUFFER = field(FileGetter.class, "buffer");
+    private static final Field PUTTER_OBJECTS = field(FilePutter.class, "object");
     private static final int MAX_BYTES = 1 << 16;
 
     private final FilePutter putter;
     private final ByteBuffer putterBuffer;
+    /**
+     * The putter's Java object stream ({@code FilePutter.object}, for saves that write whole objects: the rooms, the
+     * room types' lists). It numbers every object and class it has written and writes a later copy as that number only,
+     * so it is emptied before each payload: see {@link #begin}.
+     */
+    private final ObjectOutputStream objects;
     /** The putter's own stream header comes first; payloads start after it. */
     private final int payloadStart;
     private final FileGetter getter = getter();
@@ -43,6 +51,7 @@ final class GameCodec {
         putter = new FilePutter(Paths.get("sosdet-unused"), maxBytes);
         putterBuffer = (ByteBuffer) get(PUTTER_BUFFER, putter);
         payloadStart = putterBuffer.position();
+        objects = (ObjectOutputStream) get(PUTTER_OBJECTS, putter);
     }
 
     private static Field field(Class<?> owner, String name) {
@@ -80,15 +89,33 @@ final class GameCodec {
     }
 
     byte[] encode(SAVABLE object) {
-        putterBuffer.position(payloadStart);
+        begin();
         object.save(putter);
         return Arrays.copyOfRange(putterBuffer.array(), payloadStart, putterBuffer.position());
     }
 
     /** Starts hashing save data: the caller writes to the returned putter, then calls {@link #hashEnd}. */
     FilePutter hashBegin() {
-        putterBuffer.position(payloadStart);
+        begin();
         return putter;
+    }
+
+    /**
+     * Every payload starts at {@link #payloadStart} with an empty object stream, so its bytes depend only on what is
+     * written now. Kept across payloads, the stream wrote an object it had written before (a room, a room type's list)
+     * as a back-reference: a number that counts every object this codec ever wrote, which differs between a PC that ran
+     * the session from its start and one that joined it later (co-op rejoin: false desyncs in "rooms map" and the room
+     * types), and that hides any change to that object since. It also kept every such object, and the old game's after
+     * a load, alive. The reset's marker byte lands at the payload's start and is written over.
+     */
+    private void begin() {
+        putterBuffer.position(payloadStart);
+        try {
+            objects.reset();
+        } catch (IOException e) {
+            throw new IllegalStateException("SOSDET: cannot empty the save writer's object stream", e);
+        }
+        putterBuffer.position(payloadStart);
     }
 
     /** Mixes what was written since {@link #hashBegin} into {@code h}; no allocation. */
