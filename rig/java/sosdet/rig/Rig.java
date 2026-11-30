@@ -242,6 +242,9 @@ public final class Rig implements SCRIPT {
         private final List<Integer> hashPeerPcs = new ArrayList<>();
         private long[] hashOffsets = new long[0];
         private boolean desyncReported;
+        private boolean detailReported;
+        /** Resyncs loaded: a desync after the first gets its own report file. */
+        private int resyncs;
         private long nudgeStep = -1;
         // pacing (SOS-38, in the engine since SOS-42): the host runs at most that many steps past its slowest peer
         private long paceLead;
@@ -916,7 +919,7 @@ public final class Rig implements SCRIPT {
             if (d != null && !desyncReported) {
                 desyncReported = true;
                 try {
-                    Files.write(dir.resolve(tag + "-desync.txt"), Engine.desyncReport().getBytes(StandardCharsets.UTF_8));
+                    Files.write(dir.resolve(desyncFile()), Engine.desyncReport().getBytes(StandardCharsets.UTF_8));
                     // with the draw trace on: the draws from the hash before the desync up to it
                     Files.write(dir.resolve(tag + "-draws.txt"), Engine.drawTrace(d.step - 60, d.step + 1)
                             .getBytes(StandardCharsets.UTF_8));
@@ -927,9 +930,30 @@ public final class Rig implements SCRIPT {
                 for (String name : d.sections()) {
                     sections.append(sections.length() == 0 ? "\"" : ",\"").append(name).append('"');
                 }
-                event("desync", String.format(Locale.ROOT, "\"step\":%d,\"pc\":%d,\"noticedAt\":%d,\"sections\":[%s],\"divisions\":%s",
-                        d.step, d.pc, d.noticedAt, sections, Arrays.toString(d.divisions())));
+                event("desync", String.format(Locale.ROOT, "\"step\":%d,\"pc\":%d,\"noticedAt\":%d,\"sections\":[%s],\"divisions\":%s,\"resyncs\":%d",
+                        d.step, d.pc, d.noticedAt, sections, Arrays.toString(d.divisions()), resyncs));
             }
+            String detail = d == null || detailReported ? null : Engine.desyncDetail();
+            if (detail != null) {
+                detailReported = true; // the other copy's values came with its hashes (N9): the report again, with them
+                try {
+                    Files.write(dir.resolve(desyncFile()), Engine.desyncReport().getBytes(StandardCharsets.UTF_8));
+                } catch (IOException e) {
+                    throw new IllegalStateException("SOSDET rig: cannot write the desync report", e);
+                }
+                StringBuilder parts = new StringBuilder();
+                for (String name : d.reportParts()) {
+                    parts.append(parts.length() == 0 ? "\"" : ",\"").append(name).append('"');
+                }
+                String first = detail.lines().findFirst().orElse("").trim();
+                event("desyncdetail", String.format(Locale.ROOT, "\"step\":%d,\"pc\":%d,\"parts\":[%s],\"first\":\"%s\"",
+                        d.step, d.pc, parts, clean(first)));
+            }
+        }
+
+        /** This copy's desync report: the first run's, then one per resync ({@code -r1}, ...). */
+        private String desyncFile() {
+            return tag + "-desync" + (resyncs == 0 ? "" : "-r" + resyncs) + ".txt";
         }
 
         /** What a file has past {@code offset} (a record still being written waits in the engine). */
@@ -1003,6 +1027,10 @@ public final class Rig implements SCRIPT {
                     BattleState.setLoaded(exiter(), save, false);
                 }
             });
+            // a desync after the resync is reported too, in its own file (K1: whether a resync holds)
+            desyncReported = false;
+            detailReported = false;
+            resyncs++;
         }
 
         /**
@@ -1468,6 +1496,7 @@ public final class Rig implements SCRIPT {
                 hashFile = Paths.get(rest(c));
                 Files.deleteIfExists(hashFile);
                 desyncReported = false;
+                detailReported = false;
                 event("hashes", "\"file\":\"" + clean(hashFile.toString()) + "\"");
                 return;
             case "ordersout":

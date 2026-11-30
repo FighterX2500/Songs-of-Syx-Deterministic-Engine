@@ -2262,9 +2262,17 @@ public final class Engine {
         return required().hashes.total(step);
     }
 
-    /** The hashes taken since the last call, for the mod to send to the other PCs. */
+    /**
+     * The hashes taken since the last call, for the mod to send to the other PCs. After a desync in the report section
+     * they also carry, once, the city reports this PC hashed at its step, so the other PCs' {@link #desyncDetail} can
+     * name each value that differs (N9).
+     */
     public static byte[] hashOut() {
-        return required().hashes.out();
+        Session s = required();
+        if (s.hashes.detailDue()) {
+            s.hashes.detailOut(s.reportDetail(s.hashes.desync().step));
+        }
+        return s.hashes.out();
     }
 
     /**
@@ -2488,7 +2496,38 @@ public final class Engine {
             throw new IllegalStateException("SOSDET: no desync to report");
         }
         // player orders come with SOS-33
-        return d.report(s.source(), s.ai().recent(), s.ai().recentOrders());
+        String report = d.report(s.source(), s.ai().recent(), s.ai().recentOrders());
+        if (!d.reportDiffers()) {
+            return report;
+        }
+        String detail = desyncDetail();
+        return report + "\nThe city report at step " + d.step + ": "
+                + (detail == null ? "PC " + d.pc + "'s values come with its next hashes (desyncDetail())\n" : "\n" + detail);
+    }
+
+    /**
+     * A desync in the report section, value by value (N9): each value of the city report hashed at the desync's step
+     * that differs from the other PC's, with the part, the field, its index and both values, one line each. Null with
+     * no such desync, or until the other PC's values come with its hashes (a round trip after the desync).
+     */
+    public static String desyncDetail() {
+        Session s = required();
+        Desync d = s.hashes.desync();
+        if (d == null || !d.reportDiffers()) {
+            return null;
+        }
+        java.util.List<String> lines = s.reportDetailLines(d.step, d.pc);
+        if (lines == null) {
+            return null;
+        }
+        StringBuilder b = new StringBuilder();
+        if (lines.isEmpty()) {
+            b.append("  no value differs (the reports were the same, their hashes not)\n");
+        }
+        for (String l : lines) {
+            b.append("  ").append(l).append('\n');
+        }
+        return b.toString();
     }
 
     /**

@@ -21,9 +21,11 @@ public final class Desync {
     private final long[] clockParts;
     private final long[] localParts;
     private final long[] remoteParts;
+    private final long[] localReport;
+    private final long[] remoteReport;
 
     Desync(long step, int pc, long noticedAt, long[] local, long[] remote, int[] divisions, long[] clockParts,
-            long[] localParts, long[] remoteParts) {
+            long[] localParts, long[] remoteParts, long[] localReport, long[] remoteReport) {
         this.step = step;
         this.pc = pc;
         this.noticedAt = noticedAt;
@@ -33,6 +35,8 @@ public final class Desync {
         this.clockParts = clockParts.clone();
         this.localParts = localParts.clone();
         this.remoteParts = remoteParts.clone();
+        this.localReport = localReport.clone();
+        this.remoteReport = remoteReport.clone();
     }
 
     /** The names of the sections that differ, in {@link HashLog#SECTION_NAMES} order. */
@@ -61,6 +65,27 @@ public final class Desync {
         return names;
     }
 
+    /** True when the report section differs. */
+    public boolean reportDiffers() {
+        return local[HashLog.REPORT] != remote[HashLog.REPORT];
+    }
+
+    /**
+     * The names of the report section's parts whose hash differs, in {@link sosdet.report.ReportParts} order (N9).
+     * Each part's hash is its own, so these are exactly the parts that differ. Empty when the report section is the
+     * same, or when both PCs' parts are the same although the section differs (reports of several humans in another
+     * order).
+     */
+    public List<String> reportParts() {
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < HashLog.REPORT_PARTS; i++) {
+            if (localReport[i] != remoteReport[i]) {
+                names.add(sosdet.report.ReportParts.NAMES.get(i));
+            }
+        }
+        return names;
+    }
+
     /** The divisions whose soldiers differ, by index. */
     public int[] divisions() {
         return divisions.clone();
@@ -76,9 +101,13 @@ public final class Desync {
                 noticedAt));
         b.append("Sections (this PC / the other):\n");
         List<String> parts = worldParts();
+        List<String> reportParts = reportParts();
         for (int i = 0; i < HashLog.SECTIONS; i++) {
             String from = i == HashLog.WORLD && !parts.isEmpty() ? ", from part " + parts.get(0) + " on (" + parts.size()
-                    + " of " + HashLog.WORLD_PARTS + " parts)" : "";
+                    + " of " + HashLog.WORLD_PARTS + " parts)"
+                    : i == HashLog.REPORT && !reportParts.isEmpty() ? ", first in part " + reportParts.get(0) + " ("
+                            + String.join(", ", reportParts) + "; " + reportParts.size() + " of " + HashLog.REPORT_PARTS
+                            + " parts)" : "";
             b.append(String.format(Locale.ROOT, "  %-12s %016x %016x%s%s%n", HashLog.SECTION_NAMES[i], local[i], remote[i],
                     local[i] != remote[i] ? "  DIFFERS" : "", from));
         }

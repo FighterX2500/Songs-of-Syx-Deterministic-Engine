@@ -274,8 +274,8 @@ class AiLogTest {
         }
         List<String> recent = host.recent();
         assertEquals(AiLog.RECENT, recent.size());
-        assertEquals("step 31, #3, formation, division 3 = 1", recent.get(0));
-        assertEquals("step 31, #34, formation, division 34 = 1", recent.get(AiLog.RECENT - 1));
+        assertEquals("step 31, #4, formation, division 3 = 1", recent.get(0));
+        assertEquals("step 31, #35, formation, division 34 = 1", recent.get(AiLog.RECENT - 1));
     }
 
     @Test
@@ -356,8 +356,8 @@ class AiLogTest {
         assertEquals(List.of("31:0:10:4:0", "31:1:8:7:2", "31:2:9:7:2"), hr.applied);
         assertEquals(hr.applied, pr.applied);
         assertEquals(3, host.appliedOrders());
-        assertEquals(List.of("step 31, #0, muster, division 4 = 1, PC 0", "step 31, #1, holdFire, division 7 = 1, PC 2",
-                "step 31, #2, ammo, division 7 = 2, PC 2"), host.recentOrders());
+        assertEquals(List.of("step 31, #1, muster, division 4 = 1, PC 0", "step 31, #2, holdFire, division 7 = 1, PC 2",
+                "step 31, #3, ammo, division 7 = 2, PC 2"), host.recentOrders());
         assertTrue(host.recent().isEmpty(), "the general's entries are listed apart");
     }
 

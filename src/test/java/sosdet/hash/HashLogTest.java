@@ -176,6 +176,90 @@ class HashLogTest {
         assertTrue(report.contains("  parts told: 9 10 11 12 13"), report);
     }
 
+    /** Takes a hash every interval with a report hash and its parts; the report changes on {@code report}'s values. */
+    private static void runReport(HashLog log, FakeState state, long from, long to, long[] report) {
+        for (long s = from; s <= to; s++) {
+            if (log.due(s)) {
+                long total = HashLog.start();
+                for (long p : report) {
+                    total = HashLog.mix(total, p);
+                }
+                log.take(s, s, new long[HashLog.CLOCK_PARTS], total, report, state);
+            }
+        }
+    }
+
+    /** N9: the record carries each report part's hash, and the desync names every part that differs. */
+    @Test
+    void aReportPartChangedOnOnePcIsNamedFromTheRecord() {
+        HashLog a = new HashLog();
+        HashLog b = new HashLog();
+        FakeState sa = new FakeState();
+        FakeState sb = new FakeState();
+        long[] ra = new long[HashLog.REPORT_PARTS];
+        long[] rb = new long[HashLog.REPORT_PARTS];
+        runReport(a, sa, 1, 60, ra);
+        runReport(b, sb, 1, 45, rb);
+        rb[4] = 7; // the trade settings differ from step 45 on
+        rb[11] = 3; // and the values
+        runReport(b, sb, 46, 90, rb);
+        a.in(2, b.out());
+        Desync d = a.desync();
+        assertEquals(60, d.step);
+        assertEquals(List.of("report"), d.sections());
+        assertTrue(d.reportDiffers());
+        assertEquals(List.of("trade settings", "values"), d.reportParts(), "each part's hash is its own");
+        String report = d.report(sa, List.of(), List.of());
+        assertTrue(report.contains("DIFFERS, first in part trade settings (trade settings, values; 2 of 14 parts)"),
+                report);
+    }
+
+    /** N9: a PC with a report desync sends its detail once; the other PC keeps it for that step and epoch. */
+    @Test
+    void aReportDesyncsDetailGoesOnceWithTheHashes() {
+        HashLog a = new HashLog();
+        HashLog b = new HashLog();
+        FakeState sa = new FakeState();
+        FakeState sb = new FakeState();
+        long[] ra = new long[HashLog.REPORT_PARTS];
+        long[] rb = new long[HashLog.REPORT_PARTS];
+        rb[2] = 1;
+        runReport(a, sa, 1, 30, ra);
+        runReport(b, sb, 1, 30, rb);
+        byte[] fromA = a.out();
+        a.in(2, b.out());
+        b.in(1, fromA);
+        assertTrue(a.detailDue());
+        a.detailOut(new byte[] {4, 5, 6});
+        assertFalse(a.detailDue(), "once a desync");
+        runReport(a, sa, 31, 60, ra);
+        byte[] out = a.out();
+        assertNull(b.detailFrom(1, 30));
+        b.in(1, Arrays.copyOf(out, 20)); // in any pieces
+        assertNull(b.detailFrom(1, 30), "not whole yet");
+        b.in(1, Arrays.copyOfRange(out, 20, out.length));
+        assertArrayEquals(new byte[] {4, 5, 6}, b.detailFrom(1, 30));
+        assertNull(b.detailFrom(1, 60), "another step's");
+        assertEquals(60, b.reached(1), "the record after it was read too");
+        b.rewind(60, 1);
+        assertNull(b.detailFrom(1, 30), "an older epoch's");
+    }
+
+    @Test
+    void aDesyncOutsideTheReportHasNoDetail() {
+        HashLog a = new HashLog();
+        HashLog b = new HashLog();
+        FakeState sa = new FakeState();
+        FakeState sb = new FakeState();
+        sb.projectiles = 2;
+        run(a, sa, 1, 30);
+        run(b, sb, 1, 30);
+        a.in(2, b.out());
+        assertFalse(a.desync().reportDiffers());
+        assertFalse(a.detailDue());
+        assertEquals(List.of(), a.desync().reportParts());
+    }
+
     @Test
     void aDesyncOutsideTheWorldNamesNoWorldPart() {
         HashLog a = new HashLog();
