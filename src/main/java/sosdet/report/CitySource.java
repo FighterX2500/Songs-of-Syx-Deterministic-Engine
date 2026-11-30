@@ -51,4 +51,9 @@ public interface CitySource {
 
     /** The index in a field of a game object's value, such as a boost value's; -1 when the report has none for it. */
     int indexOf(Field f, Object key);
+
+    /** A name for entry {@code i} of list {@code c} in a desync report, such as a tradable's key; null for none. */
+    default String name(Count c, int i) {
+        return null;
+    }
 }

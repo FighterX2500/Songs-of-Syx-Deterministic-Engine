@@ -41,6 +41,10 @@ public final class Stats {
     public final long hashes;
     public final double hashMeanMs;
     public final double hashMaxMs;
+    /** A shared city's steps hashed (engine ADR 0006), one part each, and their mean and longest time. */
+    public final long cityHashes;
+    public final double cityHashMeanMs;
+    public final double cityHashMaxMs;
     public final long hashesCompared;
     public final long hashesMissed;
     /** City reports taken (ADR 0005 §2), their cost in ms each, and their size in bytes: the last one and the largest. */
@@ -65,7 +69,8 @@ public final class Stats {
     Stats(long step, long simulationDraws, long foreignDraws, long pathJobs, long pathNanos, long[] battleJobNanos, long timedSteps,
             double meanMs, double p50Ms, double p95Ms, double p99Ms, double p999Ms, double maxMs,
             long stepsOver100Ms, long stepsOver1S, AiMode aiMode, long aiApplied, long aiArtillery, int aiPending,
-            long ordersApplied, long commandsApplied, long commandsSkipped, double agreedSpeed, long hashes, double hashMeanMs, double hashMaxMs, long hashesCompared, long hashesMissed,
+            long ordersApplied, long commandsApplied, long commandsSkipped, double agreedSpeed, long hashes, double hashMeanMs, double hashMaxMs, long cityHashes, double cityHashMeanMs, double cityHashMaxMs,
+            long hashesCompared, long hashesMissed,
             long reports, long reportNanos, int reportBytes, int reportMaxBytes, long reportMisses,
             int reportBoosts, int reportValues, long txnsApplied, long txnsSkipped, int txnsMaxInStep, long inputsSent,
             long reportsReceived) {
@@ -95,6 +100,9 @@ public final class Stats {
         this.hashes = hashes;
         this.hashMeanMs = hashMeanMs;
         this.hashMaxMs = hashMaxMs;
+        this.cityHashes = cityHashes;
+        this.cityHashMeanMs = cityHashMeanMs;
+        this.cityHashMaxMs = cityHashMaxMs;
         this.hashesCompared = hashesCompared;
         this.hashesMissed = hashesMissed;
         this.reports = reports;
@@ -134,14 +142,14 @@ public final class Stats {
                 "{\"step\":%d,\"simulationDraws\":%d,\"foreignDraws\":%d,\"pathJobs\":%d,\"pathMsPerStep\":%.4f,\"battleJobsMsPerStep\":%.4f,\"battleJobsMsEach\":%s,"
                         + "\"timedSteps\":%d,\"meanMs\":%.3f,\"p50Ms\":%.1f,\"p95Ms\":%.1f,\"p99Ms\":%.1f,\"p999Ms\":%.1f,"
                         + "\"maxMs\":%.1f,\"over100Ms\":%d,\"over1S\":%d,\"ai\":\"%s\",\"aiApplied\":%d,\"aiArtillery\":%d,\"aiPending\":%d,"
-                        + "\"ordersApplied\":%d,\"commandsApplied\":%d,\"commandsSkipped\":%d,\"agreedSpeed\":%.2f,\"hashes\":%d,\"hashMeanMs\":%.3f,\"hashMaxMs\":%.1f,\"hashesCompared\":%d,\"hashesMissed\":%d,"
+                        + "\"ordersApplied\":%d,\"commandsApplied\":%d,\"commandsSkipped\":%d,\"agreedSpeed\":%.2f,\"hashes\":%d,\"hashMeanMs\":%.3f,\"hashMaxMs\":%.1f,\"cityHashes\":%d,\"cityHashMeanMs\":%.3f,\"cityHashMaxMs\":%.2f,\"hashesCompared\":%d,\"hashesMissed\":%d,"
                         + "\"reports\":%d,\"reportMeanMs\":%.3f,\"reportBytes\":%d,\"reportMaxBytes\":%d,\"reportMisses\":%d,\"reportBoosts\":%d,\"reportValues\":%d,"
                         + "\"txnsApplied\":%d,\"txnsSkipped\":%d,\"txnsMaxInStep\":%d,\"inputsSent\":%d,\"reportsReceived\":%d}",
                 step, simulationDraws, foreignDraws, pathJobs, timedSteps == 0 ? 0 : pathNanos / 1e6 / timedSteps,
                 msPerStep(java.util.Arrays.stream(battleJobNanos).sum()), eachMsPerStep(),
                 timedSteps, meanMs, p50Ms, p95Ms, p99Ms, p999Ms, maxMs, stepsOver100Ms, stepsOver1S, aiMode, aiApplied, aiArtillery,
-                aiPending, ordersApplied, commandsApplied, commandsSkipped, agreedSpeed, hashes, hashMeanMs, hashMaxMs, hashesCompared, hashesMissed,
-                reports, reportMeanMs, reportBytes, reportMaxBytes, reportMisses, reportBoosts,
+                aiPending, ordersApplied, commandsApplied, commandsSkipped, agreedSpeed, hashes, hashMeanMs, hashMaxMs, cityHashes, cityHashMeanMs, cityHashMaxMs,
+                hashesCompared, hashesMissed, reports, reportMeanMs, reportBytes, reportMaxBytes, reportMisses, reportBoosts,
                 reportValues, txnsApplied, txnsSkipped, txnsMaxInStep, inputsSent, reportsReceived);
     }
 }

@@ -96,6 +96,21 @@ final class GameCodec {
         return sosdet.hash.HashLog.mix(h, putterBuffer.array(), payloadStart, putterBuffer.position());
     }
 
+    /** Mixes what was written since {@link #hashBegin} into {@code h}, eight bytes at a time ({@link sosdet.hash.HashLog#mixWide}). */
+    long hashEndWide(long h) {
+        return sosdet.hash.HashLog.mixWide(h, putterBuffer.array(), payloadStart, putterBuffer.position());
+    }
+
+    /** Bytes written since {@link #hashBegin}. */
+    int writtenBytes() {
+        return putterBuffer.position() - payloadStart;
+    }
+
+    /** Room for save data, in bytes. */
+    int capacity() {
+        return putterBuffer.capacity() - payloadStart;
+    }
+
     /** Mixes one object's save data into {@code h}. */
     long hash(long h, SAVABLE object) {
         try {

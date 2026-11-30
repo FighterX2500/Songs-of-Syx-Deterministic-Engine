@@ -422,6 +422,9 @@ def first_draw_difference(run_dir):
     return "draw trace: %s and %s agree over the steps both kept" % (dumps[0].name, dumps[1].name)
 
 
+RESYNCS_AT_MOST = 5  # --resync-on-desync: a run whose resyncs never hold ends held, not in a loop
+
+
 def load_resync(copies, saved, save, state):
     """Every copy but copy 1 loads the resync copy 1 saved (copy 1 loads it itself)."""
     log("copy 1 saved a resync at step %d in %d ms; the others load it" % (saved["step"], saved["saveMs"]))
@@ -776,6 +779,15 @@ def main():
     ap.add_argument("--nudge", type=int, default=0,
                     help="forced desync: fatal injuries to one soldier in one copy at this step; runs on past the difference")
     ap.add_argument("--nudge-copy", type=int, default=0, help="the copy to nudge (default: the last)")
+    ap.add_argument("--city-nudge", type=int, default=0,
+                    help="forced city-only desync: the grass of the map's middle tile grows in one copy (--nudge-copy) at"
+                         " this step; the summary checks that every copy's engine names the city part (engine ADR 0006)")
+    ap.add_argument("--city-dump", default="",
+                    help="STEP:NAME: at that step every copy writes the save data of the first city part whose name holds"
+                         " NAME (spaces as _), as the engine hashes it (<tag>-citydump-<step>.bin), to compare byte by byte")
+    ap.add_argument("--city-parts", default="",
+                    help="steps (e.g. 600,1200) at which every copy writes each city part's bytes, save time and hash"
+                         " (<tag>-cityparts-<step>.txt in its rig folder), inside the step")
     ap.add_argument("--resync", type=int, default=0, help="copy 1 saves a resync at this step; every copy loads it")
     ap.add_argument("--resync-on-desync", action="store_true",
                     help="at the first desync an engine reports, copy 1 saves a resync at its step; the others load it")
@@ -954,7 +966,7 @@ def main():
     take_lock()
     if args.evals:
         return run_evals(args)
-    nudged = (args.nudge_copy or args.copies) if args.nudge else 0
+    nudged = (args.nudge_copy or args.copies) if args.nudge or args.city_nudge else 0
     if args.play:
         # the host is played by hand from 1x; the peers replay at 25x so they never lag; no fixed end
         args.ai = "host"
@@ -1001,8 +1013,8 @@ def main():
         fail("--battle-hold is for --humans runs")
     if args.difficulty and args.new_world is None:
         fail("--difficulty is for --new-world runs")
-    if args.on_desync and (not args.humans or args.world_resync):
-        fail("--on-desync is for --humans runs, without --world-resync")
+    if args.on_desync and (not (args.humans or args.city_nudge) or args.world_resync):
+        fail("--on-desync is for --humans or --city-nudge runs, without --world-resync")
     if args.world_resync and not (args.follow or args.humans):
         fail("--world-resync is for --follow or --humans runs; co-op runs use --resync")
     remove_copy, remove_at, remove_in_battle = 0, 0, False
@@ -1253,8 +1265,15 @@ def main():
         for o in copies:
             if o.k != c.k:
                 c.send("hashpeer %d %s" % (o.k - 1, o.rig / "hashes.bin"), "hashpeer")
-        if c.k == nudged:
+        if c.k == nudged and args.nudge:
             c.send("nudge %d" % args.nudge, "nudge")
+        if c.k == nudged and args.city_nudge:
+            c.send("citynudge %d" % args.city_nudge, "citynudge")
+        if args.city_dump:
+            at, _, name = args.city_dump.partition(":")
+            c.send("citydump %d %s" % (int(at), name.replace(" ", "_")), "citydump")
+        for at in [int(x) for x in args.city_parts.split(",") if x]:
+            c.send("cityparts %d" % at, "cityparts")
         if args.link_delay:
             c.send("link %d %d" % link_delay, "link")
         if c.k == 1 and len(copies) > 1 and args.pace_lead > 0:
@@ -1316,11 +1335,36 @@ def main():
     if args.replay and actions:
         log("--cmds ignored: a replayed log already holds the host player's actions")
         actions = []
+    resync = None  # copy 1's first resyncsaved event, once it saved
+    resyncs = 0  # resyncs loaded so far: a desync after one (its event's "resyncs") gets one too, as the mod's host does
+
+    def serve_resync():
+        """A resync due (--resync-on-desync after a desync, or --resync's step): every copy loads it."""
+        nonlocal resync, resyncs
+        if args.resync_on_desync and resyncs < RESYNCS_AT_MOST and any(
+                e.get("resyncs", 0) == resyncs for c in copies for e in c.all_of("desync")):
+            log("an engine reported a desync; copy 1 saves a resync")
+            saved = copies[0].send("resyncnow %s %s" % (resync_save, resync_state), "resyncsaved", 600)
+            resync = resync or saved
+            resyncs += 1
+            load_resync(copies, saved, resync_save, resync_state)
+        if resync is None and args.resync:
+            resync = copies[0].find("resyncsaved", 0)
+            if resync:
+                load_resync(copies, resync, resync_save, resync_state)
+
+    def idle(seconds):
+        """The player waits; a resync due meanwhile goes ahead, so later actions come after it (K1)."""
+        end = time.time() + seconds
+        while time.time() < end:
+            serve_resync()
+            time.sleep(min(0.5, max(0.0, end - time.time())))
+
     for action in actions:
         if action.startswith("wait "):  # wait <s>: the player does nothing for that long
-            time.sleep(float(action.split()[1]))
+            idle(float(action.split()[1]))
             continue
-        time.sleep(3)
+        idle(3)
         k, sep, rest = action.partition(":")  # "k: action": copy k's player acts (SOS-46: each copy is a human)
         if sep and k.strip().isdigit() and 1 <= int(k) <= len(copies):
             copies[int(k) - 1].send("cmd " + rest.strip(), "cmd")
@@ -1334,7 +1378,6 @@ def main():
     compare_from = args.world_resync + 1 if follower_saves else 1
     watcher = Watcher({c.k: c.rig / ("%s-c%d.csv" % (args.tag, c.k)) for c in copies}, compare_from)
     finished, deadline = {}, time.time() + 6 * 3600
-    resync = None  # copy 1's resyncsaved event, once it saved
     held = None  # the desync hold every copy resynced from (SOS-53), once all have
     checked = time.time()
     while True:
@@ -1348,14 +1391,7 @@ def main():
                 break
         if time.time() > deadline:
             fail("the reference copy did not finish")
-        if resync is None and args.resync_on_desync and any(c.find("desync", 0) for c in copies):
-            log("an engine reported a desync; copy 1 saves a resync")
-            resync = copies[0].send("resyncnow %s %s" % (resync_save, resync_state), "resyncsaved", 600)
-            load_resync(copies, resync, resync_save, resync_state)
-        if resync is None and args.resync:
-            resync = copies[0].find("resyncsaved", 0)
-            if resync:
-                load_resync(copies, resync, resync_save, resync_state)
+        serve_resync()
         if args.on_desync and held is None:
             live = [c for c in copies if c.k != remove_copy]  # a removed copy never holds (SOS-188's un-carve hold)
             holds = [c.find("desynchold", 0) for c in live]
@@ -1397,7 +1433,7 @@ def main():
             finished[ref] = done
             break
         diverged = watcher.check()
-        if diverged is not None and not args.run_on and not args.nudge and not (args.resync_on_desync and resync is None)                 and not (args.on_desync and held is None):
+        if diverged is not None and not args.run_on and not args.nudge and not args.city_nudge and not (args.resync_on_desync and resync is None)                 and not (args.on_desync and held is None):
             log("copies differ at step %d; holding every copy" % diverged)
             break
         time.sleep(2)
@@ -1542,6 +1578,13 @@ def main():
         else:
             summary.append("copy %d: no engine desync (%d hashes compared, %d missed)"
                            % (c.k, finished[c.k]["stats"].get("hashesCompared", 0), finished[c.k]["stats"].get("hashesMissed", 0)))
+        if resync is not None:  # K1: does the resync hold? A desync after it has its own report
+            later = [e for e in c.all_of("desync") if e.get("resyncs", 0) > 0]
+            summary.append("copy %d: after the resync, %s" % (c.k, "no engine desync" if not later else
+                           "engine desync at step %d, sections %s" % (later[0]["step"], ",".join(later[0]["sections"]))))
+            for e in later[:1]:
+                shutil.copy2(c.rig / ("%s-c%d-desync-r%d.txt" % (args.tag, c.k, e["resyncs"])),
+                             run_dir / ("desync-c%d-r%d.txt" % (c.k, e["resyncs"])))
     if actions:
         applied = [str(finished[c.k]["stats"].get("commandsApplied", "?")) for c in copies]
         summary.append("scripted actions sent: %d; commands applied per copy: %s (an action sent after the reference"
@@ -1563,6 +1606,20 @@ def main():
         summary.append("forced change in copy %d at step %d (division %s); first hash after it: step %d"
                        % (nudged, args.nudge, nudge and nudge["division"], first_hash))
         summary.append("RESULT: " + ("every copy found it at step %d, in soldiers" % first_hash if ok
+                                     else "NOT found as expected: %s" % desyncs))
+    elif args.city_nudge:
+        nudge = copies[nudged - 1].find("citynudged", 0)
+        found = {k: d for k, d in desyncs.items() if d and "city" in d["sections"] and d.get("cityPart") == "tiles Grass"
+                 and (k == nudged or d["pc"] + 1 == nudged)}
+        ok = nudge is not None and sorted(found) == [c.k for c in copies]
+        summary.append("forced city change in copy %d at step %d (the grass of the middle tile)" % (nudged, args.city_nudge))
+        for k, d in sorted(desyncs.items()):
+            if d:
+                summary.append("  copy %d: desync at record step %d (%d steps after the change), sections %s, city part %s"
+                               " hashed at step %d (%d steps after), noticed at step %d"
+                               % (k, d["step"], d["step"] - args.city_nudge, d["sections"], d.get("cityPart"),
+                                  d.get("cityStep", -1), d.get("cityStep", -1) - args.city_nudge, d["noticedAt"]))
+        summary.append("RESULT: " + ("every copy named the city part tiles Grass" if ok
                                      else "NOT found as expected: %s" % desyncs))
     else:
         clean = not any(desyncs.values())

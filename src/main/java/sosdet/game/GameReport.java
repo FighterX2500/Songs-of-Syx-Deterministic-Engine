@@ -60,6 +60,8 @@ public final class GameReport implements CitySource {
 
     /** Every boost value a booster reads, in the order the boostables and their boosters list them. */
     private final ArrayList<BValue> boosts = new ArrayList<>();
+    /** The key of the first boostable found reading each boost value, for a desync report. */
+    private final ArrayList<String> boostNames = new ArrayList<>();
     private final IdentityHashMap<BValue, Integer> boostIndex = new IdentityHashMap<>();
     private final LIST<Value<Faction>> values = GVALUES.FACTION.all();
     private final IdentityHashMap<Value<Faction>, Integer> valueIndex = new IdentityHashMap<>();
@@ -80,14 +82,17 @@ public final class GameReport implements CitySource {
         }
         // A booster hands its boost value to what it boosts; this one only notes it. Every booster in the game
         // reads its value this way (RDBuilding's one exception reads nothing)
+        String[] reader = new String[1];
         BOOSTABLE_O seen = v -> {
             if (!boostIndex.containsKey(v)) {
                 boostIndex.put(v, boosts.size());
                 boosts.add(v);
+                boostNames.add(reader[0]);
             }
             return 0;
         };
         for (Boostable bo : BOOSTING.ALL()) {
+            reader[0] = bo.key;
             for (Booster b : bo.all()) {
                 b.get(seen);
             }
@@ -160,6 +165,26 @@ public final class GameReport implements CitySource {
         Integer i = f == Field.BOOST ? boostIndex.get(key) : f == Field.VALUE ? valueIndex.get(key)
                 : f == Field.UNLOCK ? unlockIndex.get(key) : null;
         return i == null ? -1 : i;
+    }
+
+    @Override
+    public String name(sosdet.report.Count c, int i) {
+        switch (c) {
+            case TRADABLES:
+                return TR.ALL().get(i).key();
+            case TRADE_TYPES:
+                return TRADE_TYPE.all.get(i).name.toString();
+            case RACES:
+                return RACES.all().get(i).key;
+            case CLASSES:
+                return HCLASSES.ALL().get(i).key();
+            case BOOSTS:
+                return "read by " + boostNames.get(i);
+            case VALUES:
+                return values.get(i).key;
+            default:
+                return null;
+        }
     }
 
     @Override
