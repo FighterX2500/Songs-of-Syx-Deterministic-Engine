@@ -3147,11 +3147,43 @@ final class Session {
         if (log.mode() == AiMode.IN_STEP) {
             clock.agreedSpeed(speed);
         } else if (log.mode() == AiMode.HOST) {
-            pacer.wanted(speed, System.nanoTime());
+            double agreed = pacer.press(speed, clock.agreedSpeed(), System.nanoTime());
             if (!localCapped) {
-                logSpeed(speed, speed, -1); // under the cap it waits for the last battle's end (spec §4)
+                logSpeed(agreed, speed, agreed < speed ? pacer.slowPc() : -1); // under the cap it waits for the last battle's end (spec §4)
             }
         }
+    }
+
+    /** A frame takes at most this long, steps and drawing together: at least 20 frames a second (playtest 2026-11-29, N4). */
+    static final long FRAME_NANOS = Pacer.SECOND / 20;
+    /** A frame's steps get at least this long, however long its drawing took: every frame runs some steps. */
+    static final long MIN_STEP_BUDGET_NANOS = Pacer.SECOND / 100;
+    /** The time this frame's steps may take, from the last frame's drawing; no limit outside a paced frame. Timing only. */
+    private long stepBudgetNanos = Long.MAX_VALUE;
+    private long lastPaceNanos;
+
+    /**
+     * The time a frame's steps may take: {@link #FRAME_NANOS} less the last frame's time besides its steps (drawing),
+     * at least {@link #MIN_STEP_BUDGET_NANOS}. {@code lastFrame} 0: the first frame, no limit.
+     */
+    static long stepBudget(long lastFrame, long lastSteps) {
+        if (lastFrame <= 0) {
+            return Long.MAX_VALUE;
+        }
+        return Math.max(MIN_STEP_BUDGET_NANOS, FRAME_NANOS - Math.max(0, lastFrame - lastSteps));
+    }
+
+    /**
+     * Whether this frame's steps have used their time: the rest of the frame's game time is dropped, so this PC runs
+     * slower than the agreed speed (and the pace and the governor see it) instead of drawing a frame a second or two.
+     */
+    boolean frameFull() {
+        return frameStepNanos >= stepBudgetNanos;
+    }
+
+    /** A frame without pacing (unit tests' {@link Hooks#stepsFor(double)}): its steps have no time limit. */
+    void unlimitedFrame() {
+        stepBudgetNanos = Long.MAX_VALUE;
     }
 
     /** Host, every frame outside the step: the cap the slowest PC sets, and the governor's speed change (SOS-42). */
@@ -3160,6 +3192,8 @@ final class Session {
         waited = false;
         long stepNanos = frameStepNanos;
         frameStepNanos = 0;
+        stepBudgetNanos = stepBudget(lastPaceNanos == 0 ? 0 : now - lastPaceNanos, stepNanos);
+        lastPaceNanos = now;
         if (ai().mode() != AiMode.HOST) {
             pacer.frame(now, clock.step(), clock.lastStep(), w, stepNanos); // only counts this PC's waits as held (SOS-90)
             hashes.ownCapacity(pacer.capacity()); // goes to the host with this PC's next hash (SOS-94)
