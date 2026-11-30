@@ -22,6 +22,7 @@ import settlement.main.SETT;
 import settlement.room.main.ROOMS;
 import settlement.room.main.RoomBlueprint;
 import settlement.stats.STATS;
+import settlement.stats.stat.DataRaces;
 import settlement.tilemap.TileMap;
 import snake2d.util.file.FilePutter;
 import snake2d.util.file.SAVABLE;
@@ -72,6 +73,7 @@ public final class GameCity {
     private static final MethodHandle ENTITY_SAVE = virtual(ENTITY.class, "save");
     private static final MethodHandle GAME_SAVABLE_SAVE = virtual(Savable.class, "save");
     private static final MethodHandle SAVABLE_SAVE = savableSave();
+    private static final MethodHandle DAY_CURRENT_SAVE = dayCurrentSave();
     private static final Field RESOURCES = field(SETT.SettResource.class, "resources");
     private static final Field RESOURCE_KEY = field(SETT.SettResource.class, "key");
     private static final Field LAYERS = field(TileMap.Resource.class, "resources");
@@ -133,6 +135,27 @@ public final class GameCity {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("SOSDET: no SAVABLE.save(FilePutter) in this game build", e);
         }
+    }
+
+    private static MethodHandle dayCurrentSave() {
+        try {
+            return MethodHandles.lookup().findStatic(GameCity.class, "saveDayCurrent",
+                    MethodType.methodType(void.class, DataRaces.class, FilePutter.class));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("SOSDET: GameCity.saveDayCurrent is missing", e);
+        }
+    }
+
+    /**
+     * A stats table brought to today, then saved. A table moves its days along only when something reads or writes it
+     * (DataRaces.init), so a read by this PC's UI alone (a tooltip, a panel) changes its saved bytes (the day it was
+     * last moved, the days' values) before the other PCs': the same table, a step later or sooner, but different bytes.
+     * Each PC brings it to today here, at the same step, as its own next read would: the step reads the same values
+     * either way, and the bytes agree.
+     */
+    private static void saveDayCurrent(DataRaces table, FilePutter file) {
+        table.get(null, 0);
+        table.save(file);
     }
 
     private static Field field(Class<?> owner, String name) {
@@ -320,7 +343,10 @@ public final class GameCity {
         }
     }
 
-    /** The stats tables as STATS.save writes them, by key in order, in {@link #STATS_PARTS} parts. */
+    /**
+     * The stats tables as STATS.save writes them, by key in order, in {@link #STATS_PARTS} parts; each day-by-day table
+     * brought to today first ({@link #saveDayCurrent}).
+     */
     private void stats(STATS st) {
         @SuppressWarnings("unchecked") // STATS.savables is a KeyMap<SAVABLE>
         KeyMap<SAVABLE> tables = (KeyMap<SAVABLE>) get(STATS_SAVABLES, st);
@@ -333,7 +359,8 @@ public final class GameCity {
             List<MethodHandle> saves = new ArrayList<>();
             for (int i = from; i < to; i++) {
                 names.add("stats " + keys[i]);
-                saves.add(savable(tables.get(keys[i])));
+                SAVABLE table = tables.get(keys[i]);
+                saves.add(table instanceof DataRaces ? DAY_CURRENT_SAVE.bindTo(table) : savable(table));
             }
             fixed.add(new Part("stats " + keys[from] + " to " + keys[to - 1], names, saves));
         }
