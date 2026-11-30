@@ -422,6 +422,9 @@ def first_draw_difference(run_dir):
     return "draw trace: %s and %s agree over the steps both kept" % (dumps[0].name, dumps[1].name)
 
 
+RESYNCS_AT_MOST = 5  # --resync-on-desync: a run whose resyncs never hold ends held, not in a loop
+
+
 def load_resync(copies, saved, save, state):
     """Every copy but copy 1 loads the resync copy 1 saved (copy 1 loads it itself)."""
     log("copy 1 saved a resync at step %d in %d ms; the others load it" % (saved["step"], saved["saveMs"]))
@@ -1316,11 +1319,36 @@ def main():
     if args.replay and actions:
         log("--cmds ignored: a replayed log already holds the host player's actions")
         actions = []
+    resync = None  # copy 1's first resyncsaved event, once it saved
+    resyncs = 0  # resyncs loaded so far: a desync after one (its event's "resyncs") gets one too, as the mod's host does
+
+    def serve_resync():
+        """A resync due (--resync-on-desync after a desync, or --resync's step): every copy loads it."""
+        nonlocal resync, resyncs
+        if args.resync_on_desync and resyncs < RESYNCS_AT_MOST and any(
+                e.get("resyncs", 0) == resyncs for c in copies for e in c.all_of("desync")):
+            log("an engine reported a desync; copy 1 saves a resync")
+            saved = copies[0].send("resyncnow %s %s" % (resync_save, resync_state), "resyncsaved", 600)
+            resync = resync or saved
+            resyncs += 1
+            load_resync(copies, saved, resync_save, resync_state)
+        if resync is None and args.resync:
+            resync = copies[0].find("resyncsaved", 0)
+            if resync:
+                load_resync(copies, resync, resync_save, resync_state)
+
+    def idle(seconds):
+        """The player waits; a resync due meanwhile goes ahead, so later actions come after it (K1)."""
+        end = time.time() + seconds
+        while time.time() < end:
+            serve_resync()
+            time.sleep(min(0.5, max(0.0, end - time.time())))
+
     for action in actions:
         if action.startswith("wait "):  # wait <s>: the player does nothing for that long
-            time.sleep(float(action.split()[1]))
+            idle(float(action.split()[1]))
             continue
-        time.sleep(3)
+        idle(3)
         k, sep, rest = action.partition(":")  # "k: action": copy k's player acts (SOS-46: each copy is a human)
         if sep and k.strip().isdigit() and 1 <= int(k) <= len(copies):
             copies[int(k) - 1].send("cmd " + rest.strip(), "cmd")
@@ -1334,7 +1362,6 @@ def main():
     compare_from = args.world_resync + 1 if follower_saves else 1
     watcher = Watcher({c.k: c.rig / ("%s-c%d.csv" % (args.tag, c.k)) for c in copies}, compare_from)
     finished, deadline = {}, time.time() + 6 * 3600
-    resync = None  # copy 1's resyncsaved event, once it saved
     held = None  # the desync hold every copy resynced from (SOS-53), once all have
     checked = time.time()
     while True:
@@ -1348,14 +1375,7 @@ def main():
                 break
         if time.time() > deadline:
             fail("the reference copy did not finish")
-        if resync is None and args.resync_on_desync and any(c.find("desync", 0) for c in copies):
-            log("an engine reported a desync; copy 1 saves a resync")
-            resync = copies[0].send("resyncnow %s %s" % (resync_save, resync_state), "resyncsaved", 600)
-            load_resync(copies, resync, resync_save, resync_state)
-        if resync is None and args.resync:
-            resync = copies[0].find("resyncsaved", 0)
-            if resync:
-                load_resync(copies, resync, resync_save, resync_state)
+        serve_resync()
         if args.on_desync and held is None:
             live = [c for c in copies if c.k != remove_copy]  # a removed copy never holds (SOS-188's un-carve hold)
             holds = [c.find("desynchold", 0) for c in live]
