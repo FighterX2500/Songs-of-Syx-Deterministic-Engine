@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import sosdet.report.ReportParts;
+
 /**
  * The state hash (hook B13): every {@link #interval()} steps, at the end of the step, a hash of the battle state in
  * named sections, kept for the last {@link #RING} hashes. Other PCs' hashes come in as bytes and are compared at the
@@ -13,9 +15,11 @@ import java.util.List;
  *
  * <p>The hashes as bytes: a header (magic, format version, interval, sections, divisions), then one record per hash:
  * step, epoch, the PC's capacity (steps a second it could run, -1 unknown; SOS-94), total, the sections, the world
- * section's {@link #WORLD_PARTS} running hashes (SOS-250), one hash per division's soldiers. The epoch counts resyncs:
- * hashes taken before
- * the last resync are never compared with those taken after it.
+ * section's {@link #WORLD_PARTS} running hashes (SOS-250), the report section's {@link #REPORT_PARTS} part hashes
+ * (N9), one hash per division's soldiers. The epoch counts resyncs: hashes taken before the last resync are never
+ * compared with those taken after it. After a desync a PC also sends one detail record ({@link #detailOut}): the
+ * marker {@link #DETAIL} in place of a step, the epoch, the desync's step, a length and the bytes the engine gave, so
+ * the other PCs can show both PCs' values.
  *
  * <p>Taking a hash ({@link #take}) runs in the step: no allocation, except once for the ring and on a desync.
  */
@@ -49,8 +53,15 @@ public final class HashLog {
             "deals and tariffs between humans", "NPC production boosts", "NPC stocks", "region populations", "NPC courts",
             "global events", "calendar");
     public static final int WORLD_PARTS = WORLD_PART_NAMES.size();
+    /** The report section's parts ({@link ReportParts}, N9): each record carries each part's own hash. */
+    public static final int REPORT_PARTS = ReportParts.COUNT;
+    private static final long[] NO_REPORT_PARTS = new long[REPORT_PARTS];
+    /** In place of a step: a detail record (N9). */
+    static final long DETAIL = Long.MIN_VALUE;
 
-    static final int FORMAT_VERSION = 9; // 9: the world section's parts (SOS-250); 8: each record carries its PC's capacity (SOS-94)
+    // 10: the report section's parts and detail records (N9); 9: the world section's parts (SOS-250); 8: each record
+    // carries its PC's capacity (SOS-94)
+    static final int FORMAT_VERSION = 10;
     static final int MAGIC = 0x53444853; // "SDHS"
     static final int HEADER_BYTES = 4 * 5;
     static final long FNV_OFFSET = 0xcbf29ce484222325L;
@@ -64,6 +75,7 @@ public final class HashLog {
     private long[][] clockParts;
     private long[][] sections;
     private long[][] worldParts;
+    private long[][] reportParts;
     private long[][] divisionHashes;
     private int taken;
     private long lastStep;
@@ -73,6 +85,9 @@ public final class HashLog {
 
     private ByteBuffer out;
     private boolean headerWritten;
+    /** This PC's detail record until {@link #out} sends it, and whether this epoch's desync has had one (N9). */
+    private byte[] detailPending;
+    private boolean detailSent;
     private final List<Remote> remotes = new ArrayList<>();
     private Desync desync;
 
@@ -137,6 +152,11 @@ public final class HashLog {
      * {@code report} the city report in force.
      */
     public void take(long step, long clock, long[] parts, long report, StateSource source) {
+        take(step, clock, parts, report, NO_REPORT_PARTS, source);
+    }
+
+    /** As above, with the hash of each part of the report section ({@link ReportParts}, N9). */
+    public void take(long step, long clock, long[] parts, long report, long[] reportParts, StateSource source) {
         long t0 = System.nanoTime();
         if (steps == null) {
             allocate(source.divisions());
@@ -148,6 +168,7 @@ public final class HashLog {
         sec[CLOCK] = clock;
         System.arraycopy(parts, 0, clockParts[slot], 0, parts.length);
         sec[REPORT] = report;
+        System.arraycopy(reportParts, 0, this.reportParts[slot], 0, REPORT_PARTS);
         source.hash(sec, div, worldParts[slot]);
         if (worldOnly) {
             Arrays.fill(div, FNV_OFFSET);
@@ -184,6 +205,7 @@ public final class HashLog {
         steps = new long[RING];
         sections = new long[RING][SECTIONS];
         worldParts = new long[RING][WORLD_PARTS];
+        reportParts = new long[RING][REPORT_PARTS];
         clockParts = new long[RING][CLOCK_PARTS];
         divisionHashes = new long[RING][divs];
         out = ByteBuffer.allocate(HEADER_BYTES + RING * recordBytes());
@@ -222,7 +244,7 @@ public final class HashLog {
     // ------------------------------------------------------------ the hashes as bytes
 
     private int recordBytes() {
-        return 8 + 4 + 4 + 8 + 8 * SECTIONS + 8 * WORLD_PARTS + 8 * divisions;
+        return 8 + 4 + 4 + 8 + 8 * SECTIONS + 8 * WORLD_PARTS + 8 * REPORT_PARTS + 8 * divisions;
     }
 
     /** The hashes taken since the last call (the header first); empty before the first hash. */
@@ -232,7 +254,43 @@ public final class HashLog {
         }
         byte[] bytes = Arrays.copyOf(out.array(), out.position());
         out.clear();
+        if (detailPending != null) {
+            byte[] both = Arrays.copyOf(bytes, bytes.length + detailPending.length);
+            System.arraycopy(detailPending, 0, both, bytes.length, detailPending.length);
+            detailPending = null;
+            return both;
+        }
         return bytes;
+    }
+
+    /**
+     * True once this PC has found a desync whose report section differs and has not sent its detail yet: the engine
+     * then hands over the city reports it hashed at the desync's step ({@link #detailOut}). Between steps.
+     */
+    public boolean detailDue() {
+        return desync != null && !detailSent && desync.reportDiffers();
+    }
+
+    /** This PC's detail of its desync, sent with the next {@link #out} (N9). Between steps. */
+    public void detailOut(byte[] bytes) {
+        if (desync == null) {
+            throw new IllegalStateException("SOSDET: a desync detail with no desync");
+        }
+        ByteBuffer b = ByteBuffer.allocate(8 + 4 + 8 + 4 + bytes.length);
+        b.putLong(DETAIL).putInt(epoch).putLong(desync.step).putInt(bytes.length).put(bytes);
+        detailPending = b.array();
+        detailSent = true;
+    }
+
+    /** Another PC's detail of its desync at {@code step} in this epoch (N9), or null until it comes. */
+    public byte[] detailFrom(int pc, long step) {
+        for (int i = 0; i < remotes.size(); i++) {
+            Remote r = remotes.get(i);
+            if (r.pc == pc) {
+                return r.detail != null && r.detailStep == step && r.detailEpoch == epoch ? r.detail : null;
+            }
+        }
+        return null;
     }
 
     private void writeRecord(int slot) {
@@ -248,6 +306,9 @@ public final class HashLog {
             out.putLong(s);
         }
         for (long p : worldParts[slot]) {
+            out.putLong(p);
+        }
+        for (long p : reportParts[slot]) {
             out.putLong(p);
         }
         for (long d : divisionHashes[slot]) {
@@ -339,15 +400,18 @@ public final class HashLog {
         }
         long[] remoteSections = Arrays.copyOfRange(rec, 3, 3 + SECTIONS);
         long[] remoteParts = Arrays.copyOfRange(rec, 3 + SECTIONS, 3 + SECTIONS + WORLD_PARTS);
+        int at = 3 + SECTIONS + WORLD_PARTS;
+        long[] remoteReport = Arrays.copyOfRange(rec, at, at + REPORT_PARTS);
+        at += REPORT_PARTS;
         int[] diff = new int[divisions];
         int n = 0;
         for (int d = 0; d < divisions; d++) {
-            if (divisionHashes[slot][d] != rec[3 + SECTIONS + WORLD_PARTS + d]) {
+            if (divisionHashes[slot][d] != rec[at + d]) {
                 diff[n++] = d;
             }
         }
         desync = new Desync(rec[0], pc, lastStep, sections[slot], remoteSections, Arrays.copyOf(diff, n), clockParts[slot],
-                worldParts[slot], remoteParts);
+                worldParts[slot], remoteParts, reportParts[slot], remoteReport);
     }
 
     /** One other PC's incoming hashes: bytes not yet read, and records for steps this PC has not reached. */
@@ -359,6 +423,10 @@ public final class HashLog {
         final ArrayDeque<long[]> waiting = new ArrayDeque<>();
         long reached = -1;
         int capacity = -1;
+        /** Its latest detail record (N9): the bytes, its desync's step and its epoch. */
+        byte[] detail;
+        long detailStep = -1;
+        int detailEpoch = -1;
 
         Remote(int pc) {
             this.pc = pc;
@@ -374,7 +442,10 @@ public final class HashLog {
             in.put(bytes);
         }
 
-        /** The next whole record (step, epoch, total, sections, world parts, divisions), or null. */
+        /**
+         * The next whole record (step, epoch, total, sections, world parts, report parts, divisions), or null. A detail
+         * record before it is kept as this PC's {@link #detail}.
+         */
         long[] next() {
             in.flip();
             try {
@@ -391,10 +462,20 @@ public final class HashLog {
                     throw new IllegalStateException("SOSDET: PC " + pc + " has " + theirDivisions + " divisions, this PC "
                             + divisions);
                 }
+                while (in.remaining() >= 8 && in.getLong(in.position()) == DETAIL) {
+                    if (in.remaining() < 24 || in.remaining() < 24 + in.getInt(in.position() + 20)) {
+                        return null;
+                    }
+                    in.getLong();
+                    detailEpoch = in.getInt();
+                    detailStep = in.getLong();
+                    detail = new byte[in.getInt()];
+                    in.get(detail);
+                }
                 if (in.remaining() < recordBytes()) {
                     return null;
                 }
-                long[] rec = new long[3 + SECTIONS + WORLD_PARTS + divisions];
+                long[] rec = new long[3 + SECTIONS + WORLD_PARTS + REPORT_PARTS + divisions];
                 rec[0] = in.getLong();
                 rec[1] = in.getInt();
                 capacity = in.getInt();
@@ -441,6 +522,8 @@ public final class HashLog {
         lastStep = step;
         epoch = newEpoch;
         desync = null;
+        detailPending = null;
+        detailSent = false;
         for (int i = 0; i < remotes.size(); i++) {
             compareWaiting(remotes.get(i)); // drops what is older than the new epoch
         }

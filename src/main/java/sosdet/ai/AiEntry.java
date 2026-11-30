@@ -139,9 +139,13 @@ public final class AiEntry {
         return kind >= GUARD && kind <= FORMATION || kind >= HOLD_FIRE && kind <= MOP_UP;
     }
 
-    /** One line for a desync report: step, sequence, kind, division, the value of a setting or the speed. */
-    String line() {
-        return "step " + step + ", #" + seq + ", " + KIND_NAMES[kind] + ", division " + div
+    /**
+     * One line for a desync report: step, number, kind, division, the value of a setting or the speed. The number is
+     * the entry's in this PC's applied ring ({@code number}), as the mod's recorder numbers it ({@code seq}), not its
+     * sequence in the host's log (N9: they differ by one, and more after a resync).
+     */
+    String line(long number) {
+        return "step " + step + ", #" + number + ", " + KIND_NAMES[kind] + ", division " + div
                 + (isSetting() ? " = " + intAt(0) : kind == SPEED ? " = " + intAt(0) / 1000.0 + "x" : "")
                 + (kind == COMMAND ? " " + CmdReader.idOf(payload) : "")
                 + (pc == AI ? "" : ", PC " + pc);

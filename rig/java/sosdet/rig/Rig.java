@@ -242,6 +242,7 @@ public final class Rig implements SCRIPT {
         private final List<Integer> hashPeerPcs = new ArrayList<>();
         private long[] hashOffsets = new long[0];
         private boolean desyncReported;
+        private boolean detailReported;
         private long nudgeStep = -1;
         // pacing (SOS-38, in the engine since SOS-42): the host runs at most that many steps past its slowest peer
         private long paceLead;
@@ -930,6 +931,22 @@ public final class Rig implements SCRIPT {
                 event("desync", String.format(Locale.ROOT, "\"step\":%d,\"pc\":%d,\"noticedAt\":%d,\"sections\":[%s],\"divisions\":%s",
                         d.step, d.pc, d.noticedAt, sections, Arrays.toString(d.divisions())));
             }
+            String detail = d == null || detailReported ? null : Engine.desyncDetail();
+            if (detail != null) {
+                detailReported = true; // the other copy's values came with its hashes (N9): the report again, with them
+                try {
+                    Files.write(dir.resolve(tag + "-desync.txt"), Engine.desyncReport().getBytes(StandardCharsets.UTF_8));
+                } catch (IOException e) {
+                    throw new IllegalStateException("SOSDET rig: cannot write the desync report", e);
+                }
+                StringBuilder parts = new StringBuilder();
+                for (String name : d.reportParts()) {
+                    parts.append(parts.length() == 0 ? "\"" : ",\"").append(name).append('"');
+                }
+                String first = detail.lines().findFirst().orElse("").trim();
+                event("desyncdetail", String.format(Locale.ROOT, "\"step\":%d,\"pc\":%d,\"parts\":[%s],\"first\":\"%s\"",
+                        d.step, d.pc, parts, clean(first)));
+            }
         }
 
         /** What a file has past {@code offset} (a record still being written waits in the engine). */
@@ -1468,6 +1485,7 @@ public final class Rig implements SCRIPT {
                 hashFile = Paths.get(rest(c));
                 Files.deleteIfExists(hashFile);
                 desyncReported = false;
+                detailReported = false;
                 event("hashes", "\"file\":\"" + clean(hashFile.toString()) + "\"");
                 return;
             case "ordersout":
