@@ -1,0 +1,8 @@
+buylimit 0 40
+buylimit 0 60
+buyprice 0 500
+buymoney 0 2000
+selllimit 0 30
+sellprice 0 200
+buylimit 1 0
+selllimit 1 100

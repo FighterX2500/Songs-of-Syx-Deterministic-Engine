@@ -300,3 +300,59 @@ diff -ru -U2 a/view/ui/family/UIFamilyTree.java b/view/ui/family/UIFamilyTree.ja
  					init(currentRef);
  				}else {
  					if (hovered == currentRef && STATS.REL().human(hovered) != null) {
+diff -ru -U2 a/view/ui/goods/UIGoodsExport.java b/view/ui/goods/UIGoodsExport.java
+--- a/view/ui/goods/UIGoodsExport.java	2026-06-03 11:07:14.000000000 -0400
++++ b/view/ui/goods/UIGoodsExport.java	2026-11-29 22:03:43.478493700 -0500
+@@ -302,7 +302,8 @@
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().seller(res.get()).priceCapsI.set(t);
++				if (!sosdet.game.cmd.Laws.sellPriceCap(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().seller(res.get()).priceCapsI.set(t);
+ 			}
+ 		};
+ 		
+@@ -342,7 +343,8 @@
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().seller(res.get()).limit.set(t);
++				if (!sosdet.game.cmd.Laws.sellLimit(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().seller(res.get()).limit.set(t);
+ 			}
+ 		};
+ 		
+diff -ru -U2 a/view/ui/goods/UIGoodsImport.java b/view/ui/goods/UIGoodsImport.java
+--- a/view/ui/goods/UIGoodsImport.java	2026-06-05 07:54:26.000000000 -0400
++++ b/view/ui/goods/UIGoodsImport.java	2026-11-29 22:03:43.460997500 -0500
+@@ -316,7 +316,8 @@
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().buyer(res.get()).priceCapsI.set(t);
++				if (!sosdet.game.cmd.Laws.buyPriceCap(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().buyer(res.get()).priceCapsI.set(t);
+ 			}
+ 		};
+ 		
+@@ -358,7 +359,8 @@
+ 			
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().buyer(res.get()).minMoney.set(t);
++				if (!sosdet.game.cmd.Laws.buyMinMoney(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().buyer(res.get()).minMoney.set(t);
+ 			}
+ 		};
+ 		
+@@ -391,7 +393,8 @@
+ 
+ 			@Override
+ 			public void set(int t) {
+-				FACTIONS.player().buyer(res.get()).limit.set(t);
++				if (!sosdet.game.cmd.Laws.buyLimit(res.get(), t)) // SOSDET: the player's trade setting is a command, applied at its step on every PC (ADR 0002)
++					FACTIONS.player().buyer(res.get()).limit.set(t);
+ 			}
+ 		};
+ 		GSliderInt sl = new GSliderInt(limit, 200, true, true) {

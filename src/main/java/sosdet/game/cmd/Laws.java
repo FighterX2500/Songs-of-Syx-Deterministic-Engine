@@ -8,6 +8,8 @@ import init.race.Race;
 import init.resources.RESOURCE;
 import init.tech.TECH;
 import init.tech.TECHS;
+import init.trade.TR;
+import init.trade.TRADABLE;
 import init.type.CRIME_PUNISHMENTS;
 import init.type.CRIME_PUNISHMENTS.PUNISHMENT;
 import init.type.HCLASS;
@@ -56,6 +58,15 @@ public final class Laws {
     static final int TOURIST_PERMIT = 1021;
     static final int RACE_ORDER = 1022;
     static final int FAMILY_REF_REMOVE = 1023;
+    /** The trade settings of one tradable (UIGoodsImport, UIGoodsExport): what the city report carries (SOS-38). */
+    static final int BUY_LIMIT = 1024;
+    static final int BUY_PRICE_CAP = 1025;
+    static final int BUY_MIN_MONEY = 1026;
+    static final int SELL_LIMIT = 1027;
+    static final int SELL_PRICE_CAP = 1028;
+
+    /** This PC's trade setting values on their way: a slider sends each value once, not once a frame. */
+    private static final SentValues SENT = new SentValues();
 
     static final List<Command> ALL = List.of(
             new Command(CURFEW, "curfew", r -> {
@@ -240,7 +251,12 @@ public final class Laws {
                 }
                 STATS.REL().removeRef(ref);
                 return true;
-            }));
+            }),
+            new Command(BUY_LIMIT, "buyLimit", r -> tradeSet(r, BUY_LIMIT)),
+            new Command(BUY_PRICE_CAP, "buyPriceCap", r -> tradeSet(r, BUY_PRICE_CAP)),
+            new Command(BUY_MIN_MONEY, "buyMinMoney", r -> tradeSet(r, BUY_MIN_MONEY)),
+            new Command(SELL_LIMIT, "sellLimit", r -> tradeSet(r, SELL_LIMIT)),
+            new Command(SELL_PRICE_CAP, "sellPriceCap", r -> tradeSet(r, SELL_PRICE_CAP)));
 
     private Laws() {
     }
@@ -467,6 +483,79 @@ public final class Laws {
         }
         Commands.capture(Args.entity(new CmdWriter(FAVOURITE), h).b(on));
         return true;
+    }
+
+    /**
+     * Call site in the import settings ({@code UIGoodsImport}, in the Import depot's panel and the goods screen): the
+     * import level slider ({@code buyer(t).limit}).
+     */
+    public static boolean buyLimit(TRADABLE t, int value) {
+        return trade(BUY_LIMIT, t, value);
+    }
+
+    /** Call site in {@code UIGoodsImport}: the import price cap ({@code buyer(t).priceCapsI}). */
+    public static boolean buyPriceCap(TRADABLE t, int value) {
+        return trade(BUY_PRICE_CAP, t, value);
+    }
+
+    /** Call site in {@code UIGoodsImport}: the treasury limit ({@code buyer(t).minMoney}). */
+    public static boolean buyMinMoney(TRADABLE t, int value) {
+        return trade(BUY_MIN_MONEY, t, value);
+    }
+
+    /** Call site in the export settings ({@code UIGoodsExport}): the export level slider ({@code seller(t).limit}). */
+    public static boolean sellLimit(TRADABLE t, int value) {
+        return trade(SELL_LIMIT, t, value);
+    }
+
+    /** Call site in {@code UIGoodsExport}: the export price floor ({@code seller(t).priceCapsI}). */
+    public static boolean sellPriceCap(TRADABLE t, int value) {
+        return trade(SELL_PRICE_CAP, t, value);
+    }
+
+    /**
+     * The trade settings are saved with the city and only the report reads them (patch 13: NPC traders read the city
+     * through it), so a setting changed on one PC moved its report alone: the co-op desync after an Import depot's
+     * settings (2026-11-29). Captured, it is sent once per new value and applies on every PC.
+     */
+    private static boolean trade(int id, TRADABLE t, int value) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        if (SENT.send(SentValues.key(id, t.index()), value, setting(id, t).get(), System.nanoTime())) {
+            Commands.capture(new CmdWriter(id).i(t.index()).i(value));
+        }
+        return true;
+    }
+
+    private static boolean tradeSet(CmdReader r, int id) {
+        int index = r.i();
+        int value = r.i();
+        if (index < 0 || index >= TR.ALL().size()) {
+            return false;
+        }
+        TRADABLE t = TR.ALL().get(index);
+        setting(id, t).set(value); // IntImp clamps to its range, as the UI's own set did
+        SENT.applied(SentValues.key(id, index), value);
+        return true;
+    }
+
+    /** The holder a trade setting command writes. */
+    private static util.data.INT.IntImp setting(int id, TRADABLE t) {
+        switch (id) {
+        case BUY_LIMIT:
+            return FACTIONS.player().buyer(t).limit;
+        case BUY_PRICE_CAP:
+            return FACTIONS.player().buyer(t).priceCapsI;
+        case BUY_MIN_MONEY:
+            return FACTIONS.player().buyer(t).minMoney;
+        case SELL_LIMIT:
+            return FACTIONS.player().seller(t).limit;
+        case SELL_PRICE_CAP:
+            return FACTIONS.player().seller(t).priceCapsI;
+        default:
+            throw new IllegalArgumentException("SOSDET: command " + id + " is no trade setting");
+        }
     }
 
     // ------------------------------------------------------------ arguments only laws use
