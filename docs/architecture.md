@@ -155,6 +155,7 @@ Each line is a class of cause found in practice. The patch named holds the fix; 
 | | A message's window built inside the step on one PC only (since SOS-89 a message shows on its player's PC alone): the random text picked when raiders destroy a helping NPC split the world draws by one (SOS-223) | `16` |
 | **This PC's settings or view read by the simulation** | Whether the battle view is open; the placement being previewed; the weather-effects setting; where the camera looks (the serial killer) | `60`, `65` |
 | | The developer flag; titles from this PC's profile | `98` |
+| | Vanilla's all-time counts (`GCOUNTS`, `COUNT_..._ALL_TIME`), which every PC reads from its own profile, in the city report the world reads and the hash covers: a co-op newcomer with its own profile differed in the report section from its first hash | `GameReport` (`report/ProfileValues`: 0 in the report) |
 | | Whether this PC shows a world-battle prompt (`UIWBattlePrompt.isBusty`), which held world battles on that PC only (SOS-46 PT2) | `99` |
 | **UI or rendering writing simulation state** | Drawing placing floor tiles or bleeding gore | `67` |
 | | Caches filled by whoever calls first; caches keyed on the render frame (`VIEW.RI()`) | `67`, `98` |
