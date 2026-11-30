@@ -73,7 +73,7 @@ Code called every step, every frame or per entity must:
 ### State and Lifecycle
 *   No mutable `static` state; constants `static final` only if truly immutable. A game session can start several times in the same JVM, and static fields leak state between sessions.
 *   Open question for SOS-27: the game keeps its own state in static classes (for example `RND`), so some engine state may have to be static. Propose each case to the owner, with where it is reset (battle start and every load).
-*   Simulation state is touched only by the simulation thread, inside the step. The one exception is the host's AI general (`.claude/rules/determinism.md`). Do not start other threads without explicit approval.
+*   Simulation state is touched only by the simulation thread, inside the step. The one exception is the host's AI general (`.claude/rules/determinism.md`). Do not start other threads without explicit approval; approved: the save writer, which only compresses and writes a save's finished bytes ([engine ADR 0005](docs/decisions/0005-background-save.md)).
 *   The engine has no network code; the mod carries its data.
 
 ## Songs of Syx Rules
