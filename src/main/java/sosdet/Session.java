@@ -2518,6 +2518,113 @@ final class Session {
         return h;
     }
 
+    /** Each report part's hash ({@link #reportsParts}), filled at every hash. */
+    final long[] reportParts = new long[HashLog.REPORT_PARTS];
+    /** The reports the world part read at each of the last hashed steps, by slot, for a desync's detail (N9). */
+    private final CityReport[][] reportRing = new CityReport[HashLog.RING][SLOTS];
+    private final long[] reportRingStep = new long[HashLog.RING];
+
+    /**
+     * Fills {@link #reportParts} with each {@link sosdet.report.ReportParts} part of the reports in force, as
+     * {@link #reportsHash} mixes them: none 0, one its own, several each with its slot in slot order. It also keeps
+     * the reports for a desync's detail. In the step: no allocation.
+     */
+    void reportsParts(long step) {
+        int ring = (int) (step / hashes.interval() % HashLog.RING);
+        reportRingStep[ring] = step;
+        int n = 0;
+        CityReport one = null;
+        for (int slot = 0; slot < SLOTS; slot++) {
+            CityReport r = reports[slot] == null ? null : reports[slot].current();
+            reportRing[ring][slot] = r;
+            if (r != null) {
+                one = r;
+                n++;
+            }
+        }
+        for (int i = 0; i < HashLog.REPORT_PARTS; i++) {
+            if (n <= 1) {
+                reportParts[i] = one == null ? 0 : one.part(i);
+                continue;
+            }
+            long h = HashLog.start();
+            for (int slot = 0; slot < SLOTS; slot++) {
+                CityReport r = reportRing[ring][slot];
+                if (r != null) {
+                    h = HashLog.mix(HashLog.mix(h, slot), r.part(i));
+                }
+            }
+            reportParts[i] = h;
+        }
+    }
+
+    /**
+     * This PC's detail of a report desync at {@code step} (N9): the reports it hashed there, as an int count, then per
+     * report its slot, its length and its bytes; a count of 0 when the step's reports are no longer kept.
+     */
+    byte[] reportDetail(long step) {
+        int ring = (int) (step / hashes.interval() % HashLog.RING);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        java.util.List<byte[]> all = new java.util.ArrayList<>();
+        java.util.List<Integer> slots = new java.util.ArrayList<>();
+        if (reportRingStep[ring] == step) {
+            for (int slot = 0; slot < SLOTS; slot++) {
+                if (reportRing[ring][slot] != null) {
+                    slots.add(slot);
+                    all.add(reportRing[ring][slot].toBytes());
+                }
+            }
+        }
+        java.nio.ByteBuffer head = java.nio.ByteBuffer.allocate(4).putInt(all.size());
+        out.write(head.array(), 0, 4);
+        for (int i = 0; i < all.size(); i++) {
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(8).putInt(slots.get(i)).putInt(all.get(i).length);
+            out.write(b.array(), 0, 8);
+            out.write(all.get(i), 0, all.get(i).length);
+        }
+        return out.toByteArray();
+    }
+
+    /**
+     * A report desync's values (N9): this PC's reports at the desync's step against PC {@code pc}'s detail of it, slot
+     * by slot, one line per value that differs; null until that detail comes or when the reports are no longer kept.
+     */
+    java.util.List<String> reportDetailLines(long step, int pc) {
+        byte[] theirs = hashes.detailFrom(pc, step);
+        int ring = (int) (step / hashes.interval() % HashLog.RING);
+        if (theirs == null || reportRingStep[ring] != step) {
+            return null;
+        }
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        CityReport[] remote = new CityReport[SLOTS];
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(theirs);
+        int n = b.getInt();
+        for (int i = 0; i < n; i++) {
+            int slot = b.getInt();
+            byte[] bytes = new byte[b.getInt()];
+            b.get(bytes);
+            try {
+                remote[slot] = CityReport.fromBytes(bytes, city().layout());
+            } catch (IllegalArgumentException e) {
+                lines.add("slot " + slot + ": PC " + pc + "'s report can't be read here: " + e.getMessage());
+            }
+        }
+        for (int slot = 0; slot < SLOTS; slot++) {
+            CityReport ours = reportRing[ring][slot];
+            if (ours == null && remote[slot] == null) {
+                continue;
+            }
+            if (ours == null || remote[slot] == null) {
+                lines.add("slot " + slot + ": a report on " + (ours == null ? "PC " + pc + " only" : "this PC only"));
+                continue;
+            }
+            for (String l : sosdet.report.ReportDiff.lines(ours, remote[slot], pc, city())) {
+                lines.add(n > 1 ? "slot " + slot + ": " + l : l);
+            }
+        }
+        return lines;
+    }
+
     /** The seed of the random stream at a step: the same on every PC, whatever happened before. */
     int stepSeed(long step) {
         long h = HashLog.mix(HashLog.mix(HashLog.start(), seed), step);

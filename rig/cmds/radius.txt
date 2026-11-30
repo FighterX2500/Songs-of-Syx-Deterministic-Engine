@@ -1,0 +1,35 @@
+# N2 (session 1, step 506616-507295): the host dragged a work radius 32 times; the radius slider's values as commands 2004.
+# Run at 25x on 2 copies: rig.py city --copies 2 --speeds 25,25 --cmds @rig/cmds/radius.txt
+room-radius export 20
+room-radius export 25
+room-radius export 30
+room-radius export 35
+room-radius export 40
+room-radius export 45
+room-radius export 50
+room-radius export 55
+room-radius export 60
+room-radius export 65
+room-radius export 70
+room-radius export 75
+room-radius export 80
+room-radius export 85
+room-radius export 90
+room-radius export 95
+room-radius stockpile 90
+room-radius stockpile 85
+room-radius stockpile 80
+room-radius stockpile 75
+room-radius stockpile 70
+room-radius stockpile 65
+room-radius stockpile 60
+room-radius stockpile 55
+room-radius stockpile 50
+room-radius stockpile 45
+room-radius stockpile 40
+room-radius stockpile 35
+room-radius stockpile 30
+room-radius stockpile 25
+room-radius stockpile 20
+room-radius stockpile 15
+wait 60

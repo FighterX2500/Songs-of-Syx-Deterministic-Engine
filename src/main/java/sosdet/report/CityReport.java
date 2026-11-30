@@ -37,6 +37,8 @@ public final class CityReport {
     private final double[] values;
     /** What the city part did to the world since its last report, in order (B1, B2). */
     public final List<Input> inputs;
+    /** Each {@link ReportParts} part's hash, taken once: the state hash reads them every hash (N9). */
+    private final long[] parts;
 
     public CityReport(ReportLayout layout, int faction, long takenAt, long appliesAt, double[] values) {
         this(layout, faction, takenAt, appliesAt, values, Collections.emptyList());
@@ -68,6 +70,38 @@ public final class CityReport {
         this.nextAt = nextAt;
         this.values = values.clone();
         this.inputs = Collections.unmodifiableList(new ArrayList<>(inputs));
+        this.parts = partHashes();
+    }
+
+    /** One hash per {@link ReportParts} part: part 0 the faction, steps and inputs, then each part's values' bits. */
+    private long[] partHashes() {
+        long[] p = new long[ReportParts.COUNT];
+        p[0] = HashLog.mix(HashLog.mix(HashLog.mix(HashLog.start(), faction), takenAt), appliesAt);
+        for (Input in : inputs) {
+            p[0] = HashLog.mix(HashLog.mix(HashLog.mix(p[0], in.kind.ordinal()), in.arg), in.raw(), 0, in.length());
+        }
+        for (int i = 1; i < p.length; i++) {
+            p[i] = HashLog.start();
+        }
+        for (Field f : Field.values()) {
+            int part = ReportParts.of(f);
+            int from = layout.offset(f);
+            int to = from + layout.count(f.shape);
+            for (int i = from; i < to; i++) {
+                p[part] = HashLog.mix(p[part], Double.doubleToRawLongBits(values[i]));
+            }
+        }
+        return p;
+    }
+
+    /** The hash of one {@link ReportParts} part, for the state hash's report section (N9). */
+    public long part(int part) {
+        return parts[part];
+    }
+
+    /** A value by its slot in the layout, for a desync's comparison ({@link ReportDiff}). */
+    double value(int slot) {
+        return values[slot];
     }
 
     public double get(Field f, int i) {

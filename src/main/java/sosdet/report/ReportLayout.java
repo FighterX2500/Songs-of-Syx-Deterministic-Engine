@@ -39,12 +39,22 @@ public final class ReportLayout {
         return size;
     }
 
+    /** The first slot of a field's values; it has {@link #count} of them. */
+    int offset(Field f) {
+        return offset[f.ordinal()];
+    }
+
     public int count(Shape shape) {
         if (shape.first == null) {
             return 1;
         }
         int n = length(shape.first, shape.firstAll);
         return shape.second == null ? n : n * length(shape.second, shape.secondAll);
+    }
+
+    /** The values per entry of a field's first list: its second list's length, or 1 for a field of one list. */
+    int rowLength(Shape shape) {
+        return shape.second == null ? 1 : length(shape.second, shape.secondAll);
     }
 
     private int length(Count c, boolean all) {
