@@ -84,7 +84,7 @@ class CommandsTest {
         assertArrayEquals(men, peerApplied.payloads.get(1));
         assertEquals(2, host.applied(AiEntry.COMMAND));
         assertFalse(host.issuedHere(), "nothing is being applied now");
-        assertEquals(List.of("step 31, #0, command, division -1 1000, PC 0", "step 31, #1, command, division -1 4000, PC 2"),
+        assertEquals(List.of("step 31, #1, command, division -1 1000, PC 0", "step 31, #2, command, division -1 4000, PC 2"),
                 host.recentOrders());
     }
 
