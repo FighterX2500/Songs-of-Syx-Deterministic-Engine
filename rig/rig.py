@@ -1542,6 +1542,13 @@ def main():
         else:
             summary.append("copy %d: no engine desync (%d hashes compared, %d missed)"
                            % (c.k, finished[c.k]["stats"].get("hashesCompared", 0), finished[c.k]["stats"].get("hashesMissed", 0)))
+        if resync is not None:  # K1: does the resync hold? A desync after it has its own report
+            later = [e for e in c.all_of("desync") if e.get("resyncs", 0) > 0]
+            summary.append("copy %d: after the resync, %s" % (c.k, "no engine desync" if not later else
+                           "engine desync at step %d, sections %s" % (later[0]["step"], ",".join(later[0]["sections"]))))
+            for e in later[:1]:
+                shutil.copy2(c.rig / ("%s-c%d-desync-r%d.txt" % (args.tag, c.k, e["resyncs"])),
+                             run_dir / ("desync-c%d-r%d.txt" % (c.k, e["resyncs"])))
     if actions:
         applied = [str(finished[c.k]["stats"].get("commandsApplied", "?")) for c in copies]
         summary.append("scripted actions sent: %d; commands applied per copy: %s (an action sent after the reference"

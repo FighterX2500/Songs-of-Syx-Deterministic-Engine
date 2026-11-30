@@ -67,7 +67,7 @@ python rig\rig.py field --tag R1 --resync 12000
 python rig\rig.py field --tag R2 --steps 12000 --nudge 6001 --resync-on-desync
 ```
 
-`--resync STEP`: copy 1 holds at that step and saves a resync (`Engine.resyncSave`); then every copy, copy 1 included, loads it (`Engine.resyncLoad`) and runs on. `--resync-on-desync`: the first desync any engine reports makes copy 1 save a resync at its current step, and every copy loads it: the mod's recovery loop. With `--nudge`, copies are compared only after the resync. The rig keeps its run state across the load; `summary.txt` gives the save time and size and each copy's load time.
+`--resync STEP`: copy 1 holds at that step and saves a resync (`Engine.resyncSave`); then every copy, copy 1 included, loads it (`Engine.resyncLoad`) and runs on. `--resync-on-desync`: the first desync any engine reports makes copy 1 save a resync at its current step, and every copy loads it: the mod's recovery loop. With `--nudge`, copies are compared only after the resync. A desync the engine finds after a resync is reported too (`desync-c<k>-r1.txt`), and `summary.txt` says per copy whether one came after the resync: whether the resync held. The rig keeps its run state across the load; `summary.txt` gives the save time and size and each copy's load time.
 
 ## Own cities (SOS-38)
 
