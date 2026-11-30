@@ -24,7 +24,7 @@ import sosdet.report.ReportParts;
  * desync a PC also sends one detail record ({@link #detailOut}): the marker {@link #DETAIL} in place of a step, the
  * epoch, the desync's step, a length and the bytes the engine gave, so the other PCs can show both PCs' values.
  *
- * <p>The city section (a shared city, co-op; engine ADR 0005): the city's save data is cut into parts, and at the end
+ * <p>The city section (a shared city, co-op; engine ADR 0006): the city's save data is cut into parts, and at the end
  * of every step the source hashes the parts whose number is the step's remainder by the interval ({@link #cityStep}),
  * so every record covers the whole city once. A record carries each step's parts since the record before, up to
  * {@link #CITY_SLOTS} a step (the last slot holds the rest of that step's parts), 0 for a step this PC didn't hash in
@@ -51,7 +51,7 @@ public final class HashLog {
     public static final int WORLD = 5;
     /** The city report the world part reads (ADR 0005 §2, SOS-38). */
     public static final int REPORT = 6;
-    /** A shared city's save data, one part a step (engine ADR 0005); 0 in own-city mode. */
+    /** A shared city's save data, one part a step (engine ADR 0006); 0 in own-city mode. */
     public static final int CITY = 7;
     public static final int SECTIONS = 8;
     /** City parts a step carried one by one in a record; a step's parts past the last slot share it. */
@@ -73,7 +73,7 @@ public final class HashLog {
     /** In place of a step: a detail record (N9). */
     static final long DETAIL = Long.MIN_VALUE;
 
-    // 11: the city section and its steps (engine ADR 0005); 10: the report section's parts and detail records (N9);
+    // 11: the city section and its steps (engine ADR 0006); 10: the report section's parts and detail records (N9);
     // 9: the world section's parts (SOS-250); 8: each record carries its PC's capacity (SOS-94)
     static final int FORMAT_VERSION = 11;
     static final int MAGIC = 0x53444853; // "SDHS"
@@ -204,7 +204,7 @@ public final class HashLog {
     }
 
     /**
-     * A shared city's step (engine ADR 0005): at the end of {@code step}, after its last change and before {@link #take},
+     * A shared city's step (engine ADR 0006): at the end of {@code step}, after its last change and before {@link #take},
      * the source hashes that step's parts of the city. Nothing in own-city mode.
      */
     public void cityStep(long step, StateSource source) {

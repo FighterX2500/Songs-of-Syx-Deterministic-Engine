@@ -361,7 +361,7 @@ public final class Hooks {
             sosdet.game.GameStationedDivs.get().cityStep(s.cityHuman());
         }
         if (s.plans().inGame()) { // unit tests have no game
-            s.part = -1; // a shared city's part of its save data, every step (engine ADR 0005); nothing in own-city mode
+            s.part = -1; // a shared city's part of its save data, every step (engine ADR 0006); nothing in own-city mode
             s.hashes.cityStep(step, s.source());
         }
         if (s.hashes.due(step)) {

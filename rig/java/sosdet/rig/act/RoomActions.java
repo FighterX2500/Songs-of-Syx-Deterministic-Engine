@@ -53,7 +53,7 @@ public final class RoomActions {
     /** Queues the action named by {@code a[0]} to run outside the step; false if this area has no such action. */
     public static boolean run(String[] a) {
         switch (a[0]) {
-        case "uiclicks": // uiclicks: what only this PC's UI changes (engine ADR 0005): the notification bar's room
+        case "uiclicks": // uiclicks: what only this PC's UI changes (engine ADR 0006): the notification bar's room
             // notices (a finished-room notice only this PC still has, then each queue's click), every message read, and
             // every title's "new" badge hovered away; none is a command, so it stays on this PC
             Rig.later(() -> {

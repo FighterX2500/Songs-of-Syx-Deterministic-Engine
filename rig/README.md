@@ -60,7 +60,7 @@ python rig\rig.py field --tag D1 --copies 2 --steps 1200 --nudge 601
 
 `--nudge STEP` forces a desync: at that step, inside it, one soldier of the last copy (or `--nudge-copy K`) gets fatal injuries; the game kills them on their next update. The run doesn't stop at the difference. It passes when every copy's engine reports it at the first hashed step at or after `STEP`, in the `soldiers` section, against the nudged copy (SOS-29 acceptance).
 
-The shared city's section (engine ADR 0005), in co-op runs:
+The shared city's section (engine ADR 0006), in co-op runs:
 
 ```
 python rig\rig.py city --tag D2 --save <file> --copies 3 --speeds 5,7,8 --steps 2400 --city-nudge 1000 --on-desync exit

@@ -781,7 +781,7 @@ def main():
     ap.add_argument("--nudge-copy", type=int, default=0, help="the copy to nudge (default: the last)")
     ap.add_argument("--city-nudge", type=int, default=0,
                     help="forced city-only desync: the grass of the map's middle tile grows in one copy (--nudge-copy) at"
-                         " this step; the summary checks that every copy's engine names the city part (engine ADR 0005)")
+                         " this step; the summary checks that every copy's engine names the city part (engine ADR 0006)")
     ap.add_argument("--city-dump", default="",
                     help="STEP:NAME: at that step every copy writes the save data of the first city part whose name holds"
                          " NAME (spaces as _), as the engine hashes it (<tag>-citydump-<step>.bin), to compare byte by byte")

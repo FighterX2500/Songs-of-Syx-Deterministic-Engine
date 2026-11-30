@@ -113,7 +113,7 @@ import view.main.VIEW;
  *   inbattle &lt;steps&gt; &lt;action...&gt;       a player action (as cmd), once, that many steps after a map battle's Start
  *                                       (SOS-41: a world command in a battle is skipped)
  *   nudge &lt;step&gt;                        forced desync: at that step, inside it, one soldier gets fatal injuries
- *   citynudge &lt;step&gt;                    forced city-only desync (engine ADR 0005): at that step, inside it, the grass
+ *   citynudge &lt;step&gt;                    forced city-only desync (engine ADR 0006): at that step, inside it, the grass
  *                                       of the map's middle tile grows by one on this copy only
  *   citydump &lt;step&gt; &lt;name&gt;             at that step, inside it: the save data of the first city part whose name
  *                                       contains &lt;name&gt; (spaces as _), to &lt;tag&gt;-citydump-&lt;step&gt;.bin

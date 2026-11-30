@@ -2531,7 +2531,7 @@ public final class Engine {
     }
 
     /**
-     * A shared city's desync (engine ADR 0005): the city part that first differed, as {@code desync().cityStep()} names
+     * A shared city's desync (engine ADR 0006): the city part that first differed, as {@code desync().cityStep()} names
      * it, for the mod's window; null with no desync or when the city section is the same. Between steps.
      */
     public static String desyncCityPart() {

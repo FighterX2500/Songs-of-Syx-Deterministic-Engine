@@ -56,7 +56,7 @@ public final class GameHash implements StateSource {
     private static final int FIELDS = 12;
 
     private final GameCodec codec = new GameCodec(MAX_SAVE_BYTES);
-    /** A shared city's save data, one part a step (engine ADR 0005). */
+    /** A shared city's save data, one part a step (engine ADR 0006). */
     private final GameCity city = new GameCity();
     private final long[] keptStep = new long[KEPT];
     private long[][] kept;

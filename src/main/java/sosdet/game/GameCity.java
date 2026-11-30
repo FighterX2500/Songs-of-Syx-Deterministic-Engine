@@ -30,7 +30,7 @@ import snake2d.util.sets.LIST;
 import sosdet.hash.HashLog;
 
 /**
- * A shared city's save data for the state hash's city section (co-op, engine ADR 0005), cut into parts: each step hashes
+ * A shared city's save data for the state hash's city section (co-op, engine ADR 0006), cut into parts: each step hashes
  * the parts whose number is the step's remainder by the hash interval, so the steps between two hashes cover the whole
  * city once, and the parts of one step are an interval apart in the list (never two neighbours, such as two of the
  * rooms' maps). Which parts a step hashes depends only on the step and the city, never on what this PC did before, so a

@@ -41,7 +41,7 @@ public final class Stats {
     public final long hashes;
     public final double hashMeanMs;
     public final double hashMaxMs;
-    /** A shared city's steps hashed (engine ADR 0005), one part each, and their mean and longest time. */
+    /** A shared city's steps hashed (engine ADR 0006), one part each, and their mean and longest time. */
     public final long cityHashes;
     public final double cityHashMeanMs;
     public final double cityHashMaxMs;

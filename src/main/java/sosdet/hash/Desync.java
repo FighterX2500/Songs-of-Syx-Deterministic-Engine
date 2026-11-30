@@ -45,7 +45,7 @@ public final class Desync {
     }
 
     /**
-     * The first step whose city parts differ (engine ADR 0005): that step's part in {@link #citySlot}, named by
+     * The first step whose city parts differ (engine ADR 0006): that step's part in {@link #citySlot}, named by
      * {@link StateSource#cityPart}, is where the shared city went differently, at that step or before it. -1 when the
      * city section is the same.
      */
