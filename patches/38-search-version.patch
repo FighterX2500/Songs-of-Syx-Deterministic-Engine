@@ -1,0 +1,78 @@
+diff -ru -U2 a/settlement/path/components/FindableData.java b/settlement/path/components/FindableData.java
+--- a/settlement/path/components/FindableData.java	2026-02-01 08:24:56.000000000 +0500
++++ b/settlement/path/components/FindableData.java	2026-12-02 02:43:32.914015100 +0500
+@@ -20,6 +20,9 @@
+ 	public final CharSequence name;
+ 	final INT_OE<SComponent> data;
+ 	final INT_OE<SComponent> overflow;
++	/** SOSDET (SyxSpeed plan, stage 2): counts every level-1-or-higher component going between none and some, for
++	 * the nearest cache's key (halby's syxFlips). Only compared for equality within this process. */
++	public int sosdetFlips;
+ 	
+ 	static DataOSimple<SComponent> datao;
+ 
+@@ -53,6 +56,8 @@
+ 		if (data.isMax(c)) {
+ 			overflow.set(c, 1);
+ 		}else {
++			if (c.level().level() > 0 && data.get(c) == 0)
++				sosdetFlips++; // SOSDET (stage 2)
+ 			data.inc(c, 1);
+ 		}
+ 	}
+@@ -90,6 +95,8 @@
+ 				
+ 			return true;
+ 		}
++		if (a == 1 && c.level().level() > 0)
++			sosdetFlips++; // SOSDET (stage 2)
+ 		data.inc(c, -1);
+ 		if (a == 0) {
+ 			if (overflow.get(c) == 1)
+diff -ru -U2 a/settlement/path/components/SCOMPONENTS.java b/settlement/path/components/SCOMPONENTS.java
+--- a/settlement/path/components/SCOMPONENTS.java	2025-09-12 10:40:30.000000000 +0500
++++ b/settlement/path/components/SCOMPONENTS.java	2026-12-02 02:43:32.913015100 +0500
+@@ -27,6 +27,9 @@
+ 	public final SCompFinder pather;
+ 	
+ 	private boolean debug = false;
++	/** SOSDET (SyxSpeed plan, stage 2): moves with every change to the graph, for the exact search caches. Only
++	 * compared for equality within this process; a load moves it too. */
++	public int sosdetVersion;
+ 	
+ 	public SCOMPONENTS(){
+ 		
+@@ -74,14 +77,18 @@
+ 	}
+ 	
+ 	public void clear() {
++		sosdetVersion++; // SOSDET (stage 2)
+ 		for (SComponentLevel l : all)
+ 			l.init();
++		sosdetVersion++;
+ 	}
+ 	
+ 	public void init() {
++		sosdetVersion++; // SOSDET (stage 2)
+ 		for (SComponentLevel l : all)
+ 			l.init();
+ 		update();
++		sosdetVersion++;
+ 		
+ //		check();
+ 	}
+@@ -137,8 +144,14 @@
+ 			
+ 		}
+ 		
++		// SOSDET (SyxSpeed plan, stage 2): a pending change to the graph moves its version, before and after
++		boolean sosdetChange = debug || zero.uping();
++		if (sosdetChange)
++			sosdetVersion++;
+ 		for (SComponentLevel l : all)
+ 			l.update();
++		if (sosdetChange)
++			sosdetVersion++;
+ 	}
+ 	
+ //	public void check() {

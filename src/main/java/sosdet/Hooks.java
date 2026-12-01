@@ -424,7 +424,7 @@ public final class Hooks {
     }
 
     /**
-     * Patch 37, in a verified search: kind 0 find, 1 room find, 2 find to a destination, 3 exists; {@code same} when
+     * Patch 37, in a verified search: kind 0 find, 1 room find, 2 find to a destination, 3 exists, 4 the nearest cache, 5 the fill cache; {@code same} when
      * the dense search gave what vanilla's did (component, values, path and components visited).
      */
     public static void compVerified(int kind, boolean same) {

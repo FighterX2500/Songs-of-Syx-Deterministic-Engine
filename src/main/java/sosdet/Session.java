@@ -184,7 +184,7 @@ final class Session {
     /**
      * The component search check, while a rig run asks for it (SyxSpeed plan, stage 1): every 8th search runs the dense
      * way and the vanilla way, and the result is the vanilla one; null otherwise. Per kind (find, room find, find to a
-     * destination, exists): searches compared, then those that differed. Path shares count into it, so atomic.
+     * destination, exists; stage 2: the nearest and fill caches): searches compared, then those that differed. Path shares count into it, so atomic.
      */
     volatile java.util.concurrent.atomic.AtomicLongArray compChecks;
     /** Runs the path jobs a step queued, at its end (SOS-37). */

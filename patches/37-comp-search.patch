@@ -1,7 +1,7 @@
 diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/path/components/finder/SCompFinder.java
 --- a/settlement/path/components/finder/SCompFinder.java	2026-06-27 10:02:42.000000000 +0500
-+++ b/settlement/path/components/finder/SCompFinder.java	2026-12-02 02:09:44.386815900 +0500
-@@ -48,6 +48,19 @@
++++ b/settlement/path/components/finder/SCompFinder.java	2026-12-02 02:44:05.287440500 +0500
+@@ -48,6 +48,22 @@
  		}
  	};
  	private final PathUtilOnline p;
@@ -18,10 +18,13 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
 +	private int dPolled;
 +	private SComponent[] snap = new SComponent[64];
 +	private float snapVal, snapVal2;
++	// SOSDET (SyxSpeed plan, stage 2): halby's search caches, exact (sosdet.game.NearestCache, FillCache)
++	private final sosdet.game.NearestCache nearest = new sosdet.game.NearestCache();
++	private final sosdet.game.FillCache fillCache = new sosdet.game.FillCache();
  	
  	public SCompFinder(PathUtilOnline p){
  		this(SETT.PATH().comps, p);
-@@ -120,7 +133,7 @@
+@@ -120,7 +136,7 @@
  		}
  
  		while(f.hasMore()) {
@@ -30,7 +33,48 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			SComponent c = l.get(t);
  
  			if (fi.isInComponent(c, t.getValue2())) {
-@@ -182,7 +195,7 @@
+@@ -146,7 +162,39 @@
+ 	}
+ 	
+ 	public SCompPath fill(int startX, int startY, int maxDistance) {
+-		return fill(startX, startY, fDummy, maxDistance);
++		// SOSDET (SyxSpeed plan, stage 2): halby's fill cache (SyxSpeed's SCompFinder.fill, 2026-11-25 build, line 222).
++		// The list depends only on the start, the distance and the graph; the start is found as fill finds it.
++		SComponent ss = comps.zero.get(startX, startY);
++		if (ss == null) {
++			for (int di = 0; di < DIR.ORTHO.size(); di++) {
++				ss = comps.zero.get(startX, startY, DIR.ORTHO.get(di));
++				if (ss != null)
++					break;
++			}
++		}
++		if (ss == null || ss.index() < 0)
++			return fill(startX, startY, fDummy, maxDistance);
++		int ver = comps.sosdetVersion;
++		boolean cached = fillCache.lookup(ss, maxDistance, ver);
++		if (cached && !sosdet.Hooks.compVerify()) {
++			res.path.clearSoft();
++			res.distance = maxDistance;
++			res.checker = checker;
++			checker.init();
++			for (int i = 0; i < fillCache.size(); i++) {
++				SComponent c = fillCache.get(i);
++				res.path.add(c);
++				checker.isSetAndSet(c);
++			}
++			return res;
++		}
++		SCompPath r = fill(startX, startY, fDummy, maxDistance);
++		if (cached)
++			sosdet.Hooks.compVerified(5, fillCache.same(ss, maxDistance, ver, res.path));
++		fillCache.store(ss, maxDistance, ver);
++		for (int i = 0; i < res.path.size(); i++)
++			fillCache.add(res.path.get(i));
++		return r;
+ 	}
+ 	
+ 	public SCompPath fill(ArrayCooShort starts, int maxDistance) {
+@@ -182,7 +230,7 @@
  		
  		for (int i = ss.level().level()-1; i >= 0; i--) {
  			f.init(comps.all.get(i));
@@ -39,7 +83,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  				return false;
  		}
  		return true;
-@@ -199,7 +212,7 @@
+@@ -199,7 +247,7 @@
  		f.pushSloppy(start.centreX(), start.centreY(), 0);
  		
  		while(f.hasMore()) {
@@ -48,7 +92,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			SComponent c = l.get(t);
  
  			if (fi.isInComponent(c, t.getValue2())) {
-@@ -228,7 +241,7 @@
+@@ -228,7 +276,7 @@
  	
  	public SCompPath find(int startX, int startY, SCompPatherFinder f, int maxDistance) {
  		
@@ -57,7 +101,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		SComponent ss = comps.zero.get(startX, startY);
  		
-@@ -237,11 +250,11 @@
+@@ -237,38 +285,70 @@
  		}
  		
  		if (ss.superComp() == null) {
@@ -72,15 +116,55 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			return res;
  		}
  		
-@@ -256,19 +269,19 @@
++		final SComponent s1 = ss.superComp();
+ 		while(ss.superComp() != null)
+ 			ss = ss.superComp();
+ 		
++		// SOSDET (SyxSpeed plan, stage 2): the upper levels (the top down to level 1) from halby's nearest cache when
++		// nothing they read has changed: the level-1 marks and the finder's last yes come back, then level 0 runs.
++		// SyxSpeed's SCompFinder.syxFind0 (2026-11-25 build, line 670), without its level-0 negative memo.
++		sosdet.game.NearestCache nc = ss.level().level() >= 2 && sosdet.game.NearestCache.cacheable(f)
++				&& nearest.key(s1, f, maxDistance, comps.sosdetVersion,
++						comps.data.SINGLES.get(((settlement.path.finders.SFinderFindable) f).index).sosdetFlips) ? nearest : null;
++		if (nc != null) {
++			int hit = nc.lookup();
++			boolean verify = sosdet.Hooks.compVerify();
++			if (hit != 0 && !verify) {
++				nc.replay(f, checkers[1]);
++				if (hit == 2)
++					return null;
++				found = lvFind(startX, startY, f, maxDistance, comps.zero, checkers[1], checkers[0]);
++				if (!found)
++					return null;
++				setRes();
++				return res;
++			}
++			nc.startUpper(verify);
++		}
++		
+ 		if (!f.isInComponent(ss, 0)) {
++			if (nc != null)
++				nc.abort();
+ 			return null;
+ 		}
++		if (nc != null)
++			nc.hit(ss, 0);
+ 		
+ 		checkers[(ss.level().level())&1].init();
  		checkers[(ss.level().level())&1].isSetAndSet(ss);
  		
  		for (int i = ss.level().level()-1; i >= 0; i--) {
 -			t = find(startX, startY, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
 -			if (t == null) {
+-				
++			if (nc != null && i == 1)
++				nc.beginRecord(checkers[1]);
 +			found = lvFind(startX, startY, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
++			if (nc != null && i == 1)
++				nc.endRecord(found);
 +			if (!found) {
- 				
++				if (nc != null && i > 1)
++					nc.abort();
  				return null;
  			}
  		}
@@ -96,7 +180,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		SComponent ss = comps.zero.get(startRoom.mX(), startRoom.mY());
  		
-@@ -277,11 +290,11 @@
+@@ -277,11 +357,11 @@
  		}
  		
  		if (ss.superComp() == null) {
@@ -111,7 +195,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			return res;
  		}
  		
-@@ -296,19 +309,19 @@
+@@ -296,19 +376,19 @@
  		checkers[(ss.level().level())&1].isSetAndSet(ss);
  		
  		for (int i = ss.level().level()-1; i >= 0; i--) {
@@ -135,7 +219,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		SComponent ss = comps.zero.get(startX, startY);
  		
-@@ -317,11 +330,11 @@
+@@ -317,11 +397,11 @@
  		}
  		
  		if (ss.superComp() == null) {
@@ -150,7 +234,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		}
  		
  		while(ss.superComp() != null)
-@@ -335,18 +348,18 @@
+@@ -335,18 +415,18 @@
  		checkers[(ss.level().level())&1].isSetAndSet(ss);
  		
  		for (int i = ss.level().level()-1; i >= 0; i--) {
@@ -173,7 +257,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		SComponent ss = comps.zero.get(startX, startY);
  		if (ss == null) {
-@@ -354,11 +367,11 @@
+@@ -354,11 +434,11 @@
  		}
  		
  		if (ss.superComp() == null) {
@@ -188,7 +272,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			return res;
  		}
  		
-@@ -367,18 +380,18 @@
+@@ -367,18 +447,18 @@
  			ss = ss.superComp();
  		
  		
@@ -212,7 +296,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		return res;
  	}
  	
-@@ -408,7 +421,7 @@
+@@ -408,7 +488,7 @@
  		boolean canCross = false;
  		PathTile best = null;
  		while(f.hasMore()) {
@@ -221,7 +305,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			final SComponent c = l.get(t);
  			if (c == null)
  				throw new RuntimeException(l + " " + l.level());
-@@ -495,7 +508,7 @@
+@@ -495,11 +575,13 @@
  		boolean canCross = false;
  		PathTile best = null;
  		while(f.hasMore()) {
@@ -230,7 +314,13 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			SComponent c = l.get(t);
  			
  			if (fi.isInComponent(c, t.getValue2())) {
-@@ -546,6 +559,355 @@
+ 				mark(t, l, marker);
++				if (nearest.upper())
++					nearest.hit(c, t.getValue2()); // SOSDET (stage 2)
+ 				if (best == null)
+ 					best = t;
+ 				if (l.level() == 0) {
+@@ -546,6 +628,357 @@
  		
  	}
  	
@@ -368,6 +458,8 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
 +			if (fi.isInComponent(c, cv2)) {
 +				if (live)
 +					markDense(cur, marker);
++				if (live && nearest.upper())
++					nearest.hit(c, cv2); // SOSDET (stage 2)
 +				if (best < 0)
 +					best = cur;
 +				if (l.level() == 0)
@@ -586,7 +678,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  	private void debug(SComponent from, SComponent to) {
  		System.err.println(to.level().level());
  		System.err.println(to.centreX() + " " + to.retired() + " " + to.centreY() + " " + (to == to.level().get(to.centreX(), to.centreY())));
-@@ -580,7 +942,7 @@
+@@ -580,7 +1013,7 @@
  			return null;
  		
  		
@@ -595,7 +687,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		SComponent ss = comps.zero.get(startX, startY);
  		if (ss == null) {
-@@ -588,11 +950,11 @@
+@@ -588,11 +1021,11 @@
  		}
  		
  		if (ss.superComp() == null) {
@@ -610,7 +702,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			return res;
  		}
  		
-@@ -603,12 +965,12 @@
+@@ -603,12 +1036,12 @@
  		checker.isSetAndSet(ss);
  		
  		for (int i = ss.level().level()-1; i >= 0; i--) {
@@ -626,7 +718,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		
  		return res;
-@@ -649,7 +1011,7 @@
+@@ -649,7 +1082,7 @@
  		f.pushSloppy(start.centreX(), start.centreY(), 0);
  		int v = 0;
  		while(f.hasMore()) {
@@ -635,7 +727,18 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			SComponent c = l.get(t);
  			//for filthy threads
  			if (c == null) {
-@@ -781,6 +1143,15 @@
+@@ -708,6 +1141,10 @@
+ 	}
+ 	
+ 	private void mark(SComponent c, SComponentChecker checker) {
++		if (nearest.recording(checker)) { // SOSDET (stage 2): the level-1 marks, noted for the nearest cache
++			nearest.markRec(c, checker);
++			return;
++		}
+ 		checker.isSetAndSet(c);
+ 		SComponentEdge e = c.edgefirst();
+ 		while(e != null) {
+@@ -781,6 +1218,15 @@
  			}
  		}
  		
