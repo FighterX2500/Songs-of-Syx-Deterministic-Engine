@@ -31,3 +31,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## SyxSpeed
+
+SyxSpeed - Faster Simulation, by halby (Steam Workshop mod for Songs of Syx 0.71). Roadmap: https://halbystarcraft.github.io/syxspeed-roadmap
+
+Used for: its speed techniques, ported into SOSDET's patches with changes for lockstep (SOSDET plan 0023): the path heap's order (patch `36-path-heap`, SOS-106) and the flat-array component search (patch `37-comp-search`, `sosdet.game.CompHeap`), adapted from the 2026-11-25 build. Each ported piece names its source class. SyxSpeed's own game classes are halby's modified copies of Gamatron's sources and fall under the Game Modding License, as SOSDET's patches do.
+

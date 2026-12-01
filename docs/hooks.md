@@ -102,6 +102,7 @@ Rows that share a reason name it in italics:
 | `35-paths` | B9 | `settlement/path/thread/SFinderRequest.java` | none | Two path threads moved one shared iterator | SOS-37 |
 | `36-path-heap` | none | `snake2d/RBTileTree.java` | none | A 4-ary heap replaces the package-private red-black tree: 13% faster, same order, same paths | SOS-106 |
 | `36-path-heap` | none | `snake2d/PathTile.java` | none | Two fields for the heap | SOS-106 |
+| `37-comp-search` | none | `settlement/path/components/finder/SCompFinder.java` | `compVerify`, `compVerified` | The component searches (`find`, the room find, `get`, `findDest`, `exists`) on flat arrays (`sosdet.game.CompHeap`), halby's dense search from SyxSpeed: the same components, values and order as the flooder's, which stays for the cases the dense way can't do. The class is final and its searches private | SyxSpeed plan, stage 1 |
 | `40-cosmetic` | B10 | `settlement/tilemap/terrain/TForest.java` | `cosmeticBegin`, `cosmeticEnd` | *Cosmetic*: tree sway | SOS-27 |
 | `40-cosmetic` | B10 | `settlement/tilemap/TileMap.java` | `cosmeticBegin`, `cosmeticEnd` | *Cosmetic*: the minimap's colours in `afterTick` | SOS-32 |
 | `40-cosmetic` | B10 | `util/rendering/Minimap.java` | `cosmeticBegin`, `cosmeticEnd` | *Cosmetic*: a pixel's colour grit, drawn in the step unless this PC's render drew it first | SOS-37 |

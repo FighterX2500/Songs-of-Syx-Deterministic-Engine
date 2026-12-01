@@ -302,6 +302,10 @@ public final class WorldActions {
             Rig.later(() -> Rig.note(Engine.stepProfile()));
             Engine.profileSteps(true);
             return true;
+        case "wcompverify": // wcompverify: turns the component search check on (SyxSpeed plan, stage 1), then each call
+            // notes the searches compared and those where the dense search differed from vanilla's
+            Rig.later(() -> Rig.note(Engine.compVerify(true)));
+            return true;
         case "wprod": // wprod: notes the goods window's production and consumption totals of the first goods, and how many
             // workplaces count in them (SOS-102), as that window reads them between steps
             Rig.later(() -> Rig.note(production()));

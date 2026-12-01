@@ -417,6 +417,26 @@ public final class Hooks {
         return s == null ? null : s.profiler;
     }
 
+    /** Patch 37: true while a rig run checks the dense component search against vanilla's ({@link Engine#compVerify}). */
+    public static boolean compVerify() {
+        Session s = Engine.session();
+        return s != null && s.compChecks != null;
+    }
+
+    /**
+     * Patch 37, in a verified search: kind 0 find, 1 room find, 2 find to a destination, 3 exists; {@code same} when
+     * the dense search gave what vanilla's did (component, values, path and components visited).
+     */
+    public static void compVerified(int kind, boolean same) {
+        Session s = Engine.session();
+        java.util.concurrent.atomic.AtomicLongArray c = s == null ? null : s.compChecks;
+        if (c == null)
+            return;
+        c.incrementAndGet(kind * 2);
+        if (!same)
+            c.incrementAndGet(kind * 2 + 1);
+    }
+
     /** Patch 10, in the step: the world part runs on a local battle's PC whatever its battle view (SOS-93). */
     public static boolean localWorldPart(int part) {
         Session s = Engine.session();

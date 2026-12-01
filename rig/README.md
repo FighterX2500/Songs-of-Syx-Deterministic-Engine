@@ -136,6 +136,8 @@ World actions for several humans: `wpeace` makes the peace deal with the stronge
 
 `wprofile` turns the step profile on, and each later call notes each game part's mean milliseconds a step since the call before, nested as the game logs them (SOS-106).
 
+`wcompverify` turns the component search check on (SyxSpeed plan, stage 1): every 8th component search runs both the dense way (patch 37) and vanilla's, the game takes vanilla's result, and each later call notes how many searches of each kind were compared and how many differed. Run it on one copy, apart from the timed runs: it slows the searches.
+
 `wprod` notes, for up to 8 goods, this human's net production rate and how many workplaces count in it, as the goods window reads them (SOS-102). `wtrade` notes each human's capital, regions, stance with every other human and the factions its traders reach, with the distance (SOS-101).
 
 Profile actions (SOS-98): `rulertype <name>` and `factiontype <name>` type the name into the profile window's own input as a player does (click, delete key by key, type, click away), so its hooks run as for a player; `identity` notes every human's faction name and ruler name as this PC has them.
