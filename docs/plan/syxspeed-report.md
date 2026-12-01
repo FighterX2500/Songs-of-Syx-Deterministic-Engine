@@ -15,10 +15,10 @@ Kept current so that a restart (after a usage limit) knows where the work stoppe
 | 3. Collision and small caches | nothing ported: no exact item over 1% (decision 7) |
 | 4. Memos | not ported: its resync gate can't be checked while SOS-259 is open (decision 8) |
 | 5. Hitches | done: no stall over 250 ms after a load, saves 37% shorter and safe if stopped; the background write and the GC line not done (decisions 9, 10) |
-| 6. Parallel citizens | next |
-| 7. Frame | not started |
-| 8. Path shares | not started |
-| End tests | not started |
+| 6. Parallel citizens | not started: needs its ADR and a batch of its own (decision 11) |
+| 7. Frame | built and measured, not merged: no gain (decision 12) |
+| 8. Path shares | not run: its condition isn't met (decision 13) |
+| End tests | next |
 
 ## Decisions
 
@@ -35,6 +35,9 @@ The owner delegated every decision for this run (2026-12-01 20:11: "I give you r
 8. **Stage 4 is not ported, though the owner's approval was delegated.** Its gate is "identical through the resync", which can't be checked for a behaviour change while SOS-259 splits main's copies after a resync, and memos that outlive a step are the state a load treats differently. Its gain is about 3% at most. The stateless parts (the crime pre-roll, the student check order) are safe in lockstep and are noted for a later batch with SOS-259.
 9. **Stage 5's save is not written on a background thread.** Every PC holds at a campaign save's step until it has saved (the mod's `MpSaves`), and the mod reads, copies and records the file once `saveGame` returns. A background write would let the step go on while the file is still being written, so every reader of it in the mod would need to wait for it first: a change across the mod's saves and recorder, for what is left of the save's time once the two collections are gone. Owner decision 3 (§8) is answered by keeping the mod's save code unchanged: patch 39 keeps `GameSaver.save`'s contract (the file is complete when it returns).
 10. **No README line about `-XX:+UseSerialGC`.** The game's `jvmargs-launcher.txt` has it, and the plan asks for a line telling players to remove it (halby measured a 0.5 s freeze after loads). Nothing in this work measured it: the rig starts its copies with the game's own settings and the stage's runs show no stall over 250 ms after a load with it. Advice to edit a game file needs our own measurement first; left for a playtest note.
+11. **Stage 6 is not started.** 6a (the first path leg answered a step later) changes 52 call sites in 25 game files, each a behaviour change; 6b is halby's 14,800-line parallel tick. Both need the ADR the plan asks for and the owner's reading of it; an ADR for a design nobody has built would decide too much overnight. Section "Stage 6" below says what each needs.
+12. **Stage 7's hand-off is not merged.** halby's park/unpark hand-off between the update and GL threads (patch 80 extended) was built and measured: the same end hash, and no gain, neither in R (copy 1 139.0 s against 141.1 s, -1.5%, within noise) nor in a drawn 1280x720 game (57.6 s against 57.8 s for 20,000 steps). The plan's gate is +10% steps a second. The extended patch is kept in `build/syx/80-gl-jobs.stage7.patch` (not committed). Thread priorities, the 1 ms timer and the render savers were not tried: the measurement shows the frame isn't what limits the step rate at 25x.
+13. **Stage 8 is not run.** Its condition is the slowest path share over 20% behind the average in stage 6's profile. There is no stage 6; in SX2J's profile the three shares took 624, 508 and 429 samples, and share 0's count includes every step with one job, which runs on it alone, so no share is clearly over 20% behind. Jobs go to shares by index (every third), which balances the count.
 
 ## Baseline
 
@@ -270,3 +273,32 @@ Nothing changed in the code for this stage, so there is no run of its own; stage
 Acceptance (5.3): no main-thread stall over 250 ms in the 30 s after a load **passed** (126 ms at most); the autosave holds the game thread only while the buffer fills **not met** (decision 9: it holds it for the capture and the write, 37% shorter); a save killed mid-write leaves the old save loadable **passed** (the old saves are never touched until the new one is complete). Vanilla's quick save and autosave still delete their oldest save of the same name before saving (`saveNamed`), so a stopped autosave leaves one save fewer, never a broken one.
 
 Lockstep: neither change runs in the step or writes simulation state; the end hashes are the same with and without them.
+
+## Stage 6. Citizens on threads
+
+**Result: not started (decision 11).** No ADR was written: it would record a design nobody has built or measured.
+
+- **6a, the searches as step-end jobs.** A path's first leg (`SPath.request`, 8.8% of the simulation thread in SX2J) is called from 52 places in 25 game files, and every caller acts on the answer in the same call (`if (!path.request(...))` gives up, picks another plan or moves). Answering one step later means each of those callers learns to wait: 25 game files of AI flow, each a behaviour change in single player too. The other searches (`SFinderFindable.reserve`) are the same shape. halby tried an asynchronous first leg and dropped it for no gain. This is a batch of its own: the ADR, then the callers one group at a time, each with its two-copy run, as SOS-108's spike proposed.
+- **6b, the parallel citizen tick.** About 14,800 lines in halby's build (`SyxParTick`, `SpinTeam`, `SyxHum`, `SyxTransWorker`), with per-worker scratch replacing the game's shared static objects and a serial phase that resumes deferred citizens in slot order. SOS-108's finding stands: `AIManager` and `Induvidual` can't ship in the jar, so the parts that patch them need another route. Not a night's work, and not safe to start without its ADR.
+- **What the profile says it would buy:** citizens are 45% of the simulation thread in SX2J; halby's tick made +28% of his +126%. It stays the plan's biggest single gain and its riskiest.
+
+Stage 8 depends on stage 6's profile (the slowest share over 20% behind), so it is judged from the current one below.
+
+## Stage 7. The frame
+
+**Result: built, measured, not merged (decision 12).**
+
+The rig's copies are 10x10 windows moved off the screen, so a drawn measurement used the rig's `--window` (1280x720, on the screen, muted for the run; the plan's 1080p isn't a rig option) on one copy at 25x for 20,000 steps.
+
+| Run | Build | Wall seconds | End hash |
+|---|---|---|---|
+| SX7 (R, copy 1, 40,000 steps) | stage 5 + the hand-off | 139.0 | `180d9a2f2ed323d3` (the baseline's) |
+| SX1b (R, copy 1) | stage 1b | 141.1 | `180d9a2f2ed323d3` |
+| SX7w (drawn, 20,000 steps) | stage 5 + the hand-off | 57.6 | `113ab869dde9b8d7` |
+| SX6w (drawn, 20,000 steps) | stage 5 | 57.8 | `113ab869dde9b8d7` |
+
+What was built (halby's `glHandoffPark`, in patch 80's `CORE`): the updater parks in `swapAndPoll` and unparks the GL thread; the GL thread parks instead of sleeping 1 ms between checks and unparks the updater once the swap's synchronous part is done; a GL job handed over unparks the GL thread.
+
+## Stage 8. Path shares by cost
+
+**Result: not run (decision 13).**
