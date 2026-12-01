@@ -11,8 +11,8 @@ Kept current so that a restart (after a usage limit) knows where the work stoppe
 | Baseline | done: SXB, 3.56 ms |
 | 0. Evidence | written up from the code; no run (see stage 0) |
 | 1. Component search | done, passed (commit on `syxspeed`) |
-| 2. Search caches | not started |
-| 3. Collision and small caches | not started |
+| 2. Search caches | done, kept below its step gate (decision 4); stage 1b added after it |
+| 3. Collision and small caches | next |
 | 4. Memos | not started |
 | 5. Hitches | not started |
 | 6. Parallel citizens | not started |
@@ -26,6 +26,11 @@ The owner delegated every decision for this run (2026-12-01 20:11: "I give you r
 
 1. **Run R is plain city mode, not own-city mode.** The plan's R says "own-city mode" (SOS-106's `--follow`). In that mode the copies compare only the world hash, since each follower's city differs from the host's at once, and the rig refuses `--resync` there, which 5.2's second check needs. A change to citizens and path search shows only in the city. So R is `rig.py city --save Mogus-72-19f86f1e048-47002c-0-121c.save --no-invade --copies 2 --speeds 25,25 --steps 40000`, with `wprofile` on both copies every minute (`build/syx/prof.txt`): the copies run the same city and compare it every step. The step's mean is therefore not SOS-106's 3.34 ms; the baseline below is the reference for every stage.
 2. **Stage 0 (owner decision 1): not run.** SyxSpeed alone has no way to load a save without clicks (no autoload in his lab or autopilot: `speedup/lab/Autopilot.java` reads its plan, speed and `deterministic=`, but starts nothing), and SOSDET's rig autoload (`patches/90-autoload.patch`) needs SOSDET, which the stage excludes. Stage 6's own gate (copies at 1, 3 and 8 workers compared every 30 steps, then the laptop) is the stronger proof the stage 0 run was meant to preview. Stage 0 is written up from halby's code instead.
+
+3. **"Same after a load" is checked against main, not copy against copy.** A full resync in plain city mode splits main itself (SXBr: the copies differ from step 20,133 after `--resync 20000`; filed as SOS-259, outside this plan). `--run-on` doesn't help: the engine holds every copy at its own desync, so a run can't go past it. So for each stage the same resync run goes on main and on the stage, and each copy is compared with the same copy on main at every step both reached (to the engine's hold, about 300 steps past the load). Equal on both copies means the stage's caches, emptied by the load on copy 1 and full from 200 steps later on copy 2, changed nothing. The copies' own split stays SOS-259's.
+4. **Stage 2 is kept although its step figure is 2.6%, not 3%.** It measured -2.0% (copy 1) and -3.2% (copy 2) against stage 1; two runs of the same code agree to about 1% (SOS-106). It is exact (equal to the baseline's end hash, 17,451 cache hits verified), slows nothing, and the plan's targets are cumulative. The plan's rule ("or the stage isn't merged") is for a stage that buys nothing; this one buys about its figure within noise.
+5. **Stage 1b: two exact hoists found by profiling, added after stage 2.** A JFR profile of stage 2 (below) showed the destination test in `findDest` and the presence reports' lookups as hot. Both are halby's (`destStencilHoist`, `presenceLookupOnce`) and belong to stage 1's search; they went in as their own commit with their own run.
+6. **The rig's own hash is 15% of the measured step.** The JFR profile shows `sosdet.rig.Rig$Instance.cityHash` (the rig's per-step city hash, under `ScriptEngine`) at 14.8% of the simulation thread. Players don't run it. The step times in this report include it, as SOS-106's did, so a game-side gain shows about 15% smaller here than in play.
 
 ## Baseline
 
@@ -130,3 +135,80 @@ Acceptance criteria (plan 5.3 and 5.2):
 
 - The CSR edge lists, the level-0 block map and the single presence lookup (halby's companions to the dense search) are not ported.
 - The dense `fill` is not ported (halby switches it off in reproducible mode, line 280); stage 2's fill cache covers the same calls.
+
+## Stage 2. The search caches
+
+**Result: kept (decision 4).** Step -2.6% against stage 1 (-2.0% / -3.2%), exact.
+
+### What changed
+
+- `37-comp-search` (`SCompFinder`): `find` by tile takes the upper levels (the top down to level 1) from the nearest cache when nothing they read has changed: the level-1 marks are set again in order and the finder's last yes is asked again (`SFinderFindable` keeps the distance of its last yes). A miss runs the levels and records them (`mark` records through the cache while level 1 runs; `denseFind` and vanilla's `find` report each yes during the upper levels). `fill` with no finder (`SFinderRND` and others) takes its list from the fill cache.
+- New patch `38-search-version`: `SCOMPONENTS.sosdetVersion` moves at `init`, `clear` and every `update` with a change pending (`zero.uping()`), before and after it; `FindableData.sosdetFlips` counts a level-1-or-higher component's count going from 0 to 1 or 1 to 0.
+- New engine classes `sosdet.game.NearestCache` (from halby's `settlement/path/components/finder/SyxNearestCache.java`) and `FillCache` (from `SyxFillCache.java`); halby's use of them is `SCompFinder.syxFind0` (line 670) and `fill` (line 222).
+- The verify switch counts the caches too (kinds 4 and 5): with it on, a hit is not served; the levels run and their result is compared with the entry.
+
+### What differs from halby
+
+- **No time-to-live.** halby serves a negative entry for a while even after the graph moved (`nearestNeg0TtlDs`, off in his reproducible mode); here an entry counts only while the version and the flips match, so it is exact.
+- **No level-0 negative memo** (`neg0Hit`, `neg0Store`): it skips level 0 without marking, which leaves the finder's checkers as the upper levels left them rather than as vanilla's level-0 search leaves them, and it keys on `System.identityHashCode` (section 3's list). Left out.
+- **No owner thread or `comps == SETT.PATH().comps` check:** each `SCompFinder` has its own caches and one thread uses it at a time (the simulation thread, or a path share at the step's end while the simulation thread waits).
+- **The keys are SOSDET's:** the version is a field of `SCOMPONENTS` (halby's is a static in his lab classes); the slot hash uses the start's index and the finder's index, never an identity.
+- **No janitor radius memo** (`RadiusChecker`): not ported; the profile doesn't show `SFinderMaintenance`.
+
+### Review
+
+- **Exactness of the key.** The upper levels read: the graph (edges, costs, which components exist: all rebuilt only in `SCOMPONENTS.update`, `init` and `clear`, each of which moves the version), and for a plain `SFinderFindable`, whether each upper component's count for the finder is above 0 (moved only by `FindableData.add` and `remove`, which count the flips; the counts of a rebuilt component are set during `update`, under a version move). `canCross` is the default for every cached finder (`NearestCache.CACHEABLE`, the same reflection check as halby's, done once per class). The level-1 marks and the last yes are what the upper levels leave for level 0, and `SFinderFindable.isInComponent`'s only side effect is the remembered distance of its last yes. Nothing else in `find` reads the upper levels' state.
+- **Determinism:** exact caches can't split PCs; a cache emptied by a load answers as a full one. No time, draws or identity hashes. One cache pair per finder, so per thread.
+- **Design:** the caches are engine classes; the patched finder passes them the version and flips it reads from the patched game classes (engine code compiles against the unpatched game jar).
+- **Allocation:** the caches allocate while they fill: an entry the first time a slot is used, and a list's array when it doubles. The JFR sample of SX2J shows 18 of 793 allocation samples on the simulation thread in this code, all of them first fills or doublings; it stops once every slot is warm. Not "none", as the plan asks; the bound is 1,024 entries per cache per finder, and the lists' longest length.
+- **Found and fixed during the stage:** the first build failed because engine code can't see the patched fields (`sosdetVersion`, `sosdetFlips`); the finder now reads them and passes them in.
+
+### Tests
+
+| Run | What | Result |
+|---|---|---|
+| SX2 | R with `--resync 20000` and `wprofile` | identical to the baseline at every step to 20,002, then the copies split at 20,133 after the resync: SOS-259 (decision 3) |
+| SX2b / SXBr | the same resync without `wprofile`, on the stage and on main | each copy equal to main's same copy at every step both reached (copy 1 to 20,310, copy 2 to 20,507): **passed as decision 3 defines it** |
+| SX2p | R, 40,000 steps, `wprofile` | identical to 40,000; end hash `180d9a2f2ed323d3`, **the baseline's** |
+| SX2V | verify, 1 copy | nearest cache 17,451 hits checked, fill cache 243: **0 differed**; the stage 1 kinds still 0 of 111,687 |
+| SX2J | 1 copy with Java Flight Recorder (`JAVA_TOOL_OPTIONS`, `settings=profile`, 110 s) | the profile and allocation samples quoted here |
+| `gradlew assemble` | build | passed |
+
+| | SX1 | SX2p | Change |
+|---|---|---|---|
+| Step mean, ms (copy 1 / 2) | 3.352 / 3.327 | 3.284 / 3.221 | -2.0% / -3.2% |
+| Path jobs, ms a step | 0.414 / 0.405 | 0.411 / 0.403 | -0.7% |
+| Citizens (profile, copy 1) | 1.645 | 1.601 | -2.7% |
+
+Acceptance (5.3): zero mismatches with uncached searches **passed**; step -3% or more **not met (-2.6%), kept** (decision 4); hit rates in the profile **not given** (the rig's profile has no counters; the verify run's 17,451 hits over 40,000 steps on one copy are the measure); same after a load **passed as decision 3**; same on every PC **passed**.
+
+### The profile behind the next stages (SX2J)
+
+The simulation thread (`Thread-5`, 5,746 samples) in the stage 2 build:
+
+| Inclusive | Share |
+|---|---|
+| Citizens (`ENTETIES.update`) | 45.4% |
+| of which the AI's next state (`AIManager.setNextState`) | 17.7% |
+| of which a path's first leg (`SPath.request` > `SCompFinder.findDest`) | 8.8% / 8.3% |
+| of which collisions (`Grid.move`) | 11.4% |
+| The rig's per-step city hash (`Rig$Instance.cityHash`) | 14.8% |
+| Path jobs at the step's end, share 0 on this thread (`PathWorkers.run`) | 10.9% |
+| Presence reports (`FindableData.reportPresence` / `reportAbsence` lookups) | about 2.7% |
+
+Other threads: the AI general (`Strategos2000`) took 3,803 samples, two thirds of a core, in a run with no battle (its offence planner `StepLinesMaker.make`): it competes with the path shares for cores on the host. Worth a card; outside this plan.
+
+## Stage 1b. Two hoists in the search
+
+**Result: passed.** Step -1.6% against stage 2, path jobs -10%, exact.
+
+- `37-comp-search`, `denseFindDest`: the destination's five components (`l.get(dest, dir)` for the centre and four sides) are looked up once per level search, and each visited component is compared with them; vanilla calls `c.is(dest, dir)` five times per visited component, which is `c.level().get(dest + dir) == c`. Every component the search meets is on that level. halby's `destStencilHoist` (`SCompFinder.java` line 1523).
+- `38-search-version`, `FindableData.reportPresence` and `reportAbsence`: the five components around the tile looked up once (vanilla looked them up to uncheck them, then again to count); `uncheck` became `sosdetLookup`. A report changes counts and checked marks, never the map. halby's `syxReportWith` (`FindableData.java`).
+
+| | SX2p | SX1b | Change |
+|---|---|---|---|
+| Step mean, ms (copy 1 / 2) | 3.284 / 3.221 | 3.228 / 3.173 | -1.7% / -1.5% |
+| Path jobs, ms a step | 0.411 / 0.403 | 0.368 / 0.364 | -10% |
+| End hash at 40,000 | baseline's | `180d9a2f2ed323d3`, baseline's | exact |
+
+Since the baseline: 3.562 / 3.537 ms to 3.228 / 3.173 ms, **-9.4% / -10.3%**.

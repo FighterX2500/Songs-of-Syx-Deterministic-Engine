@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/path/components/finder/SCompFinder.java
 --- a/settlement/path/components/finder/SCompFinder.java	2026-06-27 10:02:42.000000000 +0500
-+++ b/settlement/path/components/finder/SCompFinder.java	2026-12-02 02:44:05.287440500 +0500
++++ b/settlement/path/components/finder/SCompFinder.java	2026-12-02 03:32:25.225112200 +0500
 @@ -48,6 +48,22 @@
  		}
  	};
@@ -320,7 +320,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  				if (best == null)
  					best = t;
  				if (l.level() == 0) {
-@@ -546,6 +628,357 @@
+@@ -546,6 +628,359 @@
  		
  	}
  	
@@ -577,6 +577,10 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
 +			return -2;
 +		dPolled = 0;
 +		int v = 0;
++		// SOSDET (stage 1b): the destination's five components looked up once (halby's destStencilHoist): c.is(x, y, d)
++		// is c.level().get(x+dx, y+dy) == c, and every component this search meets is on level l
++		final SComponent hd0 = l.get(destX, destY, dirs[0]), hd1 = l.get(destX, destY, dirs[1]), hd2 = l.get(destX, destY, dirs[2]),
++				hd3 = l.get(destX, destY, dirs[3]), hd4 = l.get(destX, destY, dirs[4]);
 +		while (d.size() > 0) {
 +			int cur = d.poll();
 +			dPolled++;
@@ -584,14 +588,12 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
 +			if (c.retired())
 +				return -2; // vanilla finds the component on its centre tile; a retired one may not be there
 +			v++;
-+			for (DIR dd : dirs) {
-+				if (c.is(destX, destY, dd)) {
-+					if (live) {
-+						this.checker.init();
-+						markDense(cur, this.checker);
-+					}
-+					return cur;
++			if (c == hd0 || c == hd1 || c == hd2 || c == hd3 || c == hd4) {
++				if (live) {
++					this.checker.init();
++					markDense(cur, this.checker);
 +				}
++				return cur;
 +			}
 +			if (c.superComp() != null && !checker.is(c.superComp()))
 +				continue;
@@ -678,7 +680,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  	private void debug(SComponent from, SComponent to) {
  		System.err.println(to.level().level());
  		System.err.println(to.centreX() + " " + to.retired() + " " + to.centreY() + " " + (to == to.level().get(to.centreX(), to.centreY())));
-@@ -580,7 +1013,7 @@
+@@ -580,7 +1015,7 @@
  			return null;
  		
  		
@@ -687,7 +689,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		SComponent ss = comps.zero.get(startX, startY);
  		if (ss == null) {
-@@ -588,11 +1021,11 @@
+@@ -588,11 +1023,11 @@
  		}
  		
  		if (ss.superComp() == null) {
@@ -702,7 +704,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			return res;
  		}
  		
-@@ -603,12 +1036,12 @@
+@@ -603,12 +1038,12 @@
  		checker.isSetAndSet(ss);
  		
  		for (int i = ss.level().level()-1; i >= 0; i--) {
@@ -718,7 +720,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		
  		return res;
-@@ -649,7 +1082,7 @@
+@@ -649,7 +1084,7 @@
  		f.pushSloppy(start.centreX(), start.centreY(), 0);
  		int v = 0;
  		while(f.hasMore()) {
@@ -727,7 +729,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			SComponent c = l.get(t);
  			//for filthy threads
  			if (c == null) {
-@@ -708,6 +1141,10 @@
+@@ -708,6 +1143,10 @@
  	}
  	
  	private void mark(SComponent c, SComponentChecker checker) {
@@ -738,7 +740,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		checker.isSetAndSet(c);
  		SComponentEdge e = c.edgefirst();
  		while(e != null) {
-@@ -781,6 +1218,15 @@
+@@ -781,6 +1220,15 @@
  			}
  		}
  		
