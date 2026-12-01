@@ -12,10 +12,10 @@ Kept current so that a restart (after a usage limit) knows where the work stoppe
 | 0. Evidence | written up from the code; no run (see stage 0) |
 | 1. Component search | done, passed (commit on `syxspeed`) |
 | 2. Search caches | done, kept below its step gate (decision 4); stage 1b added after it |
-| 3. Collision and small caches | next |
-| 4. Memos | not started |
-| 5. Hitches | not started |
-| 6. Parallel citizens | not started |
+| 3. Collision and small caches | nothing ported: no exact item over 1% (decision 7) |
+| 4. Memos | not ported: its resync gate can't be checked while SOS-259 is open (decision 8) |
+| 5. Hitches | done: no stall over 250 ms after a load, saves 37% shorter and safe if stopped; the background write and the GC line not done (decisions 9, 10) |
+| 6. Parallel citizens | next |
 | 7. Frame | not started |
 | 8. Path shares | not started |
 | End tests | not started |
@@ -31,6 +31,10 @@ The owner delegated every decision for this run (2026-12-01 20:11: "I give you r
 4. **Stage 2 is kept although its step figure is 2.6%, not 3%.** It measured -2.0% (copy 1) and -3.2% (copy 2) against stage 1; two runs of the same code agree to about 1% (SOS-106). It is exact (equal to the baseline's end hash, 17,451 cache hits verified), slows nothing, and the plan's targets are cumulative. The plan's rule ("or the stage isn't merged") is for a stage that buys nothing; this one buys about its figure within noise.
 5. **Stage 1b: two exact hoists found by profiling, added after stage 2.** A JFR profile of stage 2 (below) showed the destination test in `findDest` and the presence reports' lookups as hot. Both are halby's (`destStencilHoist`, `presenceLookupOnce`) and belong to stage 1's search; they went in as their own commit with their own run.
 6. **The rig's own hash is 15% of the measured step.** The JFR profile shows `sosdet.rig.Rig$Instance.cityHash` (the rig's per-step city hash, under `ScriptEngine`) at 14.8% of the simulation thread. Players don't run it. The step times in this report include it, as SOS-106's did, so a game-side gain shows about 15% smaller here than in play.
+7. **Stage 3 ports nothing.** Each small cache is under 1% of the step in the profile and the batch under the stage's 2%; the collision broadphase, the one big item, isn't exact by construction (halby's own mirror needs a fallback when it disagrees with the real hitboxes). Patching eleven game classes for about 1.5% within noise isn't worth the risk; the report lists each item for later.
+8. **Stage 4 is not ported, though the owner's approval was delegated.** Its gate is "identical through the resync", which can't be checked for a behaviour change while SOS-259 splits main's copies after a resync, and memos that outlive a step are the state a load treats differently. Its gain is about 3% at most. The stateless parts (the crime pre-roll, the student check order) are safe in lockstep and are noted for a later batch with SOS-259.
+9. **Stage 5's save is not written on a background thread.** Every PC holds at a campaign save's step until it has saved (the mod's `MpSaves`), and the mod reads, copies and records the file once `saveGame` returns. A background write would let the step go on while the file is still being written, so every reader of it in the mod would need to wait for it first: a change across the mod's saves and recorder, for what is left of the save's time once the two collections are gone. Owner decision 3 (§8) is answered by keeping the mod's save code unchanged: patch 39 keeps `GameSaver.save`'s contract (the file is complete when it returns).
+10. **No README line about `-XX:+UseSerialGC`.** The game's `jvmargs-launcher.txt` has it, and the plan asks for a line telling players to remove it (halby measured a 0.5 s freeze after loads). Nothing in this work measured it: the rig starts its copies with the game's own settings and the stage's runs show no stall over 250 ms after a load with it. Advice to edit a game file needs our own measurement first; left for a playtest note.
 
 ## Baseline
 
@@ -212,3 +216,57 @@ Other threads: the AI general (`Strategos2000`) took 3,803 samples, two thirds o
 | End hash at 40,000 | baseline's | `180d9a2f2ed323d3`, baseline's | exact |
 
 Since the baseline: 3.562 / 3.537 ms to 3.228 / 3.173 ms, **-9.4% / -10.3%**.
+
+## Stage 3. Collision and the small exact caches
+
+**Result: nothing ported; gate not met (decision 7).** No item is both exact by construction and worth 1% of the step.
+
+What the SX2J profile (stage 2's build, the simulation thread) shows for each item:
+
+| Item | Share of the thread | Why not ported |
+|---|---|---|
+| Collision broadphase (`Grid.move`, halby's int mirror) | 11.4% for all of collisions | Not exact by construction: the mirror copies the hitboxes into ints, but the hitboxes (`Rec`) are mutable and are moved in places the mirror doesn't see; halby keeps a verify latch that falls back to the real boxes when they differ. Proving it bit-identical needs the whole list of the boxes' writers, which his build doesn't give, and the narrow phase (most of the 11%) stays either way. Left for a card. |
+| `Humanoid.division()` per slot (`humDivCache`) | under 0.2% | Pays only inside halby's parallel tick, where `division()` goes through his worker's lookup; ours is one field read. |
+| No hostility lookups while nobody is hostile (`hostile-none`) | 0.3% | Under 1%. |
+| `hType` memo, child-meet memo, availability bit mask, `SubmergedMap`'s double lookup, the int bounds check, no-op stat writes, raid power per refresh | each under 0.5% | Under 1% each; together about 1.5% at best, against the stage's 2% gate, with eleven game classes patched. |
+| The battle AI's offence states skipped with no enemy (`strategos-idle-gate`) | 0 on the simulation thread | `Strategos2000` runs on its own thread (two thirds of a core in SX2J); the step doesn't wait for it in host mode. Worth a card for the host's cores, outside this plan. |
+
+Nothing changed in the code for this stage, so there is no run of its own; stage 1b's R is the "before" for stage 4.
+
+## Stage 4. Memos that change behaviour
+
+**Result: not ported (decision 8).** The owner's approval was delegated; it was not used, because the stage's own gate can't be checked and its gain is small.
+
+- **The gate can't be checked.** Stage 4 must stay identical through `--resync 20000`. A behaviour change can't be compared with main (decision 3's method), and its two copies can't be compared with each other after a resync while SOS-259 splits main's own copies there. A memo that is stale for 8 or 16 steps is exactly the kind of state a load treats differently on the loading PC, so it is the one stage where the resync check matters most.
+- **The gain is small.** In SX2J: law boosts about 1.5% of the thread, the crime roll 1.0%, `RDBuildPoints.calc` 0.5%; the "closer home?" check doesn't show. About 3% at most, before the memos' own cost.
+- **What each would need, for when SOS-259 is fixed:** the law boost memo (halby's `SyxMemoHooks.lawVGet`, keyed on `updateI >> 3`) and the build points memo (`buildPointsCalc`, 16 steps) keep values the save doesn't hold, so every PC must clear them at the same step at every load; SOSDET already loads on every PC at every resync and battle (architecture, "an in-place load is not transparent"), so clearing at load is enough there, but the mod's views and hot-join must be checked too. The crime pre-roll (`SyxCrimeHooks`: a 1-in-16 roll before the lawfulness boost, then 16 in r) and the student check order hold no state and change only the draws, so they are safe in lockstep and need only the owner's yes for single player.
+
+## Stage 5. Hitches
+
+**Result: passed for loads and saves; the background write and the GC line not done (decisions 9 and 10).**
+
+### What was measured first (stage 1b's build)
+
+| Run | What | Found |
+|---|---|---|
+| SX5s | R, 8,000 steps, `--resync 4000 --stall-profile` | After the first load: step 1 took 271 to 378 ms, the world minimap's repaint (`WorldMinimap.prepaint`, which a load asks for), in a fresh process; steps 2, 7 and 135 about 100 ms. After the resync's load (step 4,000): no step over 110 ms. The resync's own save: 1,099 ms. The copies then split at step 4,020 (SOS-259, decision 3) |
+| SX5g2 | 1 copy, three `game-save` (the menu's quick save) | a save 1,583 to 1,621 ms; one `System.gc()` alone after it 245 ms, and vanilla's save calls it twice |
+
+### What changed
+
+- **The minimap on the load screen** (`Hooks.loadEnd`, engine code): `WORLD.MINIMAP().update()` once the load is set, so the repaint a load asks for runs while every PC is still loading, not in the first step. It only draws (pixels and its own chunk marks); nothing it writes is simulation state. halby's `LoadPrewarm` fills more (raid, power, defence, the first fog flood); none of those showed in our runs after a load, so only the minimap came over.
+- **New patch `39-save-safe`** (`GameSaver.save`): the save goes to `<name>.save.sosdet-tmp` and is moved over its place once complete (the game lists only `.save` files, so a left-over temporary file isn't offered as a save); vanilla deleted the old file first and left a half-written one if the game stopped. The two `System.gc()` calls after the save are gone. `FilePutter.zip` stops waiting after 10 s while its writer may still be writing; on Windows the move then fails, so it is tried again for up to a minute.
+- **The rig's `game-save`** now notes how long the save took and what one `System.gc()` costs after it (test tool only).
+
+### Tests
+
+| Run | What | Result |
+|---|---|---|
+| SX5g2 | 1 copy, `--stall-profile`, the minimap change | no step over 250 ms after the load (the longest 126 ms, step 7); end hash `2c94f0d7bbfba50` at 6,000, the same as SX5g before the change |
+| SX5h | the same with patch 39 | a save **994 to 1,027 ms** (was 1,583 to 1,621: **-37%**); the saves written whole (3.4 MB each, the sizes before the change); end hash `2c94f0d7bbfba50`, unchanged |
+| SX5k | kill mid-save (`build/syx/killsave.sh`): the copy saves, and is killed as soon as the temporary file appears | the copy stopped with 2.5 MB of the save written: only `...121d.save.sosdet-tmp` was left, no `.save` of the new name; the folder's other save untouched. Vanilla would have left a half-written `.save` in the list |
+| `gradlew assemble` | build | passed |
+
+Acceptance (5.3): no main-thread stall over 250 ms in the 30 s after a load **passed** (126 ms at most); the autosave holds the game thread only while the buffer fills **not met** (decision 9: it holds it for the capture and the write, 37% shorter); a save killed mid-write leaves the old save loadable **passed** (the old saves are never touched until the new one is complete). Vanilla's quick save and autosave still delete their oldest save of the same name before saving (`saveNamed`), so a stopped autosave leaves one save fewer, never a broken one.
+
+Lockstep: neither change runs in the step or writes simulation state; the end hashes are the same with and without them.

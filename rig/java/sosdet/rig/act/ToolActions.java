@@ -711,10 +711,15 @@ public final class ToolActions {
                 Rig.note("game-save: plan tiles in the save " + planTiles());
             }
         });
+        long t0 = System.nanoTime();
         if (!GAME.saver().saveNamed("QuickSave", 3, true)) {
             throw new IllegalStateException("SOSDET rig: game-save: the game refused to save now");
         }
-        Rig.note("game-save: plan tiles after it " + planTiles());
+        long t1 = System.nanoTime();
+        System.gc(); // one more, alone: what each of the save's own two calls costs (SyxSpeed plan, stage 5)
+        long t2 = System.nanoTime();
+        Rig.note("game-save: plan tiles after it " + planTiles() + "; save " + (t1 - t0) / 1_000_000 + " ms, a System.gc() "
+                + (t2 - t1) / 1_000_000 + " ms");
     }
 
     private static int planTiles() {

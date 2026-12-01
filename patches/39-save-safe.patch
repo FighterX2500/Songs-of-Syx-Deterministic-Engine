@@ -1,0 +1,67 @@
+diff -ru -U2 a/game/save/GameSaver.java b/game/save/GameSaver.java
+--- a/game/save/GameSaver.java	2026-01-07 11:19:38.000000000 +0500
++++ b/game/save/GameSaver.java	2026-12-02 03:55:46.022624200 +0500
+@@ -65,11 +65,12 @@
+ 		SPRITES.loader().print("Saving the world...");
+ 		auto.reset();
+ 		try {
+-			if (Files.exists(path)) {
+-				Files.delete(path);
+-			}
++			// SOSDET (SyxSpeed plan, stage 5): the save is written next to its place and moved there once complete, so a
++			// game stopped while it writes keeps the old save (vanilla deleted it first and left a half-written file)
++			final Path done = path;
++			path = path.resolveSibling(path.getFileName() + ".sosdet-tmp");
++			Files.deleteIfExists(path);
+ 
+-			
+ 			FilePutter fp = new FilePutter(path, 120*SETT.TAREA);
+ 			save(fp);
+ 			CORE.checkIn();
+@@ -82,12 +83,15 @@
+ 			};
+ 			a.exe();
+ 			succ = fp.zip(a);
++			if (succ)
++				sosdetMove(path, done);
++			path = done;
+ 			timeOfLastSave = CORE.getUpdateInfo().getSecondsSinceFirstUpdate();
+-			System.gc();
++			// SOSDET (stage 5): no System.gc() here or below: each was a full collection of about 250 ms on the game
++			// thread (Mogus-72), every PC waiting at a campaign save; the save's buffer goes at the next collection
+ 			CORE.getInput().clearAllInput();
+ 			SPRITES.loader().minify(false, ¤¤save);
+ 			auto.reset();
+-			System.gc();
+ 			return succ ? path : null;
+ 			
+ 		}catch(IOException e) {
+@@ -98,6 +102,28 @@
+ 		
+ 	}
+ 	
++	/**
++	 * SOSDET (stage 5): FilePutter.zip stops waiting after 10 s while its writer can still hold the file, which Windows
++	 * can't move then: tried again until the writer lets go, for up to a minute.
++	 */
++	private static void sosdetMove(Path from, Path to) throws IOException {
++		for (int i = 0; ; i++) {
++			try {
++				Files.move(from, to, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
++				return;
++			} catch (IOException e) {
++				if (i >= 1200)
++					throw e;
++				try {
++					Thread.sleep(50);
++				} catch (InterruptedException ie) {
++					Thread.currentThread().interrupt();
++					throw e;
++				}
++			}
++		}
++	}
++	
+ 	private void save(FilePutter f) {
+ 		for (ACTION_O<Path> a : beforeSave)
+ 			a.exe(f.path);
