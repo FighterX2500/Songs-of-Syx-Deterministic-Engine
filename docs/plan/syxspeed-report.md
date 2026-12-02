@@ -39,6 +39,7 @@ Kept current so that a restart (after a usage limit) knows where the work stoppe
 | 7. Frame | built and measured, not merged: no gain (decision 12) |
 | 8. Path shares | not run: its condition isn't met (decision 13) |
 | End tests | done: long run, raid3, save 94 and two PCs passed (section "End of the plan") |
+| PRs and pack | PRs open: SOSDET #129, SOSGSGMP #150; the pack waits for the merge (decision 14) |
 
 ## Decisions
 
@@ -57,6 +58,7 @@ The owner delegated every decision for this run (2026-12-01 20:11: "I give you r
 11. **Stage 6 is not started.** 6a (the first path leg answered a step later) changes 52 call sites in 25 game files, each a behaviour change; 6b is halby's 14,800-line parallel tick. Both need the ADR the plan asks for and the owner's reading of it; an ADR for a design nobody has built would decide too much overnight. Section "Stage 6" below says what each needs.
 12. **Stage 7's hand-off is not merged.** halby's park/unpark hand-off between the update and GL threads (patch 80 extended) was built and measured: the same end hash, and no gain, neither in R (copy 1 139.0 s against 141.1 s, -1.5%, within noise) nor in a drawn 1280x720 game (57.6 s against 57.8 s for 20,000 steps). The plan's gate is +10% steps a second. The extended patch is kept in `build/syx/80-gl-jobs.stage7.patch` (not committed). Thread priorities, the 1 ms timer and the render savers were not tried: the measurement shows the frame isn't what limits the step rate at 25x.
 13. **Stage 8 is not run.** Its condition is the slowest path share over 20% behind the average in stage 6's profile. There is no stage 6; in SX2J's profile the three shares took 624, 508 and 429 samples, and share 0's count includes every step with one job, which runs on it alone, so no share is clearly over 20% behind. Jobs go to shares by index (every third), which balances the count.
+14. **No playtest pack yet.** Plan §6 and the pack routine both build a pack from merged main, and only the owner merges. Main has nothing for players since the 2026-11-29 pack, so a pack now would repeat it, and one from the unmerged branches could reach players before the owner has read the PRs. Both changelog entries are drafted in `C:\ClaudeFolder\modpack\DRAFT-2026-12-02-syxspeed.txt`, so the pack is one run of the routine after the merge.
 
 ## Baseline
 
