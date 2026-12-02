@@ -114,6 +114,9 @@ public final class RoomActions {
         case "pasture-slaughter": // pasture-slaughter: "slaughter all"
             Rig.later(() -> Rooms.slaughterAll(room("pasture")));
             return true;
+        case "pastures": // pastures: a probe note per pasture (herd, fetches, tending, storages, workers); no session too
+            PastureProbe.run();
+            return true;
         case "export-resource": // export-resource <res>
             Rig.later(() -> Rooms.exportResource(room("export"), res(a[1])));
             return true;
