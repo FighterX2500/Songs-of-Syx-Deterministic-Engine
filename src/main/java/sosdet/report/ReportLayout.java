@@ -34,6 +34,16 @@ public final class ReportLayout {
         size = at;
     }
 
+    /** Debugging: the field and index of a slot, as {@code FIELD[i]}. */
+    public String label(int slot) {
+        for (int k = FIELDS.length - 1; k >= 0; k--) {
+            if (slot >= offset[k]) {
+                return FIELDS[k] + "[" + (slot - offset[k]) + "]";
+            }
+        }
+        throw new IllegalArgumentException("SOSDET: a report has no slot " + slot);
+    }
+
     /** All values of a report. */
     public int size() {
         return size;

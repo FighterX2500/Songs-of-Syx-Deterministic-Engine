@@ -2492,6 +2492,11 @@ public final class Engine {
         return d.report(s.source(), s.ai().recent(), s.ai().recentOrders());
     }
 
+    /** Debugging: every report in force, value by value, to compare two PCs after a desync in the report section. */
+    public static String reportsDump() {
+        return required().reportsDump();
+    }
+
     /**
      * Debugging: record where in the game's code every simulation draw comes from, for the last {@code keepSteps}
      * steps (0: off). Slow; for hunting a desync, not for play.

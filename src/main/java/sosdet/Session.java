@@ -2505,6 +2505,17 @@ final class Session {
      * The reports the world part reads now, as one hash: none 0, one its own hash (as with a single human), several
      * each with its slot, mixed in slot order.
      */
+    /** Debugging: every report in force, dumped ({@link CityReport#dump}), by slot. */
+    String reportsDump() {
+        StringBuilder b = new StringBuilder();
+        for (int slot = 0; slot < SLOTS; slot++) {
+            if (reports[slot] != null && reports[slot].current() != null) {
+                b.append("slot ").append(slot).append(": ").append(reports[slot].current().dump());
+            }
+        }
+        return b.toString();
+    }
+
     long reportsHash() {
         CityReport one = null;
         int n = 0;
