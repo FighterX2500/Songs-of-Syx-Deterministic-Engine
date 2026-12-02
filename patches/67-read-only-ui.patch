@@ -78,6 +78,77 @@ diff -ru -U2 a/init/sprite/imps/SpriteHead.java b/init/sprite/imps/SpriteHead.ja
  		
  		if (count < (r2 & 0x0FF))
  			return false;
+diff -ru -U2 a/settlement/entity/animal/Sprite.java b/settlement/entity/animal/Sprite.java
+--- a/settlement/entity/animal/Sprite.java	2025-11-26 10:31:26.000000000 -0500
++++ b/settlement/entity/animal/Sprite.java	2026-11-29 14:45:44.791475500 -0500
+@@ -147,8 +147,11 @@
+ 			a.color.bind();
+ 		}
+ 		
++		float sosdetTimer = a.spriteTimer; // SOSDET: animals animate only while drawn; with a session on a timer of this PC's own
++		a.spriteTimer = sosdet.Hooks.drawTimer(a, sosdetTimer);
+ 		int row = getRow(a, ds);
+ 		int dir = getDir(a, ds);
++		a.spriteTimer = sosdet.Hooks.drawTimerEnd(a, a.spriteTimer, sosdetTimer);
+ 		
+ 		TILE_SHEET sheet = a.species().sheet;
+ 		
+diff -ru -U2 a/settlement/entity/humanoid/spirte/HSprite.java b/settlement/entity/humanoid/spirte/HSprite.java
+--- a/settlement/entity/humanoid/spirte/HSprite.java	2026-04-10 09:24:58.000000000 -0400
++++ b/settlement/entity/humanoid/spirte/HSprite.java	2026-11-29 14:45:44.778649400 -0500
+@@ -319,11 +319,13 @@
+ 			if (a.race().appearance() == null || a.race().appearance().sheet(in2) == null)
+ 				return;
+ 			
+-			a.spriteTimer = Math.abs(a.spriteTimer) % torsos.length;
++			float sosdetTimer = Math.abs(a.spriteTimer) % torsos.length; // SOSDET: the zoomed-out renderer wrapped the saved timer that isDone compares in the step; drawing uses a local
++			if (!sosdet.Hooks.outsideStep())
++				a.spriteTimer = sosdetTimer;
+ 			
+ 			TILE_SHEET sp = a.race().appearance().sheet(in2).sheet.sheet;
+ 			RExtras ex = a.race().appearance().extra;
+-			int dir = getDir(a, a.spriteTimer);
++			int dir = getDir(a, sosdetTimer);
+ 			
+ 			AnimalSpecies mount = null;
+ 			for (EquipBattle b : STATS.EQUIP().mounts) {
+@@ -333,13 +335,13 @@
+ 			}
+ 			
+ 			if (mount != null) {
+-				SETT.ANIMALS().renderMount(mount, r, s, a.spriteTimer/4.0, x+C.SCALE*12, y+C.SCALE*12, false, dir, STATS.RAN().get(in2, 4));
++				SETT.ANIMALS().renderMount(mount, r, s, sosdetTimer/4.0, x+C.SCALE*12, y+C.SCALE*12, false, dir, STATS.RAN().get(in2, 4));
+ 			}
+ 			
+ 			
+ 			
+ 			boolean ca = (carries && d.resourceCarried() != null);
+-			int torsot = torsos[(int)a.spriteTimer];
++			int torsot = torsos[(int)sosdetTimer];
+ 			if (mount != null)
+ 				torsot = ITORSO_CARRY;
+ 			
+diff -ru -U2 a/settlement/entity/humanoid/spirte/HSprites.java b/settlement/entity/humanoid/spirte/HSprites.java
+--- a/settlement/entity/humanoid/spirte/HSprites.java	2026-02-28 16:25:00.000000000 -0500
++++ b/settlement/entity/humanoid/spirte/HSprites.java	2026-11-29 14:45:44.785868600 -0500
+@@ -608,7 +608,7 @@
+ 			if (a.physics.getZ() != 0) {
+ 				int t = (int) (a.spriteTimer);
+ 				if (t > 8) {
+-					a.spriteTimer = 0;
++					if (!sosdet.Hooks.outsideStep()) a.spriteTimer = 0; // SOSDET: drawing leaves the saved timer
+ 					t = 0;
+ 				}
+ 				dir += t;
+@@ -688,7 +688,7 @@
+ 			if (a.physics.getZ() != 0) {
+ 				int t = (int) (a.spriteTimer);
+ 				if (t > 8) {
+-					a.spriteTimer = 0;
++					if (!sosdet.Hooks.outsideStep()) a.spriteTimer = 0; // SOSDET: drawing leaves the saved timer
+ 					t = 0;
+ 				}
+ 				dir += t;
 diff -ru -U2 a/settlement/room/home/house/HomeInstance.java b/settlement/room/home/house/HomeInstance.java
 --- a/settlement/room/home/house/HomeInstance.java	2026-06-17 18:46:32.000000000 +0500
 +++ b/settlement/room/home/house/HomeInstance.java	2026-11-06 20:34:49.019147600 +0500
@@ -179,6 +250,17 @@ diff -ru -U2 a/settlement/room/main/RoomUpgrades.java b/settlement/room/main/Roo
  					ci = GAME.updateI();
  					c = 0;
  					int am = 0;
+diff -ru -U2 a/settlement/room/military/supply/Cache.java b/settlement/room/military/supply/Cache.java
+--- a/settlement/room/military/supply/Cache.java	2025-09-22 07:59:34.000000000 -0400
++++ b/settlement/room/military/supply/Cache.java	2026-11-29 14:09:12.659237300 -0500
+@@ -48,6 +48,7 @@
+ 			return 0;
+ 		int needed = deliverableSecret(res);
+ 		if (needed <= 0) {
++			if (!sosdet.Hooks.outsideStep()) // SOSDET: the depot's tooltip asks too; only the step may write the saved quarter-day lock
+ 			lockedUntil[res.index()] = TIME.currentSecond()+TIME.secondsPerDay()*0.25;
+ 			return 0;
+ 		}
 diff -ru -U2 a/settlement/room/military/supply/ROOM_SUPPLY.java b/settlement/room/military/supply/ROOM_SUPPLY.java
 --- a/settlement/room/military/supply/ROOM_SUPPLY.java	2026-05-16 17:54:08.000000000 +0500
 +++ b/settlement/room/military/supply/ROOM_SUPPLY.java	2026-11-06 20:34:49.014192200 +0500
