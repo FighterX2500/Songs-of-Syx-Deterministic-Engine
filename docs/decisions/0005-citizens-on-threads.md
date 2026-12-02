@@ -19,16 +19,16 @@ Status: Accepted (owner, 2026-12-02: "ADR approved", the design decided by the a
 1. **A path's first leg at the step's end (6a).** In a session step, a path request with a known destination (`SPath.request` with coordinates, `requestFull`, and `resume`'s re-requests):
    - answers yes or no at once. The answer is the one vanilla gives: the start's top component holds one of the tiles at the destination (the test vanilla's `SCompFinder.findDest` makes first). A rig verify switch compares it with the full search;
    - on yes, holds the start tile only and queues the first leg as a path job. That is the same job and the same finder as every later leg (SOS-37), run at the step's end on the path shares;
-   - the walker, asking for the next tile while the job waits, stays at the start tile (`SPath.setNext` doesn't compute the leg on the simulation thread). On its next update it takes the leg as it takes every later one (`resumeThreaded`).
+   - the walker, asking for the next tile while the job waits, stays at the start tile (`SPath.setNext` doesn't compute the leg on the simulation thread). On its next update it takes the leg as it takes every later one (`resumeThreaded`). A later leg queued in the same step is waited for the same way, where vanilla's step would have found it at once.
    Requests that find their destination (`request(SFINDER)`, reservations) stay on the simulation thread: their answer is the destination, which the caller needs at once.
 2. **The grid's phase of the entity loop (6b).** `ENTETIES.update` updates every entity of the step's half first, as vanilla does. Then it runs the grid's part for all of them at once, where vanilla ran it after each one:
-   - *serial, in entity order:* each entity that changed tile leaves its old tile's list and joins the new one;
+   - *serial, in entity order:* each entity that changed tile leaves its old tile's list and joins the new one; its presence reports are held for the phase. An entity that leaves the grid, moves again or reports itself (a hunt reserved, a type changed) before the phase has its held reports made first, so every count goes out where it came in;
    - *parallel, fixed partition:* for each entity, the entities whose bodies overlap it in the 3-by-3 tiles around it, in vanilla's scan order. For a tile change it also gets the presence reports' component lookups. Each worker writes only the slots of its own entities;
    - *serial, in entity order:* the presence reports, then each collision in the scan's order. Each pair is checked again first, since resolutions run handlers.
 3. **Workers.** One team per session, its size from `sosdet.stepWorkers` (default: free cores, at most 4). Entity k's part goes to worker k mod size. The output is per entity, so any size gives the same result. Tested with 1, 3 and 8 workers.
 4. **Same after a load.** Nothing a phase computes outlives the step: path jobs run before the hash, and the grid phase's buffers are emptied at its end. A first leg waiting across a save is a job that already ran. Every PC loads together (architecture, "an in-place load is not transparent, so every PC loads"), so every PC drops the same answers.
 
-These are behaviour changes in a session, the same on every PC (without a session, as in plain single player, the game runs as vanilla): a citizen starts walking one update later; a path's first leg is a 13-chunk leg found at the step's end; collisions and presence reports see every entity of the half after its move rather than as the loop reaches it. They need no change to saves.
+These are behaviour changes in a session, the same on every PC (without a session, as in plain single player, the game runs as vanilla): a citizen starts walking one update later; a path's first leg is a 13-chunk leg found at the step's end; collisions and presence reports see every entity of the half after its move rather than as the loop reaches it, and a search during the loop counts the people and animals in a component as they stood before the half's moves. They need no change to saves.
 
 ## Options rejected
 
@@ -40,7 +40,7 @@ These are behaviour changes in a session, the same on every PC (without a sessio
 
 ## Consequences
 
-- New patches: `SPath` (6a); `ENTETIES` and `Grid` (6b). `FinderThread` (patch 35) gives the walker the "job waiting" answer; `SCompFinder` (37) the top-component test; `FindableData` (38) the lookup and apply halves of a presence report.
+- New patches: `SPath` (6a); `ENTETIES`, `Grid` and `SFinderEntity` (6b). `FinderThread` (patch 35) gives the walker the "job waiting" answer; `SCompFinder` (37) the top-component test; `FindableData` (38) the lookup and apply halves of a presence report.
 - The determinism rules gain a third exception, described in `.claude/rules/determinism.md`: the grid phase's parallel part.
 - Stage 6's tests: R against stage 5's, the verify switch for 6a's answer, R at 1, 3 and 8 workers, R with `--resync`, and the laptop as a second PC.
 - Battles run on the same entity loop: their collisions (melee) move to the grid phase too.

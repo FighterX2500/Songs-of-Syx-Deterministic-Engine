@@ -3082,6 +3082,17 @@ public final class Hooks {
 
     private static final boolean GRID_NOW = Boolean.getBoolean("sosdet.gridNow");
 
+    /**
+     * Patch 42, in the grid phase: true when a moved entity's presence reports wait for the phase too, their component
+     * lookups on the step workers (stage 6b). The system property {@code sosdet.presenceNow} turns it off, for
+     * measuring.
+     */
+    public static boolean presencePhase() {
+        return !PRESENCE_NOW;
+    }
+
+    private static final boolean PRESENCE_NOW = Boolean.getBoolean("sosdet.presenceNow");
+
     /** Patch 42: runs a read-only phase of the step on the step workers and returns once every share is done. */
     public static void stepPhase(StepShares p) {
         Engine.session().team.run(p);

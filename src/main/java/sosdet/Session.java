@@ -2501,10 +2501,6 @@ final class Session {
         return feedsIn.computeIfAbsent(pc, k -> new sosdet.report.ReportFeed());
     }
 
-    /**
-     * The reports the world part reads now, as one hash: none 0, one its own hash (as with a single human), several
-     * each with its slot, mixed in slot order.
-     */
     /** Debugging: every report in force, dumped ({@link CityReport#dump}), by slot. */
     String reportsDump() {
         StringBuilder b = new StringBuilder();
@@ -2516,6 +2512,10 @@ final class Session {
         return b.toString();
     }
 
+    /**
+     * The reports the world part reads now, as one hash: none 0, one its own hash (as with a single human), several
+     * each with its slot, mixed in slot order.
+     */
     long reportsHash() {
         CityReport one = null;
         int n = 0;
