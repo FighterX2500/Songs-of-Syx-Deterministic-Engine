@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/path/components/finder/SCompFinder.java
 --- a/settlement/path/components/finder/SCompFinder.java	2026-06-27 10:02:42.000000000 +0500
-+++ b/settlement/path/components/finder/SCompFinder.java	2026-12-02 03:32:25.225112200 +0500
++++ b/settlement/path/components/finder/SCompFinder.java	2026-12-02 05:14:42.664703700 +0500
 @@ -48,6 +48,22 @@
  		}
  	};
@@ -320,7 +320,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  				if (best == null)
  					best = t;
  				if (l.level() == 0) {
-@@ -546,6 +628,359 @@
+@@ -546,6 +628,360 @@
  		
  	}
  	
@@ -347,6 +347,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
 +			lastDense = r;
 +			return r >= 0;
 +		}
++		nearest.restartRecord(); // the dense try's marks are dropped: vanilla's search marks afresh
 +		lastDense = -1;
 +		lastTile = find(startX, startY, fi, maxDistance, l, checker, marker);
 +		return lastTile != null;
@@ -680,7 +681,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  	private void debug(SComponent from, SComponent to) {
  		System.err.println(to.level().level());
  		System.err.println(to.centreX() + " " + to.retired() + " " + to.centreY() + " " + (to == to.level().get(to.centreX(), to.centreY())));
-@@ -580,7 +1015,7 @@
+@@ -580,7 +1016,7 @@
  			return null;
  		
  		
@@ -689,7 +690,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		SComponent ss = comps.zero.get(startX, startY);
  		if (ss == null) {
-@@ -588,11 +1023,11 @@
+@@ -588,11 +1024,11 @@
  		}
  		
  		if (ss.superComp() == null) {
@@ -704,7 +705,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			return res;
  		}
  		
-@@ -603,12 +1038,12 @@
+@@ -603,12 +1039,12 @@
  		checker.isSetAndSet(ss);
  		
  		for (int i = ss.level().level()-1; i >= 0; i--) {
@@ -720,7 +721,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		
  		return res;
-@@ -649,7 +1084,7 @@
+@@ -649,7 +1085,7 @@
  		f.pushSloppy(start.centreX(), start.centreY(), 0);
  		int v = 0;
  		while(f.hasMore()) {
@@ -729,7 +730,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			SComponent c = l.get(t);
  			//for filthy threads
  			if (c == null) {
-@@ -708,6 +1143,10 @@
+@@ -708,6 +1144,10 @@
  	}
  	
  	private void mark(SComponent c, SComponentChecker checker) {
@@ -740,7 +741,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		checker.isSetAndSet(c);
  		SComponentEdge e = c.edgefirst();
  		while(e != null) {
-@@ -781,6 +1220,15 @@
+@@ -781,6 +1221,15 @@
  			}
  		}
  		

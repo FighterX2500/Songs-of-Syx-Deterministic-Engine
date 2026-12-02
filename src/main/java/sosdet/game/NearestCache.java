@@ -161,6 +161,19 @@ public final class NearestCache {
         recLast = null;
     }
 
+    /**
+     * A dense search gave up part-way (-2) and vanilla's runs from fresh marks: what the dense try noted is dropped, so
+     * the entry holds vanilla's marks once.
+     */
+    public void restartRecord() {
+        if (!recording) {
+            return;
+        }
+        recN = 0;
+        recHasLast = false;
+        recLast = null;
+    }
+
     /** True when {@code SCompFinder.mark} should mark through {@link #markRec}. */
     public boolean recording(SComponentChecker checker) {
         return recording && checker == recChecker;

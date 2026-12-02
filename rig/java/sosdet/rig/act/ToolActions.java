@@ -716,10 +716,7 @@ public final class ToolActions {
             throw new IllegalStateException("SOSDET rig: game-save: the game refused to save now");
         }
         long t1 = System.nanoTime();
-        System.gc(); // one more, alone: what each of the save's own two calls costs (SyxSpeed plan, stage 5)
-        long t2 = System.nanoTime();
-        Rig.note("game-save: plan tiles after it " + planTiles() + "; save " + (t1 - t0) / 1_000_000 + " ms, a System.gc() "
-                + (t2 - t1) / 1_000_000 + " ms");
+        Rig.note("game-save: plan tiles after it " + planTiles() + "; save " + (t1 - t0) / 1_000_000 + " ms");
     }
 
     private static int planTiles() {

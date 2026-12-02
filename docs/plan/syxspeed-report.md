@@ -278,7 +278,7 @@ Nothing changed in the code for this stage, so there is no run of its own; stage
 
 - **The minimap on the load screen** (`Hooks.loadEnd`, engine code): `WORLD.MINIMAP().update()` once the load is set, so the repaint a load asks for runs while every PC is still loading, not in the first step. It only draws (pixels and its own chunk marks); nothing it writes is simulation state. halby's `LoadPrewarm` fills more (raid, power, defence, the first fog flood); none of those showed in our runs after a load, so only the minimap came over.
 - **New patch `39-save-safe`** (`GameSaver.save`): the save goes to `<name>.save.sosdet-tmp` and is moved over its place once complete (the game lists only `.save` files, so a left-over temporary file isn't offered as a save); vanilla deleted the old file first and left a half-written one if the game stopped. The two `System.gc()` calls after the save are gone. `FilePutter.zip` stops waiting after 10 s while its writer may still be writing; on Windows the move then fails, so it is tried again for up to a minute.
-- **The rig's `game-save`** now notes how long the save took and what one `System.gc()` costs after it (test tool only).
+- **The rig's `game-save`** now notes how long the save took (test tool only; the one-off probe that also timed a `System.gc()` alone was taken out again after the review).
 
 ### Tests
 
@@ -348,3 +348,30 @@ Every run on the final build (stage 5's commit and the docs after it; stage 7's 
 **A test-tool fix found on the way:** `twopc.py --campaign` looked for a joining player's record next to its saves, in `reports\<campaign>\<player>\`; since the data folders' layout 2 (SOSGSGMP #131) the records are in `logs\<campaign>\<player>\`. It now looks in both (SOSGSGMP, `tools/twopc.py`).
 
 **Targets (5.5):** the step -40% is **not met** (-9.4% / -10.3%); the summary says where the time is. Spec §13's 5x for a 10,000-person city in a two-PC session was not measured (Mogus-72 has 4,200 people). Single player: stages 1, 2, 1b and 5 leave it unchanged (the same end hashes as the baseline); stage 4, the only one that would change it, wasn't ported.
+
+## The final review (sos-finish-work)
+
+An independent review (`code-review`, high) of the whole branch found ten points. Each, and what was done:
+
+| Finding | Done |
+|---|---|
+| Patch 39's move retried every `IOException` for a minute on the game thread, so a lasting refusal froze every PC for 60 s before the save failed anyway | **Fixed:** only a `FileSystemException` other than a missing file is retried, every 50 ms for up to 10 s; a file system without atomic moves gets a plain move |
+| A failed save left its `.sosdet-tmp` file | **Fixed:** the save's `IOException` path removes it |
+| Save listeners get the temporary path (`a.exe(f.path)`) | **Stays:** the only listeners are SOSDET's own and the rig's, and neither reads the path; the mod registers none. Noted for any mod that would |
+| When a dense search gives up part-way (-2), the nearest cache's record kept the dense try's marks and vanilla's again | **Fixed:** `NearestCache.restartRecord` drops them before vanilla's search (patch 37, `lvFind`) |
+| The same fallback asks the finder again about components the dense try already asked; a finder that draws (`SFinderEntity.findSafety`) would draw twice where vanilla draws once | **Stays, noted:** it happens only when a search meets a retired component, which the step's graph never offers (searches run on the simulation thread or at the step's end, never during a graph update); the same on every PC; the 200,000-step run kept the baseline's hashes |
+| The dense searches check `retired()` and the index where vanilla checks a component against the level's map (`to != l.get(centre)`, its "filthy threads" guard) | **Stays, by reasoning:** the two differ only for a graph changed under a running search, which SOSDET's step doesn't allow; 111,719 verified searches showed no difference. Adding vanilla's lookup per edge would give back much of stage 1's gain |
+| With `wcompverify` on, the dense pass asks the finders too, so the game isn't the same as without it | **Fixed in the docs:** the rig README says to run it on one copy alone, never compared with others (as every verify run here was) |
+| The search logic lives in the patched `SCompFinder` (about 350 lines), not in engine code | **Stays, a gap against AGENTS.md's "logic in the engine":** the searches read the finder's private state and vanilla's search beside them; `CompHeap`, `NearestCache` and `FillCache` are engine classes with the testable parts. A later step could move the loops behind a narrow interface |
+| `lvFind`, `lvFindRoom` and `lvFindDest` repeat one verify-and-fallback scaffold | **Stays, a DRY gap:** each calls a different vanilla search with different arguments; one helper would need lambdas (allocation in the step) or a kind switch with every argument |
+| The verify flag is read and poll counters kept in the shipped path | **Stays:** a volatile read per level search and an int increment per poll, small against the search; measured within the stage's figures |
+| THIRD-PARTY-NOTICES named only patch 36 and `CompHeap` | **Fixed:** the caches, patches 38 and 39 added. **Open for the owner:** halby's own classes (not game code) that the caches come from carry no stated license; the notice credits them, but publishing SOSDET's code needs halby's permission or a license |
+| The rig's `game-save` kept a measuring `System.gc()` | **Fixed:** taken out |
+
+After the fixes:
+
+| Run | Result |
+|---|---|
+| `gradlew build` | passed, 481 tests, 0 failures |
+| SXF: R, two copies, 40,000 steps | **all copies identical to step 40000**; end hash `180d9a2f2ed323d3`, the baseline's |
+| SXFs: 1 copy, three `game-save` | saves of 1,028, 1,023 and 1,055 ms, each written whole; no temporary file left; identical to step 6,000 |
