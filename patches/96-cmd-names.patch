@@ -55,8 +55,15 @@ diff -ru -U2 a/util/gui/common/BitmapSpriteEditor.java b/util/gui/common/BitmapS
  							if (isHovered)
 diff -ru -U2 a/util/gui/misc/GColorPicker.java b/util/gui/misc/GColorPicker.java
 --- a/util/gui/misc/GColorPicker.java	2025-12-02 09:51:38.000000000 +0500
-+++ b/util/gui/misc/GColorPicker.java	2026-11-26 21:37:22.280482500 +0500
-@@ -46,6 +46,8 @@
++++ b/util/gui/misc/GColorPicker.java	2026-11-29 22:50:22.923378200 -0500
+@@ -40,12 +40,14 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return color().red() & 0x0FF;
++				return sosdet.game.cmd.Names.colourShown(color(), 0, color().red() & 0x0FF); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
+ 			
  			@Override
  			public void set(int t) {
  				
@@ -65,7 +72,13 @@ diff -ru -U2 a/util/gui/misc/GColorPicker.java b/util/gui/misc/GColorPicker.java
  				color().setRed(t);
  				change();
  			}
-@@ -71,6 +73,8 @@
+@@ -66,11 +68,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return color().green() & 0x0FF;
++				return sosdet.game.cmd.Names.colourShown(color(), 1, color().green() & 0x0FF); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {
@@ -74,7 +87,13 @@ diff -ru -U2 a/util/gui/misc/GColorPicker.java b/util/gui/misc/GColorPicker.java
  				color().setGreen(t);
  				change();
  			}
-@@ -95,6 +99,8 @@
+@@ -90,11 +94,13 @@
+ 			
+ 			@Override
+ 			public int get() {
+-				return color().blue() & 0x0FF;
++				return sosdet.game.cmd.Names.colourShown(color(), 2, color().blue() & 0x0FF); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 			}
  			
  			@Override
  			public void set(int t) {

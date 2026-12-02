@@ -520,7 +520,18 @@ public final class Rooms {
 
     /** Hook at the call site in {@code ModuleRadius}: the work radius slider (export, hauler, builder, ...). */
     public static boolean radius(RoomInstance ins, byte radius) {
-        return roomInt(RADIUS, ins, radius);
+        if (!Commands.capturing()) {
+            return false;
+        }
+        int current = ins.blueprintI() instanceof ROOM_RADIUSE
+                ? ((ROOM_RADIUSE) ins.blueprintI()).radiusInstance(ins).radiusRaw() : PendingValues.UNKNOWN;
+        Commands.setting(Args.room(new CmdWriter(RADIUS), ins), radius, current);
+        return true;
+    }
+
+    /** {@code ModuleRadius}'s slider: the work radius it shows ({@link Commands#shown}). */
+    public static int radiusShown(RoomInstance ins, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(Args.room(new CmdWriter(RADIUS), ins), actual);
     }
 
     /** Hook at the call site in {@code ModuleIndustry}: the recipe picker (refiner, workshop, hunter, pasture). */
@@ -728,17 +739,32 @@ public final class Rooms {
 
     /** Hook in the breeder panel: its write of {@code ROOM_BREEDER.limitTotal}. */
     public static boolean breederLimitTotal(ROOM_BREEDER b, int limit) {
-        return blueprintInt(BREEDER_LIMIT_TOTAL, b, limit);
+        return blueprintSetting(BREEDER_LIMIT_TOTAL, BREEDER_LIMIT_TOTAL_FIELD, b, limit);
+    }
+
+    /** The breeder panel's input: the total limit it shows ({@link Commands#shown}). */
+    public static int breederLimitTotalShown(ROOM_BREEDER b, int actual) {
+        return blueprintShown(BREEDER_LIMIT_TOTAL, b, actual);
     }
 
     /** Hook in the breeder panel: its write of {@code ROOM_BREEDER.limitSpecies}. */
     public static boolean breederLimitSpecies(ROOM_BREEDER b, int limit) {
-        return blueprintInt(BREEDER_LIMIT_SPECIES, b, limit);
+        return blueprintSetting(BREEDER_LIMIT_SPECIES, BREEDER_LIMIT_SPECIES_FIELD, b, limit);
+    }
+
+    /** The breeder panel's input: the limit per species it shows. */
+    public static int breederLimitSpeciesShown(ROOM_BREEDER b, int actual) {
+        return blueprintShown(BREEDER_LIMIT_SPECIES, b, actual);
     }
 
     /** Hook in the training panel ({@code training.Gui}): its write of {@code ROOM_M_TRAINER.trainingLimit}. */
     public static boolean trainerLimit(ROOM_M_TRAINER<?> b, int limit) {
-        return blueprintInt(TRAINER_LIMIT, b, limit);
+        return blueprintSetting(TRAINER_LIMIT, TRAINER_LIMIT_FIELD, b, limit);
+    }
+
+    /** The training panel's input: the recruits limit it shows. */
+    public static int trainerLimitShown(ROOM_M_TRAINER<?> b, int actual) {
+        return blueprintShown(TRAINER_LIMIT, b, actual);
     }
 
     // ---------------------------------------------------------------- hooks: pull orders (MoveOrderPullUI)
@@ -772,8 +798,16 @@ public final class Rooms {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(Args.room(new CmdWriter(MOVE_ORDER_LIMIT), ins).i(slot).i(limit));
+        int current = hasSlot(ins, slot) ? ((MoveOrderPullInstance) ins).moveOrdersPull()[slot].pullLimit
+                : PendingValues.UNKNOWN;
+        Commands.setting(Args.room(new CmdWriter(MOVE_ORDER_LIMIT), ins).i(slot), limit, current);
         return true;
+    }
+
+    /** {@code MoveOrderPullUI}'s slider: the pull limit it shows ({@link Commands#shown}). */
+    public static int moveOrderLimitShown(RoomInstance ins, int slot, int actual) {
+        return Commands.nonePending() ? actual
+                : Commands.shown(Args.room(new CmdWriter(MOVE_ORDER_LIMIT), ins).i(slot), actual);
     }
 
     /** Hook in {@code MoveOrderPullUI$Paster.place}: one tile of "paste settings" from room {@code from}. */
@@ -827,12 +861,17 @@ public final class Rooms {
         return true;
     }
 
-    private static boolean blueprintInt(int id, RoomBlueprint b, int v) {
+    /** A blueprint's int setting, held in its field {@code f} (UI-rate reflection). */
+    private static boolean blueprintSetting(int id, Field f, RoomBlueprint b, int v) {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(Args.blueprint(new CmdWriter(id), b).i(v));
+        Commands.setting(Args.blueprint(new CmdWriter(id), b), v, (Integer) get(f, b));
         return true;
+    }
+
+    private static int blueprintShown(int id, RoomBlueprint b, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(Args.blueprint(new CmdWriter(id), b), actual);
     }
 
     private static boolean moveOrder(int id, RoomInstance ins, int slot, RoomInstance src) {

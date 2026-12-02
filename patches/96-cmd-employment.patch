@@ -47,13 +47,13 @@ diff -ru -U2 a/util/gui/slider/GSliderInt.java b/util/gui/slider/GSliderInt.java
  						clickSpeed2 = 0;
 diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/ModuleEmployment.java
 --- a/view/sett/ui/room/ModuleEmployment.java	2026-06-18 19:47:24.000000000 +0500
-+++ b/view/sett/ui/room/ModuleEmployment.java	2026-10-28 22:57:54.146501900 +0500
++++ b/view/sett/ui/room/ModuleEmployment.java	2026-11-29 22:50:22.309784800 -0500
 @@ -202,42 +202,48 @@
  				
  				@Override
  				protected void apply(RoomInstance t) {
 -					t.employees().neededSet(t.employees().needed()+25);
-+					if (!sosdet.game.cmd.Employment.workers(t, t.employees().needed()+25)) // SOSDET: a room's worker target is a command (ADR 0002)
++					if (!sosdet.game.cmd.Employment.workers(t, sosdet.game.cmd.Employment.workersShown(t, t.employees().needed())+25)) // SOSDET: a room's worker target is a command (ADR 0002)
 +						t.employees().neededSet(t.employees().needed()+25);
  				}
  			});
@@ -62,7 +62,7 @@ diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/Modul
  				@Override
  				protected void apply(RoomInstance t) {
 -					t.employees().neededSet(t.employees().needed()+5);
-+					if (!sosdet.game.cmd.Employment.workers(t, t.employees().needed()+5)) // SOSDET: a room's worker target is a command (ADR 0002)
++					if (!sosdet.game.cmd.Employment.workers(t, sosdet.game.cmd.Employment.workersShown(t, t.employees().needed())+5)) // SOSDET: a room's worker target is a command (ADR 0002)
 +						t.employees().neededSet(t.employees().needed()+5);
  				}
  			});
@@ -71,7 +71,7 @@ diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/Modul
  				@Override
  				protected void apply(RoomInstance t) {
 -					t.employees().neededSet(t.employees().needed()+1);
-+					if (!sosdet.game.cmd.Employment.workers(t, t.employees().needed()+1)) // SOSDET: a room's worker target is a command (ADR 0002)
++					if (!sosdet.game.cmd.Employment.workers(t, sosdet.game.cmd.Employment.workersShown(t, t.employees().needed())+1)) // SOSDET: a room's worker target is a command (ADR 0002)
 +						t.employees().neededSet(t.employees().needed()+1);
  				}
  			});
@@ -80,7 +80,7 @@ diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/Modul
  				@Override
  				protected void apply(RoomInstance t) {
 -					t.employees().neededSet(t.employees().needed()-1);
-+					if (!sosdet.game.cmd.Employment.workers(t, t.employees().needed()-1)) // SOSDET: a room's worker target is a command (ADR 0002)
++					if (!sosdet.game.cmd.Employment.workers(t, sosdet.game.cmd.Employment.workersShown(t, t.employees().needed())-1)) // SOSDET: a room's worker target is a command (ADR 0002)
 +						t.employees().neededSet(t.employees().needed()-1);
  				}
  			});
@@ -89,7 +89,7 @@ diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/Modul
  				@Override
  				protected void apply(RoomInstance t) {
 -					t.employees().neededSet(t.employees().needed()-5);
-+					if (!sosdet.game.cmd.Employment.workers(t, t.employees().needed()-5)) // SOSDET: a room's worker target is a command (ADR 0002)
++					if (!sosdet.game.cmd.Employment.workers(t, sosdet.game.cmd.Employment.workersShown(t, t.employees().needed())-5)) // SOSDET: a room's worker target is a command (ADR 0002)
 +						t.employees().neededSet(t.employees().needed()-5);
  				}
  			});
@@ -98,7 +98,7 @@ diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/Modul
  				@Override
  				protected void apply(RoomInstance t) {
 -					t.employees().neededSet(t.employees().needed()-25);
-+					if (!sosdet.game.cmd.Employment.workers(t, t.employees().needed()-25)) // SOSDET: a room's worker target is a command (ADR 0002)
++					if (!sosdet.game.cmd.Employment.workers(t, sosdet.game.cmd.Employment.workersShown(t, t.employees().needed())-25)) // SOSDET: a room's worker target is a command (ADR 0002)
 +						t.employees().neededSet(t.employees().needed()-25);
  				}
  			});
@@ -127,7 +127,13 @@ diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/Modul
  					}
  				});
  			}
-@@ -340,7 +349,8 @@
+@@ -335,12 +344,13 @@
+ 				
+ 				@Override
+ 				public int get() {
+-					return get.get().employees().needed();
++					return sosdet.game.cmd.Employment.workersShown(get.get(), get.get().employees().needed()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 				}
  				
  				@Override
  				public void set(int t) {
@@ -151,7 +157,13 @@ diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/Modul
  					}
  					@Override
  					protected void renAction() {
-@@ -648,7 +660,8 @@
+@@ -643,12 +655,13 @@
+ 				
+ 				@Override
+ 				public int get() {
+-					return g(get).employees().needed();
++					return sosdet.game.cmd.Employment.workersShown(g(get), g(get).employees().needed()); // SOSDET: shows this PC's value until its command applies (commands.md, Settings)
+ 				}
  				
  				@Override
  				public void set(int t) {

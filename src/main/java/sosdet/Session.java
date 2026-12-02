@@ -57,6 +57,8 @@ final class Session {
     Object planSaver;
     /** This PC's player's banner edit in the profile, until Accept or Cancel (SOS-32). */
     final BannerDraft bannerDraft = new BannerDraft();
+    /** This PC's setting edits until their commands apply: what the inputs show, never read in the step. */
+    final sosdet.game.cmd.PendingValues pendingValues = new sosdet.game.cmd.PendingValues();
     /** The world-battle prompt open on this PC (and, opened by the step, on every PC): what it decides, and its close. */
     Object worldPrompt;
     Runnable worldPromptClose;

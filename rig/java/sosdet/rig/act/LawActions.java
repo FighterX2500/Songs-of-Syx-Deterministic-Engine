@@ -5,6 +5,8 @@ import init.race.RACES;
 import init.race.Race;
 import init.resources.RESOURCE;
 import init.tech.TECHS;
+import init.trade.TR;
+import init.trade.TRADABLE;
 import init.type.CRIME_PUNISHMENTS;
 import init.type.HCLASS;
 import init.type.HCLASSES;
@@ -236,6 +238,35 @@ public final class LawActions {
             Rig.later(() -> {
                 if (!Laws.birthLimit(cr, v)) {
                     STATS.POP().reproduction.limit.set(cr, v);
+                }
+            });
+            return true;
+        }
+        case "buylimit": // buylimit <tradable> <value>: the import settings' amount slider (Import depot, goods screen)
+        case "buyprice": // buyprice <tradable> <value>: the import price cap
+        case "buymoney": // buymoney <tradable> <value>: the import treasury limit
+        case "selllimit": // selllimit <tradable> <value>: the export settings' amount slider
+        case "sellprice": // sellprice <tradable> <value>: the export price floor
+        case "buylimit-raw": // the same five with -raw: the vanilla write, as the UI made it before the commands (a desync)
+        case "buyprice-raw":
+        case "buymoney-raw":
+        case "selllimit-raw":
+        case "sellprice-raw": {
+            boolean raw = a[0].endsWith("-raw");
+            String what = raw ? a[0].substring(0, a[0].length() - 4) : a[0];
+            TRADABLE t = TR.ALL().get(Integer.parseInt(a[1]));
+            int v = Integer.parseInt(a[2]);
+            Rig.later(() -> {
+                boolean sent = !raw && (what.equals("buylimit") ? Laws.buyLimit(t, v)
+                        : what.equals("buyprice") ? Laws.buyPriceCap(t, v)
+                        : what.equals("buymoney") ? Laws.buyMinMoney(t, v)
+                        : what.equals("selllimit") ? Laws.sellLimit(t, v) : Laws.sellPriceCap(t, v));
+                if (!sent) {
+                    (what.equals("buylimit") ? FACTIONS.player().buyer(t).limit
+                            : what.equals("buyprice") ? FACTIONS.player().buyer(t).priceCapsI
+                            : what.equals("buymoney") ? FACTIONS.player().buyer(t).minMoney
+                            : what.equals("selllimit") ? FACTIONS.player().seller(t).limit
+                            : FACTIONS.player().seller(t).priceCapsI).set(v);
                 }
             });
             return true;

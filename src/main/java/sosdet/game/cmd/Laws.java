@@ -3,10 +3,13 @@ package sosdet.game.cmd;
 import java.util.List;
 
 import game.faction.FACTIONS;
+import game.tourism.TOURISM;
 import init.race.Race;
 import init.resources.RESOURCE;
 import init.tech.TECH;
 import init.tech.TECHS;
+import init.trade.TR;
+import init.trade.TRADABLE;
 import init.type.CRIME_PUNISHMENTS;
 import init.type.CRIME_PUNISHMENTS.PUNISHMENT;
 import init.type.HCLASS;
@@ -52,6 +55,15 @@ public final class Laws {
     static final int BIRTH_LIMIT = 1018;
     static final int BREEDING = 1019;
     static final int FAVOURITE = 1020;
+    static final int TOURIST_PERMIT = 1021;
+    static final int RACE_ORDER = 1022;
+    static final int FAMILY_REF_REMOVE = 1023;
+    /** The trade settings of one tradable (UIGoodsImport, UIGoodsExport): what the city report carries (SOS-38). */
+    static final int BUY_LIMIT = 1024;
+    static final int BUY_PRICE_CAP = 1025;
+    static final int BUY_MIN_MONEY = 1026;
+    static final int SELL_LIMIT = 1027;
+    static final int SELL_PRICE_CAP = 1028;
 
     static final List<Command> ALL = List.of(
             new Command(CURFEW, "curfew", r -> {
@@ -210,9 +222,70 @@ public final class Laws {
                 }
                 STATS.APPEARANCE().favo.set(h.indu(), on ? 1 : 0);
                 return true;
-            }));
+            }),
+            new Command(TOURIST_PERMIT, "touristPermit", r -> {
+                Race race = Args.race(r);
+                boolean allowed = r.b();
+                if (race == null) {
+                    return false;
+                }
+                TOURISM.permit(race, allowed);
+                return true;
+            }),
+            new Command(RACE_ORDER, "raceOrder", r -> {
+                Race race = Args.race(r);
+                int index = r.i();
+                if (race == null || index < 0 || index >= FACTIONS.player().races.size()) {
+                    return false;
+                }
+                FACTIONS.player().races.order(race, index);
+                return true;
+            }),
+            new Command(FAMILY_REF_REMOVE, "familyRefRemove", r -> {
+                int ref = r.i();
+                if (!STATS.REL().isRef(ref)) {
+                    return false;
+                }
+                STATS.REL().removeRef(ref);
+                return true;
+            }),
+            new Command(BUY_LIMIT, "buyLimit", r -> tradeSet(r, BUY_LIMIT)),
+            new Command(BUY_PRICE_CAP, "buyPriceCap", r -> tradeSet(r, BUY_PRICE_CAP)),
+            new Command(BUY_MIN_MONEY, "buyMinMoney", r -> tradeSet(r, BUY_MIN_MONEY)),
+            new Command(SELL_LIMIT, "sellLimit", r -> tradeSet(r, SELL_LIMIT)),
+            new Command(SELL_PRICE_CAP, "sellPriceCap", r -> tradeSet(r, SELL_PRICE_CAP)));
 
     private Laws() {
+    }
+
+    /** Hook in {@code TOURISM.permit(Race, boolean)}: the tourism screen's race buttons (which races may visit). */
+    public static boolean touristPermit(Race race, boolean allowed) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        Commands.capture(Args.race(new CmdWriter(TOURIST_PERMIT), race).b(allowed));
+        return true;
+    }
+
+    /**
+     * Call site in {@code UIMiniRaces}: a race dragged to another place in the races list. The order is saved with
+     * the player and read through {@code races.get(i)} by the simulation.
+     */
+    public static boolean raceOrder(Race race, int index) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        Commands.capture(Args.race(new CmdWriter(RACE_ORDER), race).i(index));
+        return true;
+    }
+
+    /** Call site in {@code UIFamilyTree}: a family reference removed from the tree. */
+    public static boolean familyRefRemove(int ref) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        Commands.capture(new CmdWriter(FAMILY_REF_REMOVE).i(ref));
+        return true;
     }
 
     /** Hook in {@code Curfew.setForADay}: the law screen's curfew button. */
@@ -257,8 +330,17 @@ public final class Laws {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(Args.race(Args.hclass(action(new CmdWriter(ACTION_AUTO), a), cl), race).i(value));
+        Commands.setting(actionAutoTarget(a, cl, race), value, a.auto(cl, race).get());
         return true;
+    }
+
+    /** The decree panel's input: the automatic amount it shows ({@link Commands#shown}). */
+    public static int actionAutoShown(StatMultiplierAction a, HCLASS cl, Race race, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(actionAutoTarget(a, cl, race), actual);
+    }
+
+    private static CmdWriter actionAutoTarget(StatMultiplierAction a, HCLASS cl, Race race) {
+        return Args.race(Args.hclass(action(new CmdWriter(ACTION_AUTO), a), cl), race);
     }
 
     /**
@@ -378,8 +460,14 @@ public final class Laws {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(Args.race(new CmdWriter(ADMIT_AUTO), race).i(value));
+        int current = race == null ? PendingValues.UNKNOWN : SETT.ENTRY().immi().auto(race).get();
+        Commands.setting(Args.race(new CmdWriter(ADMIT_AUTO), race), value, current);
         return true;
+    }
+
+    /** {@code CatPopulationGrowth}'s input: the automatic admission limit it shows ({@link Commands#shown}). */
+    public static int admitAutoShown(Race race, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(Args.race(new CmdWriter(ADMIT_AUTO), race), actual);
     }
 
     /** Call site in {@code CatPopulationGrowth}: the birth limit ({@code reproduction.limit.set}). */
@@ -387,8 +475,13 @@ public final class Laws {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(new CmdWriter(BIRTH_LIMIT).i(cr.index).i(limit));
+        Commands.setting(new CmdWriter(BIRTH_LIMIT).i(cr.index), limit, STATS.POP().reproduction.limit.get(cr));
         return true;
+    }
+
+    /** {@code CatPopulationGrowth}'s input: the birth limit it shows ({@link Commands#shown}). */
+    public static int birthLimitShown(HCLASS_RACE cr, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(new CmdWriter(BIRTH_LIMIT).i(cr.index), actual);
     }
 
     /** Call site in {@code CatPopulationGrowth}: forced breeding ({@code reproduction.settings.set}). */
@@ -396,8 +489,13 @@ public final class Laws {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(new CmdWriter(BREEDING).i(cr.index).i(value));
+        Commands.setting(new CmdWriter(BREEDING).i(cr.index), value, STATS.POP().reproduction.settings.get(cr.index));
         return true;
+    }
+
+    /** {@code CatPopulationGrowth}'s input: the forced breeding it shows ({@link Commands#shown}). */
+    public static int breedingShown(HCLASS_RACE cr, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(new CmdWriter(BREEDING).i(cr.index), actual);
     }
 
     /** Call site in the subject panel ({@code UISubjectType}): a person marked as favourite. */
@@ -407,6 +505,105 @@ public final class Laws {
         }
         Commands.capture(Args.entity(new CmdWriter(FAVOURITE), h).b(on));
         return true;
+    }
+
+    /**
+     * Call site in the import settings ({@code UIGoodsImport}, in the Import depot's panel and the goods screen): the
+     * import level slider ({@code buyer(t).limit}).
+     */
+    public static boolean buyLimit(TRADABLE t, int value) {
+        return trade(BUY_LIMIT, t, value);
+    }
+
+    /** Call site in {@code UIGoodsImport}: the import price cap ({@code buyer(t).priceCapsI}). */
+    public static boolean buyPriceCap(TRADABLE t, int value) {
+        return trade(BUY_PRICE_CAP, t, value);
+    }
+
+    /** Call site in {@code UIGoodsImport}: the treasury limit ({@code buyer(t).minMoney}). */
+    public static boolean buyMinMoney(TRADABLE t, int value) {
+        return trade(BUY_MIN_MONEY, t, value);
+    }
+
+    /** Call site in the export settings ({@code UIGoodsExport}): the export level slider ({@code seller(t).limit}). */
+    public static boolean sellLimit(TRADABLE t, int value) {
+        return trade(SELL_LIMIT, t, value);
+    }
+
+    /** Call site in {@code UIGoodsExport}: the export price floor ({@code seller(t).priceCapsI}). */
+    public static boolean sellPriceCap(TRADABLE t, int value) {
+        return trade(SELL_PRICE_CAP, t, value);
+    }
+
+    /** {@code UIGoodsImport}'s input: the import level it shows ({@link Commands#shown}). */
+    public static int buyLimitShown(TRADABLE t, int actual) {
+        return tradeShown(BUY_LIMIT, t, actual);
+    }
+
+    /** {@code UIGoodsImport}'s input: the import price cap it shows. */
+    public static int buyPriceCapShown(TRADABLE t, int actual) {
+        return tradeShown(BUY_PRICE_CAP, t, actual);
+    }
+
+    /** {@code UIGoodsImport}'s input: the treasury limit it shows. */
+    public static int buyMinMoneyShown(TRADABLE t, int actual) {
+        return tradeShown(BUY_MIN_MONEY, t, actual);
+    }
+
+    /** {@code UIGoodsExport}'s input: the export level it shows. */
+    public static int sellLimitShown(TRADABLE t, int actual) {
+        return tradeShown(SELL_LIMIT, t, actual);
+    }
+
+    /** {@code UIGoodsExport}'s input: the export price floor it shows. */
+    public static int sellPriceCapShown(TRADABLE t, int actual) {
+        return tradeShown(SELL_PRICE_CAP, t, actual);
+    }
+
+    /**
+     * The trade settings are saved with the city and only the report reads them (patch 13: NPC traders read the city
+     * through it), so a setting changed on one PC moved its report alone: the co-op desync after an Import depot's
+     * settings (2026-11-29). Captured as a setting, its latest value is sent and applies on every PC.
+     */
+    private static boolean trade(int id, TRADABLE t, int value) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        Commands.setting(new CmdWriter(id).i(t.index()), value, setting(id, t).get());
+        return true;
+    }
+
+    private static int tradeShown(int id, TRADABLE t, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(new CmdWriter(id).i(t.index()), actual);
+    }
+
+    private static boolean tradeSet(CmdReader r, int id) {
+        int index = r.i();
+        int value = r.i();
+        if (index < 0 || index >= TR.ALL().size()) {
+            return false;
+        }
+        TRADABLE t = TR.ALL().get(index);
+        setting(id, t).set(value); // IntImp clamps to its range, as the UI's own set did
+        return true;
+    }
+
+    /** The holder a trade setting command writes. */
+    private static util.data.INT.IntImp setting(int id, TRADABLE t) {
+        switch (id) {
+        case BUY_LIMIT:
+            return FACTIONS.player().buyer(t).limit;
+        case BUY_PRICE_CAP:
+            return FACTIONS.player().buyer(t).priceCapsI;
+        case BUY_MIN_MONEY:
+            return FACTIONS.player().buyer(t).minMoney;
+        case SELL_LIMIT:
+            return FACTIONS.player().seller(t).limit;
+        case SELL_PRICE_CAP:
+            return FACTIONS.player().seller(t).priceCapsI;
+        default:
+            throw new IllegalArgumentException("SOSDET: command " + id + " is no trade setting");
+        }
     }
 
     // ------------------------------------------------------------ arguments only laws use

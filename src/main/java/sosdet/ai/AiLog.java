@@ -466,9 +466,12 @@ public final class AiLog {
                     applyingSeq = -1;
                 }
             }
-            if (due.kind == AiEntry.COMMAND && lastCommand != null && due.pc == localPc
-                    && Arrays.equals(due.payload(), lastCommand)) {
-                lastCommand = null; // applied: the same command may be given again
+            if (due.kind == AiEntry.COMMAND && due.pc == localPc) {
+                byte[] payload = due.payload();
+                if (lastCommand != null && Arrays.equals(payload, lastCommand)) {
+                    lastCommand = null; // applied: the same command may be given again
+                }
+                applier.ownCommandReached(payload);
             }
             (due.pc == AiEntry.AI ? recentAi : recentOrders).add(due);
             applied++;

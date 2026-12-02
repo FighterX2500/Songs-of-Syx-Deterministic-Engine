@@ -164,8 +164,15 @@ public final class Employment {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(Args.room(new CmdWriter(WORKERS), room).i(value));
+        int current = room instanceof RoomInstance && ((RoomInstance) room).employees() != null
+                ? ((RoomInstance) room).employees().needed() : PendingValues.UNKNOWN;
+        Commands.setting(Args.room(new CmdWriter(WORKERS), room), value, current);
         return true;
+    }
+
+    /** The room panels' worker inputs and buttons: the target they show and count from ({@link Commands#shown}). */
+    public static int workersShown(Room room, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(Args.room(new CmdWriter(WORKERS), room), actual);
     }
 
     /** Hook at the room panel's calls of {@code ROOM_EMPLOY_AUTO.autoEmploy(Room, boolean)}: auto-employ on or off. */
@@ -182,14 +189,23 @@ public final class Employment {
         if (!Commands.capturing()) {
             return false;
         }
-        Commands.capture(Args.blueprint(new CmdWriter(EQUIP_TARGET).i(equip.index()), e.blueprint()).i(value));
+        Commands.setting(equipTargetTarget(equip, e), value, equip.target(e).get());
         return true;
     }
 
     /** Hook at the equipment screen's calls of {@code Target.inc}: the value {@code INTE.inc} would set. */
     public static boolean equipTargetInc(RoomEquip equip, RoomEmploymentSimple e, int by) {
         RoomEquip.Target t = equip.target(e);
-        return equipTarget(equip, e, CLAMP.i(t.get() + by, t.min(), t.max()));
+        return equipTarget(equip, e, CLAMP.i(equipTargetShown(equip, e, t.get()) + by, t.min(), t.max()));
+    }
+
+    /** The equipment screens' tools per worker as they show it ({@link Commands#shown}). */
+    public static int equipTargetShown(RoomEquip equip, RoomEmploymentSimple e, int actual) {
+        return Commands.nonePending() ? actual : Commands.shown(equipTargetTarget(equip, e), actual);
+    }
+
+    private static CmdWriter equipTargetTarget(RoomEquip equip, RoomEmploymentSimple e) {
+        return Args.blueprint(new CmdWriter(EQUIP_TARGET).i(equip.index()), e.blueprint());
     }
 
     /**
@@ -202,7 +218,7 @@ public final class Employment {
 
             @Override
             public int get() {
-                return t.get();
+                return equipTargetShown(equip, e, t.get());
             }
 
             @Override

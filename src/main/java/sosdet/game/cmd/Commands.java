@@ -44,7 +44,61 @@ public final class Commands {
 
     /** Captures an encoded call; every PC applies it at the step the host stamps. */
     static void capture(CmdWriter w) {
+        sendSettings(true); // the settings edited before it go first, in the order the player acted
         Hooks.orderCapture(AiEntry.COMMAND, -1, w.bytes());
+    }
+
+    // ------------------------------------------------------------ settings (docs/commands.md, "Settings")
+
+    /**
+     * Captures a setting's new value: {@code target} holds the command's id and what it sets, the applier reads the
+     * value as its last int. The command waits for the input to settle ({@link PendingValues}), and until it applies
+     * the input shows {@code value} ({@link #shown}). {@code current} is the game's value, or
+     * {@link PendingValues#UNKNOWN}. Call it only while {@link #capturing()}.
+     */
+    static void setting(CmdWriter target, int value, int current) {
+        Hooks.pendingValues().edit(target.bytes(), value, current, System.nanoTime());
+    }
+
+    /**
+     * What a setting's input shows (display only): this PC's latest value for {@code target} while it waits or is on
+     * its way, else {@code actual}, the game's. Outside a session and inside the step always {@code actual}. Callers
+     * check {@link #nonePending()} first, so an input builds no target while nothing is pending.
+     */
+    static int shown(CmdWriter target, int actual) {
+        if (!capturing()) {
+            return actual;
+        }
+        return Hooks.pendingValues().shown(target.bytes(), actual, Hooks.step(), System.nanoTime());
+    }
+
+    /** True when no setting waits or is on its way (always outside a session): every input shows the game's value. */
+    static boolean nonePending() {
+        PendingValues p = Hooks.pendingValues();
+        return p == null || p.isEmpty();
+    }
+
+    /** Between steps, every frame (paused too): the settings whose inputs settled go out as commands. */
+    public static void sendSettings() {
+        sendSettings(false);
+    }
+
+    private static void sendSettings(boolean all) {
+        PendingValues p = Hooks.pendingValues();
+        if (p == null || p.isEmpty() || !capturing()) {
+            return;
+        }
+        for (byte[] payload : p.due(Hooks.step(), System.nanoTime(), all)) {
+            Hooks.orderCapture(AiEntry.COMMAND, -1, payload);
+        }
+    }
+
+    /** Inside the step: a command of this PC's reached its step, applied or skipped. Display state only. */
+    public static void reachedHere(byte[] payload) {
+        PendingValues p = Hooks.pendingValues();
+        if (p != null) {
+            p.reached(payload);
+        }
     }
 
     /** Applies a command from the log, inside the step. Returns false if its target was gone (skipped everywhere). */
