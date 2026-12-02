@@ -108,6 +108,8 @@ public final class Rooms {
     static final int MOVE_ORDER_RES = 2044;
     static final int MOVE_ORDER_LIMIT = 2045;
     static final int MOVE_PASTE = 2046;
+    static final int STATION_PREPARE = 2047;
+    static final int STATION_UNRESERVE = 2048;
 
     /** {@link #moveOrderRes} operations, as the pull order panel's buttons: all, none, one toggled. */
     public static final int RES_ALL = 0;
@@ -129,6 +131,11 @@ public final class Rooms {
     private static final Method IMPORT_ALLOCATE_RES = method(ImportInstance.class, "allocate", RESOURCE.class);
     private static final Method STATION_ALLOCATE_RES = method(type(V + "infra.station.StationInstance"), "allocate",
             RESOURCE.class, int.class);
+    private static final Method STATION_SET_PREPARED = method(type(V + "infra.station.StationInstance"), "setPrepared",
+            double.class);
+    private static final Method STATION_MAX_PREP = method(type(V + "infra.station.StationInstance"), "maxPrep");
+    private static final Method STATION_UNRESERVE_RES = method(type(V + "infra.station.StationInstance"), "unreserve",
+            RESOURCE.class);
     private static final Class<?> TRANSPORT = type(V + "infra.transport.TransportInstance");
     private static final Method TRANSPORT_FETCHING_SET = method(TRANSPORT, "fetchingSet", boolean.class);
     private static final Field TRANSPORT_PRIO_FIELD = field(TRANSPORT, "prio");
@@ -262,6 +269,29 @@ public final class Rooms {
             new Command(HAULER_STORING, "haulerStoring", r -> callBool(r, HAULER_STORING_SET)),
             new Command(IMPORT_ALLOCATE, "importAllocate", r -> callRes(r, IMPORT_ALLOCATE_RES)),
             new Command(STATION_ALLOCATE, "stationAllocate", r -> callResInt(r, STATION_ALLOCATE_RES)),
+            new Command(STATION_PREPARE, "stationPrepare", r -> {
+                RoomInstance ins = room(r, STATION_SET_PREPARED.getDeclaringClass());
+                if (ins == null) {
+                    return false;
+                }
+                double max;
+                try {
+                    max = ((Number) STATION_MAX_PREP.invoke(ins)).doubleValue();
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("SOSDET: StationInstance.maxPrep failed (V71.44 expected)", e);
+                }
+                invoke(STATION_SET_PREPARED, ins, max);
+                return true;
+            }),
+            new Command(STATION_UNRESERVE, "stationUnreserve", r -> {
+                RoomInstance ins = room(r, STATION_UNRESERVE_RES.getDeclaringClass());
+                RESOURCE res = Args.resource(r);
+                if (ins == null || res == null) {
+                    return false;
+                }
+                invoke(STATION_UNRESERVE_RES, ins, res);
+                return true;
+            }),
             new Command(TRANSPORT_FETCHING, "transportFetching", r -> callBool(r, TRANSPORT_FETCHING_SET)),
             new Command(TRANSPORT_PRIO, "transportPrio", r -> {
                 RoomInstance ins = room(r, TRANSPORT);
@@ -592,6 +622,20 @@ public final class Rooms {
     /** Hook in {@code StationInstance.allocate}: a resource's crates. */
     public static boolean stationAllocate(RoomInstance ins, RESOURCE res, int am) {
         return roomResInt(STATION_ALLOCATE, ins, res, am);
+    }
+
+    /** Call site in the station panel ({@code station.Gui}): the "prep" button, all preparations at once. */
+    public static boolean stationPrepare(RoomInstance ins) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        Commands.capture(Args.room(new CmdWriter(STATION_PREPARE), ins));
+        return true;
+    }
+
+    /** Call site in the station panel ({@code station.Gui}): a resource row's button, one reserved crate given up. */
+    public static boolean stationUnreserve(RoomInstance ins, RESOURCE res) {
+        return roomRes(STATION_UNRESERVE, ins, res);
     }
 
     /** Hook in {@code TransportInstance.fetchingSet}. */

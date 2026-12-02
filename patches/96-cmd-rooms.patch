@@ -222,6 +222,25 @@ diff -ru -U2 a/settlement/room/infra/logistics/MoveOrderPullUI.java b/settlement
  			Room r = SETT.ROOMS().map.get(tx, ty);
  			MoveOrderPullInstance i = (MoveOrderPullInstance) r;
  			
+diff -ru -U2 a/settlement/room/infra/station/Gui.java b/settlement/room/infra/station/Gui.java
+--- a/settlement/room/infra/station/Gui.java	2026-06-27 11:29:50.000000000 -0400
++++ b/settlement/room/infra/station/Gui.java	2026-11-29 14:09:11.901103600 -0500
+@@ -151,6 +151,7 @@
+ 			s.addDownC(2, new GButt.ButtPanel("prep") {
+ 				@Override
+ 				protected void clickA() {
++					if (!sosdet.game.cmd.Rooms.stationPrepare(g.get())) // SOSDET: the prep button is a command, applied at its step on every PC (ADR 0002)
+ 					g.get().setPrepared(g.get().maxPrep());
+ 				}
+ 				
+@@ -285,6 +286,7 @@
+ 						
+ 						@Override
+ 						protected void clickA() {
++							if (!sosdet.game.cmd.Rooms.stationUnreserve(g.get(), current.get(k))) // SOSDET: a command (ADR 0002)
+ 							g.get().unreserve(current.get(k));
+ 							super.clickA();
+ 						}
 diff -ru -U2 a/settlement/room/infra/station/StationInstance.java b/settlement/room/infra/station/StationInstance.java
 --- a/settlement/room/infra/station/StationInstance.java	2026-06-27 11:05:12.000000000 +0500
 +++ b/settlement/room/infra/station/StationInstance.java	2026-10-23 02:36:58.147299300 +0500
