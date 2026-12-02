@@ -1,0 +1,127 @@
+diff -ru -U2 a/settlement/entity/ENTETIES.java b/settlement/entity/ENTETIES.java
+--- a/settlement/entity/ENTETIES.java	2026-06-17 18:21:56.000000000 +0500
++++ b/settlement/entity/ENTETIES.java	2026-12-02 07:29:41.570712400 +0500
+@@ -352,6 +352,7 @@
+ 		int s = k == 0 ? 0 : eLastIndex/2;
+ 		int l = k == 0 ? eLastIndex : eLastIndex/2;
+ 		
++		boolean sosdetPhase = sosdet.Hooks.gridPhase(); // SOSDET (SyxSpeed stage 6b, engine ADR 0005)
+ 		for (int i = s; i <= l; i++){
+ 			
+ 			ENTITY e = ents[i];
+@@ -361,8 +362,13 @@
+ 			if (e.handlerId == -1) {
+ 				continue;
+ 			}
+-			grid.move(e);
++			if (sosdetPhase)
++				grid.sosdetMove(e);
++			else
++				grid.move(e);
+ 		}
++		if (sosdetPhase)
++			grid.sosdetPhase(); // SOSDET (stage 6b): the collisions the loop left, in entity order
+ 
+ 	}
+ 
+diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
+--- a/settlement/entity/Grid.java	2026-06-17 13:19:18.000000000 +0500
++++ b/settlement/entity/Grid.java	2026-12-02 07:29:41.570712400 +0500
+@@ -97,6 +97,97 @@
+ 		
+ 	}
+ 	
++	// SOSDET (SyxSpeed stage 6b, engine ADR 0005): the grid's phase of the entity loop. In a session the loop moves
++	// each entity between tile lists as vanilla's move does, but leaves its collision scan: after the loop the step
++	// workers list the entities overlapping each moved one (reading only; share k writes the slots of entities k, k +
++	// shares, ...), then the simulation thread resolves them in entity order. The lists are per entity, so the result
++	// is the same for any number of workers.
++	private ENTITY[] sosdetMoved = new ENTITY[1024];
++	private int[] sosdetFrom = new int[1024];
++	private int[] sosdetCount = new int[1024];
++	private int sosdetN;
++	private final ENTITY[][] sosdetHits = new ENTITY[16][];
++	
++	/** SOSDET (stage 6b): vanilla's move, with the collision scan left to {@link #sosdetPhase()}. */
++	void sosdetMove(ENTITY e) {
++		if (e.physics.MoveCheck())
++			return;
++		e.physics.initMoveCheck();
++		if (e.tc().x() != e.gx || e.tc().y() != e.gy) {
++			remove(e);
++			add(e, false);
++		}
++		if (sosdetN == sosdetMoved.length) {
++			sosdetMoved = java.util.Arrays.copyOf(sosdetMoved, sosdetN*2);
++			sosdetFrom = java.util.Arrays.copyOf(sosdetFrom, sosdetN*2);
++			sosdetCount = java.util.Arrays.copyOf(sosdetCount, sosdetN*2);
++		}
++		sosdetMoved[sosdetN++] = e;
++	}
++	
++	/** SOSDET (stage 6b): after the loop, the collisions of every entity it moved, in the loop's order. */
++	void sosdetPhase() {
++		if (sosdetN == 0)
++			return;
++		sosdet.Hooks.stepPhase(sosdetScan);
++		int shares = sosdet.Hooks.stepShares();
++		for (int i = 0; i < sosdetN; i++) {
++			ENTITY e = sosdetMoved[i];
++			sosdetMoved[i] = null;
++			ENTITY[] hits = sosdetHits[i % shares];
++			int end = sosdetFrom[i] + sosdetCount[i];
++			for (int k = sosdetFrom[i]; k < end; k++) {
++				ENTITY c = hits[k];
++				hits[k] = null;
++				// a resolution runs both entities' handlers, which can remove or move an entity: checked again here
++				if (e.isRemoved() || c.isRemoved())
++					continue;
++				if (e.body().x1() < c.body().x2() && e.body().x2() > c.body().x1() && e.body().y1() < c.body().y2() && e.body().y2() > c.body().y1())
++					resolver.resolveCollision(c, e);
++			}
++		}
++		sosdetN = 0;
++	}
++	
++	/** SOSDET (stage 6b): on the step workers, the entities overlapping each moved one, in collide's scan order. */
++	private final sosdet.StepShares sosdetScan = new sosdet.StepShares() {
++		
++		@Override
++		public void run(int share, int shares) {
++			ENTITY[] hits = sosdetHits[share];
++			int h = 0;
++			for (int i = share; i < sosdetN; i += shares) {
++				ENTITY e = sosdetMoved[i];
++				sosdetFrom[i] = h;
++				int tx = e.tc().x();
++				int ty = e.tc().y();
++				int tx1 = Math.max(tx-max, 0);
++				int tx2 = Math.min(tx+max, TWIDTH-1);
++				int ty1 = Math.max(ty-max, 0);
++				int ty2 = Math.min(ty+max, THEIGHT-1);
++				int x1 = e.body().x1();
++				int x2 = e.body().x2();
++				int y1 = e.body().y1();
++				int y2 = e.body().y2();
++				int death = 1000;
++				for (int y = ty1; y <= ty2; y++) {
++					for (int x = tx1; x <= tx2; x++) {
++						for (ENTITY c = ents[y][x]; c != null; c = c.next) {
++							if (c != e && x1 < c.body().x2() && x2 > c.body().x1() && y1 < c.body().y2() && y2 > c.body().y1()) {
++								if (hits == null || h == hits.length)
++									hits = sosdetHits[share] = hits == null ? new ENTITY[256] : java.util.Arrays.copyOf(hits, h*2);
++								hits[h++] = c;
++							}
++							if (death-- <= 0)
++								throw new RuntimeException(e + " " + e.id() + " has over 1000 entities around it");
++						}
++					}
++				}
++				sosdetCount[i] = h - sosdetFrom[i];
++			}
++		}
++	};
++	
+ 	private void collide(ENTITY e) {
+ 		int tx = e.tc().x();
+ 		int ty = e.tc().y();

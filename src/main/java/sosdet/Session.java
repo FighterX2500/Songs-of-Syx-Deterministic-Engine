@@ -189,6 +189,8 @@ final class Session {
     volatile java.util.concurrent.atomic.AtomicLongArray compChecks;
     /** Runs the path jobs a step queued, at its end (SOS-37). */
     final PathWorkers paths = new PathWorkers();
+    /** Runs the step's read-only phases on the step workers (SyxSpeed stage 6b, engine ADR 0005). */
+    final StepTeam team = new StepTeam();
     /** The game's queue of path jobs, set by the first job a step queues; null when none is waiting. */
     PathQueue pathQueue;
     /** The part of the step running: 0 the city part, 1 the world part, -1 outside them (ADR 0005). */

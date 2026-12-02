@@ -424,7 +424,7 @@ public final class Hooks {
     }
 
     /**
-     * Patch 37, in a verified search: kind 0 find, 1 room find, 2 find to a destination, 3 exists, 4 the nearest cache, 5 the fill cache; {@code same} when
+     * Patch 37, in a verified search: kind 0 find, 1 room find, 2 find to a destination, 3 exists, 4 the nearest cache, 5 the fill cache, 6 a first leg's answer (patch 41); {@code same} when
      * the dense search gave what vanilla's did (component, values, path and components visited).
      */
     public static void compVerified(int kind, boolean same) {
@@ -3056,6 +3056,40 @@ public final class Hooks {
     /** True with a session: a path is never handed to the game's own path thread, which answers at no fixed step. */
     public static boolean pathsNow() {
         return Engine.session() != null;
+    }
+
+    /**
+     * Patch 41, a path request with a known destination: true on the simulation thread of a session, where the request
+     * answers from the start's top component and its first leg becomes a path job (SyxSpeed stage 6a, ADR 0005). The
+     * system property {@code sosdet.firstLegNow} turns it off, for measuring.
+     */
+    public static boolean firstLegLater() {
+        Session s = Engine.session();
+        return s != null && !FIRST_LEG_NOW && s.streams.isSimulationThread();
+    }
+
+    private static final boolean FIRST_LEG_NOW = Boolean.getBoolean("sosdet.firstLegNow");
+
+    /**
+     * Patch 42, the entity loop: true on the simulation thread of a session, where the loop leaves its collision scans
+     * to the grid's phase after it (SyxSpeed stage 6b, engine ADR 0005). The system property {@code sosdet.gridNow}
+     * turns it off, for measuring.
+     */
+    public static boolean gridPhase() {
+        Session s = Engine.session();
+        return s != null && !GRID_NOW && s.streams.isSimulationThread();
+    }
+
+    private static final boolean GRID_NOW = Boolean.getBoolean("sosdet.gridNow");
+
+    /** Patch 42: runs a read-only phase of the step on the step workers and returns once every share is done. */
+    public static void stepPhase(StepShares p) {
+        Engine.session().team.run(p);
+    }
+
+    /** Patch 42: the number of shares {@link #stepPhase} splits a phase into; the same for the whole process. */
+    public static int stepShares() {
+        return StepTeam.SIZE;
     }
 
     /**
