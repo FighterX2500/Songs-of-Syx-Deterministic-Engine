@@ -3060,47 +3060,30 @@ public final class Hooks {
 
     /**
      * Patch 41, a path request with a known destination: true on the simulation thread of a session, where the request
-     * answers from the start's top component and its first leg becomes a path job (SyxSpeed stage 6a, ADR 0005). The
-     * system property {@code sosdet.firstLegNow} turns it off, for measuring.
+     * answers from the start's top component and its first leg becomes a path job (SyxSpeed stage 6a, ADR 0005).
      */
     public static boolean firstLegLater() {
         Session s = Engine.session();
-        return s != null && !FIRST_LEG_NOW && s.streams.isSimulationThread();
+        return s != null && s.streams.isSimulationThread();
     }
-
-    private static final boolean FIRST_LEG_NOW = Boolean.getBoolean("sosdet.firstLegNow");
 
     /**
      * Patch 42, the entity loop: true on the simulation thread of a session, where the loop leaves its collision scans
-     * to the grid's phase after it (SyxSpeed stage 6b, engine ADR 0005). The system property {@code sosdet.gridNow}
-     * turns it off, for measuring.
+     * and its presence reports to the grid's phase after it (SyxSpeed stage 6b, engine ADR 0005).
      */
     public static boolean gridPhase() {
         Session s = Engine.session();
-        return s != null && !GRID_NOW && s.streams.isSimulationThread();
+        return s != null && s.streams.isSimulationThread();
     }
-
-    private static final boolean GRID_NOW = Boolean.getBoolean("sosdet.gridNow");
-
-    /**
-     * Patch 42, in the grid phase: true when a moved entity's presence reports wait for the phase too, their component
-     * lookups on the step workers (stage 6b). The system property {@code sosdet.presenceNow} turns it off, for
-     * measuring.
-     */
-    public static boolean presencePhase() {
-        return !PRESENCE_NOW;
-    }
-
-    private static final boolean PRESENCE_NOW = Boolean.getBoolean("sosdet.presenceNow");
 
     /** Patch 42: runs a read-only phase of the step on the step workers and returns once every share is done. */
-    public static void stepPhase(StepShares p) {
-        Engine.session().team.run(p);
+    public static void stepPhase(StepShares p, int items) {
+        Engine.session().team.run(p, items);
     }
 
-    /** Patch 42: the number of shares {@link #stepPhase} splits a phase into; the same for the whole process. */
+    /** Patch 42: the number of shares {@link #stepPhase} splits a phase into; the same for the whole session. */
     public static int stepShares() {
-        return StepTeam.SIZE;
+        return Engine.session().team.size();
     }
 
     /**

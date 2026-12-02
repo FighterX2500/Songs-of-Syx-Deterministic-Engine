@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/entity/humanoid/ai/battle/PlanEscape.java b/settlement/entity/humanoid/ai/battle/PlanEscape.java
 --- a/settlement/entity/humanoid/ai/battle/PlanEscape.java	2025-11-27 16:47:40.000000000 +0500
-+++ b/settlement/entity/humanoid/ai/battle/PlanEscape.java	2026-12-02 09:25:13.328464800 +0500
++++ b/settlement/entity/humanoid/ai/battle/PlanEscape.java	2026-12-02 11:20:33.050970500 +0500
 @@ -195,7 +195,7 @@
  			@Override
  			protected AISubActivation setAction(Humanoid a, AIManager d) {
@@ -12,7 +12,7 @@ diff -ru -U2 a/settlement/entity/humanoid/ai/battle/PlanEscape.java b/settlement
  				return nextTile(a, d);
 diff -ru -U2 a/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java b/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java
 --- a/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java	2026-05-20 11:57:04.000000000 +0500
-+++ b/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java	2026-12-02 09:25:13.329464700 +0500
++++ b/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java	2026-12-02 11:20:33.050970500 +0500
 @@ -206,7 +206,7 @@
  			int ty = coo.y()/C.TILE_SIZE;
  			
@@ -24,7 +24,7 @@ diff -ru -U2 a/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java b/settl
  			d.planByte2 = (byte) (8 + d.path.length()/2);
 diff -ru -U2 a/settlement/path/path/SPath.java b/settlement/path/path/SPath.java
 --- a/settlement/path/path/SPath.java	2026-04-09 15:35:48.000000000 +0500
-+++ b/settlement/path/path/SPath.java	2026-12-02 09:25:13.334450600 +0500
++++ b/settlement/path/path/SPath.java	2026-12-02 11:20:33.054930200 +0500
 @@ -41,6 +41,17 @@
  
  	private static Text t = UI.FONT().M.getText(5).adjustWidth();
@@ -56,7 +56,7 @@ diff -ru -U2 a/settlement/path/path/SPath.java b/settlement/path/path/SPath.java
  			return true;
  		}
  		
-+		if (!now && sosdet.Hooks.firstLegLater() && !thread.sosdetQueued()) {
++		if (!now && Math.abs(destX - startX) + Math.abs(destY - startY) > 1 && sosdet.Hooks.firstLegLater() && !thread.sosdetQueued()) {
 +			// SOSDET (SyxSpeed stage 6a, engine ADR 0005): the answer now, from the start's top component; the first leg
 +			// is a path job at the step's end, and the walker stays on the start tile until it is done
 +			boolean reach = SETT.PATH().finders.finder().cf.sosdetReachable(startX, startY, destX, destY);
@@ -90,7 +90,7 @@ diff -ru -U2 a/settlement/path/path/SPath.java b/settlement/path/path/SPath.java
  		
 diff -ru -U2 a/settlement/thing/halfEntity/caravan/TypeDeliver.java b/settlement/thing/halfEntity/caravan/TypeDeliver.java
 --- a/settlement/thing/halfEntity/caravan/TypeDeliver.java	2026-05-15 13:48:38.000000000 +0500
-+++ b/settlement/thing/halfEntity/caravan/TypeDeliver.java	2026-12-02 09:25:13.330462500 +0500
++++ b/settlement/thing/halfEntity/caravan/TypeDeliver.java	2026-12-02 11:20:33.051965000 +0500
 @@ -59,7 +59,7 @@
  				am = c.amountCarried;
  			c.reserved = (short) am;
@@ -111,7 +111,7 @@ diff -ru -U2 a/settlement/thing/halfEntity/caravan/TypeDeliver.java b/settlement
  			c.move();
 diff -ru -U2 a/settlement/thing/halfEntity/caravan/TypeWithDraw.java b/settlement/thing/halfEntity/caravan/TypeWithDraw.java
 --- a/settlement/thing/halfEntity/caravan/TypeWithDraw.java	2026-06-12 08:17:40.000000000 +0500
-+++ b/settlement/thing/halfEntity/caravan/TypeWithDraw.java	2026-12-02 09:25:13.330462500 +0500
++++ b/settlement/thing/halfEntity/caravan/TypeWithDraw.java	2026-12-02 11:20:33.051965000 +0500
 @@ -54,7 +54,7 @@
  			if (am > target)
  				am = target;

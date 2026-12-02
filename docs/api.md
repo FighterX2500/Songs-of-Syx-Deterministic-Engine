@@ -102,6 +102,7 @@ A stationed army's soldiers stand in the host's city for as long as it is statio
 
 - Call the engine on the game thread only.
 - A network thread only decodes bytes and queues them. The game thread feeds them in.
+- In a session the engine runs its own threads inside the step, while the game thread waits: two path threads (SOS-37) and the step workers of the grid phase ([ADR 0005](decisions/0005-citizens-on-threads.md)). The step workers' number comes from the system property `sosdet.stepWorkers` or the variable `SOSDET_STEP_WORKERS` (default: the free cores, at most 4; 1 to 16). Every PC may use a different number: the results don't depend on it.
 - A script's `update` runs inside the step. Don't call the engine from it, and don't change game state from it.
 - Call from `GAME.addAfterUpdate`, which runs after the frame's update, outside the step. Register again after each load: `Engine.afterEachLoad` runs an action then.
 

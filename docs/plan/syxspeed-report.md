@@ -20,7 +20,7 @@ The plan is [0023-syxspeed.md](0023-syxspeed.md). Started 2026-12-02 02:01, over
 | Stage 7, the frame | built, no gain measured, not merged (decision 12) |
 | Stage 8, path shares by cost | built on `syxspeed-8`, not merged: the cost estimate predicts nothing, path time +7 to 10% (decision 13) |
 
-**Where the time is now** (SX1b, copy 1, 3.139 ms of profiled step): citizens 1.569 ms (50%), the rig's own scripts 0.473 ms (15%: its per-step city hash, which players don't run, decision 6), path jobs 0.368 ms (12%), the rest of the city 0.285 ms, world and the rest 0.44 ms. Inside the citizens: the AI's next state, a path's first leg and collisions (SX2J's profile, below). What is left to take is what stage 6 is for.
+**Where the time was before stage 6** (SX1b, copy 1, 3.139 ms of profiled step): citizens 1.569 ms (50%), the rig's own scripts 0.473 ms (15%: its per-step city hash, which players don't run, decision 6), path jobs 0.368 ms (12%), the rest of the city 0.285 ms, world and the rest 0.44 ms. Inside the citizens: the AI's next state, a path's first leg and collisions (SX2J's profile, below). What is left to take is what stage 6 is for.
 
 **Left open:** the citizen's own update on workers (the menu-safety spike, `docs/plan/spikes/humanoid-menu.md`, shows `Humanoid`, `AIManager` and `Induvidual` can be shipped with a two-line patch; using that needs its own ADR); path jobs claimed as they run (stage 8's 3%, after proving the jobs independent of their share's scratch);  stage 4 with SOS-259; a collision broadphase proven exact (SOS-254's comment); the battle AI general's CPU use with no battle (SOS-260); a real playtest of this build (5.4's last row).
 
@@ -317,7 +317,7 @@ The citizen's own update (`AIManager`, `Induvidual`, `Humanoid`) can't be shippe
 
 - **6a, a path's first leg at the step's end** (patch 41; helpers in 35, 37, 50). A request with a known destination answers at once from the start's top component (the first test of vanilla's `findDest`) and queues the first leg as a path job, the same job as every later leg; the walker stands on the start tile until the step's end has found it. Callers that read the path at once (`PlanEscape`, `PlanPatrol`, caravans, `TransportEntity`) opt out with `sosdetNow()`.
 - **6b, the grid phase** (patch 42, and 38 for the presence counts). The entity loop moves each entity between tile lists as vanilla does, but leaves its collision scan and its presence reports to a phase after the loop. The step workers (`StepTeam`, its size from `sosdet.stepWorkers`, entity k on share k % size) list each moved entity's overlapping neighbours and look up the components around the tiles it left and entered. The simulation thread then counts presence and resolves collisions in entity order. An entity that leaves the grid, moves again or reports itself first has its held reports made at once (`sosdetFlush`).
-- **The rules:** the grid phase is the third threaded exception in `.claude/rules/determinism.md`. Switches for measuring: `sosdet.firstLegNow`, `sosdet.gridNow`, `sosdet.presenceNow`.
+- **The rules:** the grid phase is the third threaded exception in `.claude/rules/determinism.md`. The measuring runs used switches (`sosdet.firstLegNow`, `sosdet.gridNow`, `sosdet.presenceNow`); the final review took them out, since a switch left on one PC would part it from the others.
 
 ### Tests (clean: the owner's game closed)
 
@@ -347,6 +347,15 @@ An independent review of the stage's diff found, and the stage fixed:
 - `Animal` and `Induvidual` report presence straight through `SFinderEntity.report` (a hunt reserved, a pasture, a type change); with a move's reports held, a count could drift. `report` now makes the held ones first.
 - The verify switch compared the 6a answer with vanilla's component search only; it now compares with vanilla's whole search.
 - Kept, by reasoning: an entity moved into "the unknown" by another's handler before the phase still has its collisions resolved (vanilla had resolved them at its move).
+
+The finishing review (`code-review`, high) then found, and the stage fixed:
+- a first leg to the start's own tile (or the next one) could be answered yes where vanilla's search says no, when `setNear` fails: such requests now keep vanilla's search;
+- the measuring switches were per-PC settings that change the game: taken out;
+- a step worker's failure could be rethrown by the next phase when share 0 failed too: cleared every phase;
+- a phase of a few items woke every worker: under 64 items the simulation thread runs every share itself (the same per-share slots);
+- the team's size was the process's, so the unit tests couldn't choose it: a constructor argument, tested at 1, 3 and 8.
+
+Kept and named as gaps: the grid's logic lives in the patched `Grid`, where it can't be unit-tested (as stage 1's search loops); `StepTeam` repeats `PathWorkers`' barrier; 6a's callers opt out one by one, so a new game version's caller needs a review. Re-run on the fixed build: S6F5 (R, 2.913 / 2.903 ms, identical, end hash `4715a68cba39d79a`, unchanged), S6W3 (1, 3 and 8 workers, identical), S6V3 (first leg 84,154/0 wrong), raid3 (**PASS**: the same hashes in three games to step 17,900, all 12 loading windows opened and closed).
 
 Stage 8 depends on stage 6's profile (the slowest share over 20% behind), so it is judged from the current one below.
 

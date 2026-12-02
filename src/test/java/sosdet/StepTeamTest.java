@@ -28,12 +28,14 @@ class StepTeamTest {
     }
 
     /** A phase whose output is per item: item i gets i * i, from whichever share runs it. */
-    private static final class Squares implements StepShares {
+    private static class Squares implements StepShares {
         final int[] out;
         final int failing;
+        final Thread[] ranOn;
 
         Squares(int n, int failing) {
             out = new int[n];
+            ranOn = new Thread[n];
             this.failing = failing;
         }
 
@@ -44,22 +46,44 @@ class StepTeamTest {
                     throw new IllegalArgumentException("item " + i);
                 }
                 out[i] = i * i;
+                ranOn[i] = Thread.currentThread();
+            }
+        }
+    }
+
+    private static int[] squares(int n) {
+        int[] want = new int[n];
+        for (int i = 0; i < n; i++) {
+            want[i] = i * i;
+        }
+        return want;
+    }
+
+    @Test
+    void everyItemRunsOnceAndRoundsRepeatAtAnySize() {
+        for (int size : new int[] {1, 3, 8}) {
+            StepTeam team = new StepTeam(size);
+            try {
+                for (int round = 0; round < 50; round++) {
+                    Squares p = new Squares(1000, -1);
+                    team.run(p, 1000);
+                    assertArrayEquals(squares(1000), p.out, "size " + size);
+                }
+            } finally {
+                team.shutdown();
             }
         }
     }
 
     @Test
-    void everyItemRunsOnceAndRoundsRepeat() {
-        StepTeam team = new StepTeam();
+    void aSmallPhaseRunsEveryShareOnTheCaller() {
+        StepTeam team = new StepTeam(8);
         try {
-            int[] want = new int[1000];
-            for (int i = 0; i < want.length; i++) {
-                want[i] = i * i;
-            }
-            for (int round = 0; round < 50; round++) {
-                Squares p = new Squares(1000, -1);
-                team.run(p);
-                assertArrayEquals(want, p.out);
+            Squares p = new Squares(StepTeam.SMALL - 1, -1);
+            team.run(p, StepTeam.SMALL - 1);
+            assertArrayEquals(squares(StepTeam.SMALL - 1), p.out);
+            for (Thread t : p.ranOn) {
+                assertEquals(Thread.currentThread(), t);
             }
         } finally {
             team.shutdown();
@@ -67,16 +91,45 @@ class StepTeamTest {
     }
 
     @Test
-    void aFailureOnAnyShareReachesTheCaller() {
-        StepTeam team = new StepTeam();
+    void aFailureOnAWorkerReachesTheCallerAndIsNotLeftForTheNextPhase() {
+        StepTeam team = new StepTeam(3);
         try {
-            // item 1 runs on share 1 when there are workers, on share 0 with one; either way the caller sees it
-            assertThrows(RuntimeException.class, () -> team.run(new Squares(10, 1)));
-            Squares next = new Squares(10, -1);
-            team.run(next);
-            assertEquals(81, next.out[9]);
+            assertThrows(IllegalStateException.class, () -> team.run(new Squares(200, 1), 200)); // share 1, a worker
+            Squares next = new Squares(200, -1);
+            team.run(next, 200);
+            assertArrayEquals(squares(200), next.out);
         } finally {
             team.shutdown();
         }
+    }
+
+    @Test
+    void aFailureOnTheCallersShareComesFirstAndClearsAWorkersToo() {
+        StepTeam team = new StepTeam(3);
+        try {
+            Squares both = new Squares(200, 0) {
+                @Override
+                public void run(int share, int shares) {
+                    if (share == 2) {
+                        throw new IllegalArgumentException("worker");
+                    }
+                    super.run(share, shares);
+                }
+            };
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> team.run(both, 200));
+            assertEquals("item 0", e.getMessage());
+            assertEquals(1, e.getSuppressed().length);
+            Squares next = new Squares(200, -1);
+            team.run(next, 200);
+            assertArrayEquals(squares(200), next.out);
+        } finally {
+            team.shutdown();
+        }
+    }
+
+    @Test
+    void aTeamOfNoOrTooManyWorkersIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> new StepTeam(0));
+        assertThrows(IllegalArgumentException.class, () -> new StepTeam(17));
     }
 }

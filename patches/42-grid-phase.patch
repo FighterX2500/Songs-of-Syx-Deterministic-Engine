@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/entity/ENTETIES.java b/settlement/entity/ENTETIES.java
 --- a/settlement/entity/ENTETIES.java	2026-06-17 18:21:56.000000000 +0500
-+++ b/settlement/entity/ENTETIES.java	2026-12-02 09:25:13.625923900 +0500
++++ b/settlement/entity/ENTETIES.java	2026-12-02 11:20:32.820404200 +0500
 @@ -352,6 +352,7 @@
  		int s = k == 0 ? 0 : eLastIndex/2;
  		int l = k == 0 ? eLastIndex : eLastIndex/2;
@@ -38,7 +38,7 @@ diff -ru -U2 a/settlement/entity/ENTETIES.java b/settlement/entity/ENTETIES.java
  	}
 diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
 --- a/settlement/entity/Grid.java	2026-06-17 13:19:18.000000000 +0500
-+++ b/settlement/entity/Grid.java	2026-12-02 09:25:13.626920400 +0500
++++ b/settlement/entity/Grid.java	2026-12-02 11:20:32.823696900 +0500
 @@ -53,7 +53,8 @@
  		e.gy = (short) ty;
  		ents[ty][tx] = e;
@@ -49,7 +49,7 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
  	}
  	
  	public void addRaw(ENTITY e) {
-@@ -97,6 +98,162 @@
+@@ -97,6 +98,157 @@
  		
  	}
  	
@@ -93,23 +93,18 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
 +			sosdetComps = java.util.Arrays.copyOf(sosdetComps, sosdetN*2*10);
 +		}
 +		if (e.tc().x() != e.gx || e.tc().y() != e.gy) {
-+			if (sosdet.Hooks.presencePhase()) {
-+				int fx = e.gx;
-+				int fy = e.gy;
-+				sosdetQuiet = true;
-+				remove(e);
-+				add(e, false);
-+				sosdetQuiet = false;
-+				settlement.path.components.FindableDataSingle d = PATH().finders.entity.sosdetData(e);
-+				if (d != null) {
-+					sosdetData[sosdetN] = d;
-+					sosdetFx[sosdetN] = fx;
-+					sosdetFy[sosdetN] = fy;
-+					sosdetPending[e.handlerId & SOSDET_SLOT] = sosdetN + 1;
-+				}
-+			} else {
-+				remove(e);
-+				add(e, false);
++			int fx = e.gx;
++			int fy = e.gy;
++			sosdetQuiet = true;
++			remove(e);
++			add(e, false);
++			sosdetQuiet = false;
++			settlement.path.components.FindableDataSingle d = PATH().finders.entity.sosdetData(e);
++			if (d != null) {
++				sosdetData[sosdetN] = d;
++				sosdetFx[sosdetN] = fx;
++				sosdetFy[sosdetN] = fy;
++				sosdetPending[e.handlerId & SOSDET_SLOT] = sosdetN + 1;
 +			}
 +		}
 +		sosdetMoved[sosdetN++] = e;
@@ -133,7 +128,7 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
 +	void sosdetPhase() {
 +		if (sosdetN == 0)
 +			return;
-+		sosdet.Hooks.stepPhase(sosdetScan);
++		sosdet.Hooks.stepPhase(sosdetScan, sosdetN);
 +		for (int i = 0; i < sosdetN; i++) {
 +			settlement.path.components.FindableDataSingle d = sosdetData[i];
 +			if (d == null)
@@ -212,7 +207,7 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
  	private void collide(ENTITY e) {
  		int tx = e.tc().x();
  		int ty = e.tc().y();
-@@ -150,6 +307,7 @@
+@@ -150,6 +302,7 @@
  	}
  	
  	void remove(ENTITY e){
@@ -220,7 +215,7 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
  
  		int ty = e.gy;
  		int tx = e.gx;
-@@ -158,7 +316,8 @@
+@@ -158,7 +311,8 @@
  			return;
  		}
  		
@@ -232,7 +227,7 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
  			e.next.prev = e.prev;
 diff -ru -U2 a/settlement/path/finders/SFinderEntity.java b/settlement/path/finders/SFinderEntity.java
 --- a/settlement/path/finders/SFinderEntity.java	2025-02-15 12:32:08.000000000 +0500
-+++ b/settlement/path/finders/SFinderEntity.java	2026-12-02 09:25:13.626920400 +0500
++++ b/settlement/path/finders/SFinderEntity.java	2026-12-02 11:20:32.820404200 +0500
 @@ -48,22 +48,28 @@
  	private FindableDataSingle enemies;
  	

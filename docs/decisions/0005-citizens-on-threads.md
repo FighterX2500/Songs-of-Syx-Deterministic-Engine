@@ -16,7 +16,7 @@ Status: Accepted (owner, 2026-12-02: "ADR approved", the design decided by the a
 
 **Work moves to other threads only in phases that read a state no one writes during the phase, and write only their own output slots. Every change to shared state is applied on the simulation thread, in entity (or job) order, at a fixed point of the step.** Results then depend only on the state and the order of entities, never on threads, timing or the worker count.
 
-1. **A path's first leg at the step's end (6a).** In a session step, a path request with a known destination (`SPath.request` with coordinates, `requestFull`, and `resume`'s re-requests):
+1. **A path's first leg at the step's end (6a).** In a session step, a path request with a known destination more than one tile away (`SPath.request` with coordinates, `requestFull`, and `resume`'s re-requests):
    - answers yes or no at once. The answer is the one vanilla gives: the start's top component holds one of the tiles at the destination (the test vanilla's `SCompFinder.findDest` makes first). A rig verify switch compares it with the full search;
    - on yes, holds the start tile only and queues the first leg as a path job. That is the same job and the same finder as every later leg (SOS-37), run at the step's end on the path shares;
    - the walker, asking for the next tile while the job waits, stays at the start tile (`SPath.setNext` doesn't compute the leg on the simulation thread). On its next update it takes the leg as it takes every later one (`resumeThreaded`). A later leg queued in the same step is waited for the same way, where vanilla's step would have found it at once.

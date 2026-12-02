@@ -8,12 +8,17 @@ import java.util.concurrent.locks.LockSupport;
  * simulation thread, the others on worker threads, while the simulation thread waits for all of them. The phase's
  * output is per item, never per share, so the team's size changes no result; it comes from the system property
  * {@code sosdet.stepWorkers} or the environment variable {@code SOSDET_STEP_WORKERS} (the default: the free cores, at
- * most 4).
+ * most 4). A phase of few items runs every share on the simulation thread: waking the workers would cost more.
  */
 final class StepTeam {
 
+    /** This process's team size. */
     static final int SIZE = size(setting(System.getProperty("sosdet.stepWorkers"), System.getenv("SOSDET_STEP_WORKERS")),
             Runtime.getRuntime().availableProcessors());
+    /** Below this many items a phase stays on the simulation thread. */
+    static final int SMALL = 64;
+
+    private final int size;
 
     private final Object lock = new Object();
     private final AtomicInteger left = new AtomicInteger();
@@ -24,6 +29,17 @@ final class StepTeam {
     private Thread[] threads;
     private volatile Thread waiter;
     private volatile Throwable failure;
+
+    StepTeam(int size) {
+        if (size < 1 || size > 16) {
+            throw new IllegalArgumentException("SOSDET: a step team of " + size);
+        }
+        this.size = size;
+    }
+
+    int size() {
+        return size;
+    }
 
     /** The setting from the system property, else the environment (the rig's per-copy count); -1 for none. */
     static int setting(String property, String env) {
@@ -46,11 +62,13 @@ final class StepTeam {
         return Math.max(1, Math.min(4, cores - 1));
     }
 
-    /** Runs every share of {@code p} and returns once all are done. */
-    void run(StepShares p) {
-        int shares = SIZE;
-        if (shares == 1) {
-            p.run(0, 1);
+    /** Runs every share of {@code p}, a phase of {@code items} items, and returns once all are done. */
+    void run(StepShares p, int items) {
+        int shares = size;
+        if (shares == 1 || items < SMALL) {
+            for (int share = 0; share < shares; share++) {
+                p.run(share, shares);
+            }
             return;
         }
         start(shares);
@@ -61,8 +79,11 @@ final class StepTeam {
             round++;
             lock.notifyAll();
         }
+        RuntimeException own = null;
         try {
             p.run(0, shares);
+        } catch (RuntimeException e) {
+            own = e;
         } finally {
             while (left.get() > 0) {
                 LockSupport.park(this);
@@ -72,8 +93,14 @@ final class StepTeam {
             }
         }
         Throwable f = failure;
+        failure = null; // never left for the next phase, whichever share failed
+        if (own != null) {
+            if (f != null) {
+                own.addSuppressed(f);
+            }
+            throw own;
+        }
         if (f != null) {
-            failure = null;
             throw new IllegalStateException("SOSDET: a step phase failed on a step worker", f);
         }
     }
