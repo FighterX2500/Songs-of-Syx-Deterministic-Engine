@@ -330,6 +330,7 @@ The citizen's own update (`AIManager`, `Induvidual`, `Humanoid`) can't be shippe
 | S6N3 | stage 6, presence lookups off | 2.998 / 2.943 | `d990e0609ffd90a4` | identical to 40,000 |
 | S6W2 | stage 6, 3 copies at 1, 3 and 8 workers | 3.535 / 3.376 / 3.317 | `4715a68cba39d79a` | **identical to 40,000 across the worker counts** |
 | S6V2 | stage 6, verify switch (`wcompverify`), 1 copy | 2.616 (one copy alone) | `4715a68cba39d79a` | **first leg 84,381/0 wrong** against vanilla's whole search; find 22,917, room 1,983, dest 94,952, exists 1,377, nearest cache 17,067, fill cache 254, all 0 wrong |
+| S6L | stage 6, copy 2 on the laptop (`--remote 2`; Ryzen 3 4300U, 4 threads, so 3 step workers against this PC's 4) | 2.502 / 4.348 | `4715a68cba39d79a` | **identical to 40,000 across the two PCs**, 1,332 / 1,333 engine hashes compared, none missed |
 | S6R | stage 6, `--resync 20000` | 3.067 / 3.055 | (held at the split) | **the same split as main's SXBr:** engine desync at step 20,010 in the report section only; clock, soldiers, divisions, projectiles, entities and world equal (SOS-259) |
 
 - **The gain:** stage 5 3.132 / 3.067 ms, stage 6 2.930 / 2.856 ms: **-6.4% / -6.9%**. The plan's gate for the stage was -30%; it is not met, because the part that costs, the citizen's plan choice, stays on the simulation thread (ADR 0005, "Options rejected").
@@ -337,7 +338,7 @@ The citizen's own update (`AIManager`, `Induvidual`, `Humanoid`) can't be shippe
 - **Same on every PC:** every run kept its copies identical; the end hash is the same for 1, 2 (default 4 workers), 3 and 8 workers. Runs repeat: S6P1 to S6P4 all end on `4715a68cba39d79a`.
 - **Single player:** without a session every hook gives vanilla (the review's first finding fixed that for `resumeThreaded`).
 - **Same after a load:** nothing a phase computes outlives the step. Decision 3's check (each copy against main's same copy) can't apply to a stage that changes behaviour, since its hashes differ from main's from the first step. S6R shows the next best: after the load the two copies keep every simulated section equal, and split only where main's own resync run splits (SOS-259, the report section at step 20,010).
-- **The laptop:** run in the end tests (`twopc.py` with the joiner on the laptop), not as a rig `--remote` run.
+- **Another PC:** S6L ran copy 2 on the laptop (another CPU, another worker count): the same end hash as every run on this PC.
 
 ### Review
 
@@ -403,6 +404,16 @@ Every run on the final build (stage 5's commit and the docs after it; stage 7's 
 | Save 94 | `tools\twopc.py --here --mods-from <SOSDET-wt\syxspeed> --campaign 6a3dfa272df0eaf1:94 --battles auto --speed 25 --steps 9000` | **PASS:** three games resumed the three-player campaign and kept the same hashes to step 9,000 (45 hash lines), no desync, no crash. No battle prompt came up in those steps, and stationing needs a player: both are for the owner's session |
 | Two PCs | `tools\twopc.py --mods-from <SOSDET-wt\syxspeed> --steps 9000 --speed 10`, the joiner on the laptop | **PASS:** a new two-player game, the joiner on the laptop: 15 common hash steps to step 9,000, 0 differ, no desync, no crash file |
 | Playtest | the next playtest's logs | not yet |
+
+**Again on stage 6's build** (2026-12-02, `syxspeed-6`; the mod, SOSGSGMP `syxspeed-tests` at `92ee1c6`, built against this engine jar and installed with it in a scratch data folder; every game's `SOSDET.jar` checked equal to the build's):
+
+| Test | Result |
+|---|---|
+| Raider attack (`raid3.py prep`, then `run`) | **PASS:** the same hashes in all three games to step 17,700; the sally's melee ran through the grid phase; BATTLE_START, VIEW_START, VIEW_END and BATTLE_END opened and closed on every game (10.9 to 12.8 s); victory and spoils taken |
+| Save 94 (`twopc.py --here --campaign 6a3dfa272df0eaf1:94 --battles auto --speed 25 --steps 9000`) | **PASS:** three games, the same hashes to step 9,000 (45 hash lines), no desync, no crash file |
+| Two PCs (`twopc.py --steps 9000 --speed 10`, the joiner on the laptop) | **PASS:** 15 common hash steps, 0 differ, no crash file on either PC |
+| Rig across PCs (S6L, copy 2 on the laptop) | **PASS:** identical to step 40,000, the same end hash as on this PC |
+| Long run (S6LONG, two copies, 200,000 steps) | **PASS:** identical to step 200,000, 6,666 engine hashes compared on each copy, none missed; 2.728 / 2.691 ms a step |
 
 **A test-tool fix found on the way:** `twopc.py --campaign` looked for a joining player's record next to its saves, in `reports\<campaign>\<player>\`; since the data folders' layout 2 (SOSGSGMP #131) the records are in `logs\<campaign>\<player>\`. It now looks in both (SOSGSGMP, `tools/twopc.py`).
 
