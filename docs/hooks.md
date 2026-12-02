@@ -228,7 +228,7 @@ Rows that share a reason name it in italics:
 | `98-world-fixes` | SOS-35 | `world/region/RDBoostCache.java` | `outsideStep` | *First caller*: `get()` writes the saved cache | SOS-35 |
 | `98-world-fixes` | SOS-35 | `world/region/pop/RDRaces.java`, with `sosdet.game.RegionVisuals` | `outsideStep` | The private `cache()` writes on every render call | SOS-35 |
 | `98-world-fixes` | SOS-35 | `game/faction/diplomacy/DipWarPlayer.java`, `game/raiding/RaidingUtil.java` | `outsideStep` | *First caller*: the refresh is inside the UI's getters | SOS-35 |
-| `98-world-fixes` | SOS-35 | `world/region/RDMilitaryGar.java`, with `sosdet.game.WorldStatics` | `outsideStep`; `WorldStatics.reset` at load | Static sums grew on UI refreshes; `WorldStatics` also clears `world.battle.Rnd` and tick keys (SOS-36) | SOS-35, SOS-36 |
+| `98-world-fixes` | SOS-35 | `world/region/RDMilitaryGar.java`, with `sosdet.game.WorldStatics` | `outsideStep`; `WorldStatics.reset` at load | Static sums grew on UI refreshes; `WorldStatics` also clears `world.battle.Rnd`, tick keys (SOS-36) and the battle orders' scratch task (co-op fork) | SOS-35, SOS-36 |
 | `98-world-fixes` | E2 | `world/region/RDMilitaryGar.java`, `game/faction/FWorth.java` | `reportRead`, `reportI`, `reportD`, `partKey` | *Report read*: the capital garrison's list and getters; `FWorth`'s equipment count | SOS-38 |
 | `98-world-fixes` | E2 | `world/army/ADPower.java` | `worldCacheClosed` | *First caller*: army power, filled from each PC's live city | SOS-38 |
 | `98-world-fixes` | E2 | `game/battle/util/Power.java` | `worldCacheClosed` | *First caller*: the power scale, made once after a load | SOS-38 |
