@@ -1,0 +1,128 @@
+diff -ru -U2 a/settlement/path/components/FindableData.java b/settlement/path/components/FindableData.java
+--- a/settlement/path/components/FindableData.java	2026-02-01 08:24:56.000000000 +0500
++++ b/settlement/path/components/FindableData.java	2026-12-02 03:32:25.442487300 +0500
+@@ -20,6 +20,9 @@
+ 	public final CharSequence name;
+ 	final INT_OE<SComponent> data;
+ 	final INT_OE<SComponent> overflow;
++	/** SOSDET (SyxSpeed plan, stage 2): counts every level-1-or-higher component going between none and some, for
++	 * the nearest cache's key (halby's syxFlips). Only compared for equality within this process. */
++	public int sosdetFlips;
+ 	
+ 	static DataOSimple<SComponent> datao;
+ 
+@@ -53,6 +56,8 @@
+ 		if (data.isMax(c)) {
+ 			overflow.set(c, 1);
+ 		}else {
++			if (c.level().level() > 0 && data.get(c) == 0)
++				sosdetFlips++; // SOSDET (stage 2)
+ 			data.inc(c, 1);
+ 		}
+ 	}
+@@ -90,6 +95,8 @@
+ 				
+ 			return true;
+ 		}
++		if (a == 1 && c.level().level() > 0)
++			sosdetFlips++; // SOSDET (stage 2)
+ 		data.inc(c, -1);
+ 		if (a == 0) {
+ 			if (overflow.get(c) == 1)
+@@ -101,20 +108,27 @@
+ 	
+ 	private static final LIST<DIR> dirs = new ArrayList<>(DIR.ORTHO).join(DIR.C);
+ 	
+-	private static final void uncheck(int tx, int ty) {
+-		for (DIR d : dirs) {
+-			SComponent n = PATH().comps.zero.get(tx, ty, d);
+-			if (n != null) {
++	// SOSDET (SyxSpeed plan, stage 1b): the five components around a tile, looked up once per report and unchecked
++	// (vanilla looked them up twice: once to uncheck them, once to count); halby's presenceLookupOnce. A report only
++	// changes counts and checked marks, never the map, so the second lookup always gave the same components.
++	private final SComponent[] sosdetAt = new SComponent[dirs.size()];
++
++	private SComponent[] sosdetLookup(int tx, int ty) {
++		SComponent[] at = sosdetAt;
++		for (int k = 0; k < at.length; k++) {
++			SComponent n = PATH().comps.zero.get(tx, ty, dirs.get(k));
++			if (n != null)
+ 				n.checked = false;
+-			}
++			at[k] = n;
+ 		}
++		return at;
+ 	}
+ 	
+ 	public final void reportPresence(int tx, int ty) {
+-		uncheck(tx, ty);
++		SComponent[] at = sosdetLookup(tx, ty);
+ 		
+-		for (DIR d : dirs) {
+-			SComponent n = PATH().comps.zero.get(tx, ty, d);
++		for (int k = 0; k < at.length; k++) {
++			SComponent n = at[k];
+ 			if (n != null && !n.checked) {
+ 				n.checked = true;
+ 				add(n);
+@@ -132,10 +146,10 @@
+ 	
+ 	public final void reportAbsence(int tx, int ty) {
+ 
+-		uncheck(tx, ty);
++		SComponent[] at = sosdetLookup(tx, ty);
+ 		boolean up = false;
+-		for (DIR d : dirs) {
+-			SComponent n = PATH().comps.zero.get(tx, ty, d);
++		for (int k = 0; k < at.length; k++) {
++			SComponent n = at[k];
+ 			if (n != null && !n.checked) {
+ 				
+ 				n.checked = true;
+diff -ru -U2 a/settlement/path/components/SCOMPONENTS.java b/settlement/path/components/SCOMPONENTS.java
+--- a/settlement/path/components/SCOMPONENTS.java	2025-09-12 10:40:30.000000000 +0500
++++ b/settlement/path/components/SCOMPONENTS.java	2026-12-02 03:32:25.439494400 +0500
+@@ -27,6 +27,9 @@
+ 	public final SCompFinder pather;
+ 	
+ 	private boolean debug = false;
++	/** SOSDET (SyxSpeed plan, stage 2): moves with every change to the graph, for the exact search caches. Only
++	 * compared for equality within this process; a load moves it too. */
++	public int sosdetVersion;
+ 	
+ 	public SCOMPONENTS(){
+ 		
+@@ -74,14 +77,18 @@
+ 	}
+ 	
+ 	public void clear() {
++		sosdetVersion++; // SOSDET (stage 2)
+ 		for (SComponentLevel l : all)
+ 			l.init();
++		sosdetVersion++;
+ 	}
+ 	
+ 	public void init() {
++		sosdetVersion++; // SOSDET (stage 2)
+ 		for (SComponentLevel l : all)
+ 			l.init();
+ 		update();
++		sosdetVersion++;
+ 		
+ //		check();
+ 	}
+@@ -137,8 +144,14 @@
+ 			
+ 		}
+ 		
++		// SOSDET (SyxSpeed plan, stage 2): a pending change to the graph moves its version, before and after
++		boolean sosdetChange = debug || zero.uping();
++		if (sosdetChange)
++			sosdetVersion++;
+ 		for (SComponentLevel l : all)
+ 			l.update();
++		if (sosdetChange)
++			sosdetVersion++;
+ 	}
+ 	
+ //	public void check() {

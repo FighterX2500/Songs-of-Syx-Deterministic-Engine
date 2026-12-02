@@ -2528,6 +2528,22 @@ public final class Engine {
         s.profiler = on ? (s.profiler != null ? s.profiler : new sosdet.game.StepProfiler()) : null;
     }
 
+    /**
+     * Turns the component search check on (SyxSpeed plan, stage 1; rig only): every 8th component search runs both
+     * the dense way and the vanilla way, and takes the vanilla result. Returns the counts so far as one line.
+     */
+    public static String compVerify(boolean on) {
+        Session s = required();
+        java.util.concurrent.atomic.AtomicLongArray c = s.compChecks;
+        String line = c == null ? "comp verify off" : String.format(java.util.Locale.ROOT,
+                "comp verify: find %d/%d bad, room %d/%d bad, dest %d/%d bad, exists %d/%d bad, nearest cache %d/%d bad,"
+                        + " fill cache %d/%d bad",
+                c.get(0), c.get(1), c.get(2), c.get(3), c.get(4), c.get(5), c.get(6), c.get(7), c.get(8), c.get(9),
+                c.get(10), c.get(11));
+        s.compChecks = on ? (c != null ? c : new java.util.concurrent.atomic.AtomicLongArray(12)) : null;
+        return line;
+    }
+
     /** The step profile since the last call, as one line; "off" when no profile is on. */
     public static String stepProfile() {
         Session s = required();

@@ -181,6 +181,12 @@ final class Session {
     long pathNanos;
     /** The step profile, while a rig run asks for it (SOS-106); null otherwise. Timing only. */
     sosdet.game.StepProfiler profiler;
+    /**
+     * The component search check, while a rig run asks for it (SyxSpeed plan, stage 1): every 8th search runs the dense
+     * way and the vanilla way, and the result is the vanilla one; null otherwise. Per kind (find, room find, find to a
+     * destination, exists; stage 2: the nearest and fill caches): searches compared, then those that differed. Path shares count into it, so atomic.
+     */
+    volatile java.util.concurrent.atomic.AtomicLongArray compChecks;
     /** Runs the path jobs a step queued, at its end (SOS-37). */
     final PathWorkers paths = new PathWorkers();
     /** The game's queue of path jobs, set by the first job a step queues; null when none is waiting. */
