@@ -28,7 +28,9 @@ import world.army.AD;
  * A stationed ally's soldiers in this city (SOS-234, ADR 0011; owner 2026-11-19): the divisions of army 0 that hold
  * them for as long as their army is stationed here ({@link StationedDivs}). They come in when the stationing starts,
  * take their men, equipment and training from their world army at every refresh, and leave when it ends; each time,
- * the dead since the last report and the soldiers' experience go back to the world army. City state, so not in the
+ * the dead since the last report and the soldiers' experience go back to the world army. While they are here the
+ * division's training and equipment targets are its soldiers' averages ({@link #kit}), so the city shows the army's
+ * own. City state, so not in the
  * world save ({@link GameWorldLoad#KEYS}): a world load or a resync leaves it as it is, and a view's copy of the city
  * loads it with the city. Its section is in the "before" list, so it loads ahead of the city's people (their
  * population count reads it). A save without it (any one before SOS-234) has none.
@@ -319,6 +321,7 @@ public final class GameStationedDivs extends Savable {
         report(d, alive);
         int target = Math.max(0, g.indus.length - unreported);
         Div div = GAME.ARMIES().player().divisions().get(d);
+        kit(div, g);
         for (int k = alive.size() - 1; k >= target; k--) {
             leaveCity(alive.get(k)); // the world army lost them: deserters, the starved, the fallen of a world battle
         }
@@ -357,6 +360,39 @@ public final class GameStationedDivs extends Savable {
         }
     }
 
+    /**
+     * The host's division {@code div} takes its world men's ({@code g.indus}) average training and equipment as its
+     * targets (owner, 2026-12-02), so its card shows the army's own rather than the host's (usually nothing). The men
+     * keep their own: a mustered soldier neither fetches nor drops equipment.
+     */
+    private static void kit(Div div, DivGeneration g) {
+        int n = Math.max(1, g.indus.length);
+        for (StatTraining t : STATS.BATTLE().TRAINING_ALL) {
+            double sum = 0;
+            for (settlement.stats.Induvidual i : g.indus) {
+                sum += t.stat.indu().getD(i);
+            }
+            div.info.trainingSet(t, sum / n);
+        }
+        for (EquipBattle m : STATS.EQUIP().BATTLE_ALL()) {
+            int sum = 0;
+            for (settlement.stats.Induvidual i : g.indus) {
+                sum += m.get(i);
+            }
+            m.targetSet(div, (int) Math.round((double) sum / n));
+        }
+    }
+
+    /** The division's targets back at nothing, as an unused division's, when its stationed soldiers leave. */
+    private static void clearKit(Div div) {
+        for (StatTraining t : STATS.BATTLE().TRAINING_ALL) {
+            div.info.trainingSet(t, 0);
+        }
+        for (EquipBattle m : STATS.EQUIP().BATTLE_ALL()) {
+            m.targetSet(div, 0);
+        }
+    }
+
     /** Out of its division first, so the population count stays balanced, then out of the city. */
     private static void leaveCity(Humanoid h) {
         h.setDivision(null);
@@ -374,6 +410,7 @@ public final class GameStationedDivs extends Savable {
         Div div = GAME.ARMIES().player().divisions().get(d);
         div.settings().musteringSet(false);
         div.info.menSet(0);
+        clearKit(div);
         divs.clear(d);
     }
 
@@ -389,7 +426,8 @@ public final class GameStationedDivs extends Savable {
 
     /**
      * As {@code DivDeployer.place} does for invaders: rows of five, near the entry point {@code entry}, mustered. The
-     * host's division keeps its own name, banner, race and targets: the people bring their own training and equipment.
+     * host's division keeps its own name, banner and race; its training and equipment targets become its men's
+     * averages ({@link #kit}), and each soldier brings their own training and equipment.
      */
     private static void place(DivGeneration g, Div div, COORDINATE entry) {
         int w = (int) Math.ceil(g.indus.length / 5.0);
@@ -398,6 +436,7 @@ public final class GameStationedDivs extends Savable {
             return;
         }
         div.settings().musteringSet(true);
+        kit(div, g);
         div.info.menSet(g.indus.length);
         int left = g.indus.length;
         for (int x = 0; x < w; x++) {
