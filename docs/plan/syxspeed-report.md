@@ -18,11 +18,11 @@ The plan is [0023-syxspeed.md](0023-syxspeed.md). Started 2026-12-02 02:01, over
 | Stage 5, hitches (patch 39, the minimap at load) | merged: no stall over 250 ms after a load (was 378 ms), saves 1.6 s to 1.0 s, a save stopped midway leaves no broken file |
 | Stage 6, citizens on threads (patches 41, 42; ADR 0005) | done on `syxspeed-6`: -6.4% / -6.9%, identical across 1, 3 and 8 workers, 84,381 verified first legs, 0 wrong (decision 11) |
 | Stage 7, the frame | built, no gain measured, not merged (decision 12) |
-| Stage 8, path shares by cost | not run: its condition isn't met (decision 13) |
+| Stage 8, path shares by cost | built on `syxspeed-8`, not merged: the cost estimate predicts nothing, path time +7 to 10% (decision 13) |
 
 **Where the time is now** (SX1b, copy 1, 3.139 ms of profiled step): citizens 1.569 ms (50%), the rig's own scripts 0.473 ms (15%: its per-step city hash, which players don't run, decision 6), path jobs 0.368 ms (12%), the rest of the city 0.285 ms, world and the rest 0.44 ms. Inside the citizens: the AI's next state, a path's first leg and collisions (SX2J's profile, below). What is left to take is what stage 6 is for.
 
-**Left open:** the citizen's own update on workers (it can't be shipped patched today; the menu-safety spike);  stage 4 with SOS-259; a collision broadphase proven exact (SOS-254's comment); the battle AI general's CPU use with no battle (SOS-260); a real playtest of this build (5.4's last row).
+**Left open:** the citizen's own update on workers (the menu-safety spike, `docs/plan/spikes/humanoid-menu.md`, shows `Humanoid`, `AIManager` and `Induvidual` can be shipped with a two-line patch; using that needs its own ADR); path jobs claimed as they run (stage 8's 3%, after proving the jobs independent of their share's scratch);  stage 4 with SOS-259; a collision broadphase proven exact (SOS-254's comment); the battle AI general's CPU use with no battle (SOS-260); a real playtest of this build (5.4's last row).
 
 ## Progress
 
@@ -39,7 +39,7 @@ Kept current so that a restart (after a usage limit) knows where the work stoppe
 | 5. Hitches | done: no stall over 250 ms after a load, saves 37% shorter and safe if stopped; the background write and the GC line not done (decisions 9, 10) |
 | 6. Parallel citizens | done on branch `syxspeed-6`: ADR 0005, 6a and 6b; gate runs passed (section "Stage 6") |
 | 7. Frame | built and measured, not merged: no gain (decision 12) |
-| 8. Path shares | not run: its condition isn't met (decision 13) |
+| 8. Path shares | built and measured, not merged (decision 13) |
 | End tests | done: long run, raid3, save 94 and two PCs passed (section "End of the plan") |
 | PRs and pack | PRs open: SOSDET #129, SOSGSGMP #150; the pack waits for the merge (decision 14) |
 
@@ -59,7 +59,7 @@ The owner delegated every decision for this run (2026-12-01 20:11: "I give you r
 10. **No README line about `-XX:+UseSerialGC`.** The game's `jvmargs-launcher.txt` has it, and the plan asks for a line telling players to remove it (halby measured a 0.5 s freeze after loads). Nothing in this work measured it: the rig starts its copies with the game's own settings and the stage's runs show no stall over 250 ms after a load with it. Advice to edit a game file needs our own measurement first; left for a playtest note.
 11. **Stage 6 was not started in the night run; it was done the next day.** That night's reason: the stage needs the ADR the plan asks for, and an ADR for a design nobody had built seemed to decide too much overnight. The owner disagreed: the delegation covered ADRs, and the stage should not have been skipped. On 2026-12-02 the owner approved ADR 0005 and asked for the whole stage. Its design differs from halby's: the citizen's own update can't be patched (SOS-108), so the stage moves a path's first leg to the step's end (6a) and the grid's collisions and presence lookups to the step workers (6b), every write on the simulation thread in entity order. 6a doesn't change the 52 callers: a request still answers at once, from the component test, and the walker waits for its leg.
 12. **Stage 7's hand-off is not merged.** halby's park/unpark hand-off between the update and GL threads (patch 80 extended) was built and measured: the same end hash, and no gain, neither in R (copy 1 139.0 s against 141.1 s, -1.5%, within noise) nor in a drawn 1280x720 game (57.6 s against 57.8 s for 20,000 steps). The plan's gate is +10% steps a second. The extended patch is kept in `build/syx/80-gl-jobs.stage7.patch` (not committed). Thread priorities, the 1 ms timer and the render savers were not tried: the measurement shows the frame isn't what limits the step rate at 25x.
-13. **Stage 8 is not run.** Its condition is the slowest path share over 20% behind the average in stage 6's profile. There is no stage 6; in SX2J's profile the three shares took 624, 508 and 429 samples, and share 0's count includes every step with one job, which runs on it alone, so no share is clearly over 20% behind. Jobs go to shares by index (every third), which balances the count.
+13. **Stage 8 is built and measured, not merged.** In the night run it wasn't run: there was no stage 6 profile to judge its condition by. After stage 6 the condition held (the slowest share 50% behind the mean), so the plan's rule was built: jobs by estimated cost. The only estimate a job carries, its distance, doesn't predict its time (correlation about 0.01), and the split made path time 7 to 10% worse. The 3% a perfect split would buy needs a split made as the jobs run, which the plan rules out until the jobs are proven independent of their share's scratch (a follow-up card).
 14. **No playtest pack yet.** Plan §6 and the pack routine both build a pack from merged main, and only the owner merges. Main has nothing for players since the 2026-11-29 pack, so a pack now would repeat it, and one from the unmerged branches could reach players before the owner has read the PRs. Both changelog entries are drafted in `C:\ClaudeFolder\modpack\DRAFT-2026-12-02-syxspeed.txt`, so the pack is one run of the routine after the merge.
 
 ## Baseline
@@ -366,7 +366,30 @@ What was built (halby's `glHandoffPark`, in patch 80's `CORE`): the updater park
 
 ## Stage 8. Path shares by cost
 
-**Result: not run (decision 13).**
+**Result: built and measured, not merged (decision 13).** The code is kept on branch `syxspeed-8` (commit `d3d163c`, stacked on stage 6).
+
+### The condition
+
+Stage 6's build with per-share timing added (S8M): over the rounds of more than one job, the slowest share took 0.336 ms a step and the mean share 0.223 ms, **50% behind**; the plan's condition is 20%. A step queues 4.8 jobs on average.
+
+### What was built
+
+`PathShares` (engine): the jobs by estimated cost, the costliest first, each to the share with the least estimated work so far; equal costs keep job i on share i % 3. The game's step queue (patch 35) gives each job's cost (the tiles between its start and destination, the only estimate a job carries) and runs the job the engine names. Unit tests for the rule (`PathSharesTest`) and the workers.
+
+### Tests
+
+| Run | Split | ms a step (copy 1 / 2) | Path ms a step | Slowest share / mean | End hash |
+|---|---|---|---|---|---|
+| S8A1 | by cost | 2.940 / 2.912 | 0.407 | 0.366 / 0.225 | `4715a68cba39d79a` |
+| S6P5 | index (stage 6) | 2.940 / 2.855 | 0.379 | | `4715a68cba39d79a` |
+| S8A2 | by cost | 2.936 / 2.885 | 0.411 | 0.371 / 0.226 | `4715a68cba39d79a` |
+| S6P6 | index (stage 6) | 2.928 / 2.907 | 0.369 | | `4715a68cba39d79a` |
+| S8D1 | by cost, with per-job timing | 2.948 / 2.884 | 0.407 | 0.364 / 0.225; best possible 0.248 | `4715a68cba39d79a` |
+| S8D2 | index, with per-job timing | 2.921 / 2.861 | 0.373 | 0.341 / 0.226; best possible 0.248 | `4715a68cba39d79a` |
+
+- **The estimate predicts nothing:** the correlation of a job's distance with its time is 0.002 to 0.023 over about 190,000 jobs a run. The split by it makes path time 7 to 10% worse than the index rule, which spreads consecutive jobs (often the same kind) over the three shares.
+- **What a perfect split would buy:** per round, max(longest job, mean share), summed: 0.248 ms a step against the index rule's 0.341, about 0.09 ms, 3% of the step. Only a split that balances as the jobs run (a shared job counter) could take it, and the plan keeps job-to-share fixed on purpose: if any job's answer depended on what its share's scratch held from earlier jobs, two PCs would part.
+- **Evidence for a later card:** under a completely different assignment of jobs to shares (S8A, S8D1) the end hash at step 40,000 is stage 6's own. The jobs' answers don't seem to depend on their share. Proving it (a verify mode that runs each job on two scratches and compares) would allow the shared counter.
 
 ## End of the plan: the tests in 5.4
 
