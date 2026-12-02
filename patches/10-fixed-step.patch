@@ -137,7 +137,7 @@ diff -ru -U2 a/game/GAME.java b/game/GAME.java
  	
  	public static void Warn(String s) {
 +	    if (sosdet.Hooks.uniformWarnings()) {
-+	    	LOG.err("SYX WARNING (SOSDET session, logged on every PC alike): " + s);
++	    	LOG.ln("SYX WARNING (SOSDET session, logged on every PC alike): " + s); // the log, not the error output: vanilla shows this only in DEVELOPER/DEBUG, and error output opens the error window at exit
 +	    	return; // SOSDET: never a pause or a throw that depends on this PC's DEVELOPER/DEBUG flags
 +	    }
  	    if (S.get().developer || S.get().debug) {
