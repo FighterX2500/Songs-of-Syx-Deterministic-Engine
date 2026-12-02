@@ -3050,7 +3050,7 @@ public final class Hooks {
         return Engine.session().ai().applier();
     }
 
-    /** The path finder keeps one scratch per share; job i of a step always runs on share i % PATH_SHARES. */
+    /** The path finder keeps one scratch per share; the engine says which share runs each job of a step (PathShares). */
     public static final int PATH_SHARES = PathWorkers.SHARES;
 
     /** True with a session: a path is never handed to the game's own path thread, which answers at no fixed step. */

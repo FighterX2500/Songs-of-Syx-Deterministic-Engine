@@ -9,16 +9,22 @@ class PathWorkersTest {
 
     /** Records which share ran each job; job {@code failing} throws. */
     private static final class Jobs implements PathQueue {
+        final int[] cost;
         final int[] share;
         final int[] runs;
         final int failing;
         int queued;
 
-        Jobs(int n, int failing) {
-            share = new int[n];
-            runs = new int[n];
+        Jobs(int[] cost, int failing) {
+            this.cost = cost;
+            share = new int[cost.length];
+            runs = new int[cost.length];
             this.failing = failing;
-            queued = n;
+            queued = cost.length;
+        }
+
+        Jobs(int n, int failing) {
+            this(new int[n], failing);
         }
 
         @Override
@@ -27,13 +33,16 @@ class PathWorkersTest {
         }
 
         @Override
-        public void run(int s, int shares) {
-            for (int i = s; i < queued; i += shares) {
-                share[i] = s;
-                runs[i]++;
-                if (i == failing) {
-                    throw new IllegalArgumentException("job " + i);
-                }
+        public int cost(int job) {
+            return cost[job];
+        }
+
+        @Override
+        public void run(int job, int s) {
+            share[job] = s;
+            runs[job]++;
+            if (job == failing) {
+                throw new IllegalArgumentException("job " + job);
             }
         }
 
@@ -44,7 +53,7 @@ class PathWorkersTest {
     }
 
     @Test
-    void everyJobRunsOnceOnItsFixedShareRoundAfterRound() {
+    void jobsOfEqualCostRunOnceEachOnShareIndexModSharesRoundAfterRound() {
         PathWorkers w = new PathWorkers();
         try {
             for (int round = 0; round < 50; round++) {
@@ -55,6 +64,24 @@ class PathWorkersTest {
                 for (int i = 0; i < n; i++) {
                     assertEquals(1, jobs.runs[i]);
                     assertEquals(i % PathWorkers.SHARES, jobs.share[i]);
+                }
+            }
+        } finally {
+            w.shutdown();
+        }
+    }
+
+    @Test
+    void aCostlyJobGetsAShareToItself() {
+        PathWorkers w = new PathWorkers();
+        try {
+            Jobs jobs = new Jobs(new int[] {0, 0, 0, 5000, 0, 0}, -1);
+            assertEquals(6, w.run(jobs));
+            int big = jobs.share[3];
+            for (int i = 0; i < 6; i++) {
+                assertEquals(1, jobs.runs[i]);
+                if (i != 3) {
+                    assertEquals(false, jobs.share[i] == big, "job " + i + " shares job 3's share");
                 }
             }
         } finally {

@@ -1,7 +1,7 @@
 diff -ru -U2 a/settlement/path/thread/FinderThread.java b/settlement/path/thread/FinderThread.java
 --- a/settlement/path/thread/FinderThread.java	2026-06-17 17:02:24.000000000 +0500
-+++ b/settlement/path/thread/FinderThread.java	2026-12-02 07:24:27.514871100 +0500
-@@ -19,7 +19,36 @@
++++ b/settlement/path/thread/FinderThread.java	2026-12-02 10:07:46.217143200 +0500
+@@ -19,7 +19,40 @@
  	private final static Worker[] works = new Worker[1];
  	private final Thread[] threads = new Thread[works.length];
  	
@@ -18,12 +18,16 @@ diff -ru -U2 a/settlement/path/thread/FinderThread.java b/settlement/path/thread
 +		}
 +
 +		@Override
-+		public void run(int share, int shares) {
++		public int cost(int job) {
++			ThreadPath t = stepPaths.get(job);
++			return Math.abs(t.dx - t.sx) + Math.abs(t.dy - t.sy);
++		}
++
++		@Override
++		public void run(int job, int share) {
 +			Worker w = stepWorkers[share];
-+			for (int i = share; i < stepJobs.size(); i += shares) {
-+				ThreadPath t = stepPaths.get(i);
-+				t.status = (byte) (stepJobs.get(i).doJob(w.pather, w.fin, t) ? 3 : 2);
-+			}
++			ThreadPath t = stepPaths.get(job);
++			t.status = (byte) (stepJobs.get(job).doJob(w.pather, w.fin, t) ? 3 : 2);
 +		}
 +
 +		@Override
@@ -38,7 +42,7 @@ diff -ru -U2 a/settlement/path/thread/FinderThread.java b/settlement/path/thread
  
  		
  		for (Worker w : works) {
-@@ -88,6 +117,27 @@
+@@ -88,6 +121,27 @@
  		t.dx = (short) dx;
  		t.dy = (short) dy;
  		t.full = full;
@@ -66,7 +70,7 @@ diff -ru -U2 a/settlement/path/thread/FinderThread.java b/settlement/path/thread
  		lock();
  		if (queueJob.hasRoom()) {
  			queueJob.add(job);
-@@ -178,6 +228,16 @@
+@@ -178,6 +232,16 @@
  			return status >= 1;
  		}
  		
@@ -85,7 +89,7 @@ diff -ru -U2 a/settlement/path/thread/FinderThread.java b/settlement/path/thread
  		}
 diff -ru -U2 a/settlement/path/thread/SFinderRequest.java b/settlement/path/thread/SFinderRequest.java
 --- a/settlement/path/thread/SFinderRequest.java	2025-03-25 09:52:14.000000000 +0500
-+++ b/settlement/path/thread/SFinderRequest.java	2026-12-02 07:24:27.512366200 +0500
++++ b/settlement/path/thread/SFinderRequest.java	2026-12-02 10:07:46.214181600 +0500
 @@ -85,7 +85,8 @@
  					return t;
  				}
@@ -98,7 +102,7 @@ diff -ru -U2 a/settlement/path/thread/SFinderRequest.java b/settlement/path/thre
  					int dy = d.y()+t.y();
 diff -ru -U2 a/settlement/path/thread/SPathFinderThread.java b/settlement/path/thread/SPathFinderThread.java
 --- a/settlement/path/thread/SPathFinderThread.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/settlement/path/thread/SPathFinderThread.java	2026-12-02 07:24:27.512366200 +0500
++++ b/settlement/path/thread/SPathFinderThread.java	2026-12-02 10:07:46.214181600 +0500
 @@ -56,7 +56,7 @@
  		
  		f.pushSloppy(startX, startY, 0);

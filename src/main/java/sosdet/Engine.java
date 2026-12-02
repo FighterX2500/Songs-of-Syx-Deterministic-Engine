@@ -2632,7 +2632,7 @@ public final class Engine {
         Session s = required();
         StepTimes t = s.times;
         return new Stats(s.clock.step(), s.streams.simulationDraws(), s.streams.foreignDraws(), s.pathJobs,
-                s.pathNanos, s.jobs.nanos.clone(), t.steps(), t.meanMs(), t.percentileMs(0.5), t.percentileMs(0.95), t.percentileMs(0.99),
+                s.pathNanos, s.paths.slowestNanos, s.paths.sharesNanos, s.paths.boundNanos, s.paths.costCorrelation(), s.jobs.nanos.clone(), t.steps(), t.meanMs(), t.percentileMs(0.5), t.percentileMs(0.95), t.percentileMs(0.99),
                 t.percentileMs(0.999), t.maxMs(), t.over100Ms(), t.over1S(), s.ai().mode(), s.ai().applied(),
                 s.ai().applied(AiEntry.ARTILLERY), s.ai().pending(), s.ai().appliedOrders(), s.ai().applied(AiEntry.COMMAND),
                 s.ai().commandsSkipped(), s.clock.agreedSpeed(),

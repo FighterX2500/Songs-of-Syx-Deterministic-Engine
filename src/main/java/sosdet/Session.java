@@ -3533,6 +3533,9 @@ final class Session {
         streams.resetCounts();
         pathJobs = 0;
         pathNanos = 0;
+        paths.slowestNanos = 0;
+        paths.sharesNanos = 0;
+        paths.boundNanos = 0;
         reportsTaken = 0;
         reportNanos = 0;
         reportMaxBytes = 0;
