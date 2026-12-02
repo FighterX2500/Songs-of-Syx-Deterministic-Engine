@@ -32,6 +32,9 @@ The phase is the release on the Steam Workshop (owner, 2026-11-01). Main is merg
 - **SOS-183, step 3:** where the split of the courts' day counters and the peace times began is not found. The playtest's host fought a local battle against raiders, one PC watched and one didn't; the hash now names those parts, so a rig run of that case would show the first split.
 - **Mod spec §16, a commander who drops out of a battle with allies:** settled for a local battle (their divisions go to the fighting player, owner 2026-11-19); still open for a battle every PC runs, where a removal ends the battle with no result.
 - **Plan 0022's limits (batch 15):** the rings keep seconds only (16,384 applied entries, 8,192 army orders) and the mod reads them a few times a second; `skipped` is per PC; a STOP and an order of the same army in the same step keep only the order. `TransferLog` still repeats a resync's re-applied transfers under new numbers (older than this batch; a follow-up).
+- **The SyxSpeed plan's open stages** ([report](syxspeed-report.md), 2026-12-02): stage 6 (citizens on threads: the first path leg a step later, then halby's parallel tick) needs its ADR and a batch of its own; stage 4's memos wait for SOS-259; the collision broadphase wasn't proven exact.
+- **SOS-259:** a full resync in plain city mode splits the copies about 20 to 133 steps later (the city report in force isn't in the resync), on main too.
+- **SOS-260:** the battle AI general's thread takes two thirds of a core with no battle (its offence planner).
 - **Reflection with no build-time test:** about 30 reflected members in `sosdet.game.cmd.Rooms` and the 8 field handles of `PlanStores` resolve only at run time. A test that resolves them against the game jar would catch a game change at build time.
 
 From the release audit of 2026-11-01, still open on main (checked 2026-11-23):
@@ -40,7 +43,7 @@ From the release audit of 2026-11-01, still open on main (checked 2026-11-23):
 - **Peer data:** `LocalTape`, `ViewCity`, `AiLog` and `CityReport` size arrays from lengths read off the network, so a bad length crashes the game instead of dropping that PC. Low risk between friends, since the lobby compares builds.
 - **A trade round twice:** `TradeManager.sosdetOtherHumans` skips slot 0 rather than the human `FACTIONS.player()` trades as, so once slot 0 is eliminated one human trades twice a round. It is deterministic.
 - **Null crash:** `GameInputs.applyGlobalEvent` throws when a data mod removes one of the two storm events (`Events.byKey` gives null for the twin).
-- **Plausible, not proven:** `RDDistance`'s per-human slices go stale after a load if a world event reads them before `FACTIONS` updates; `HeldTxn` resolves an army supply by index, so an index reused during a freeze could hit the wrong army; a removed ally's disbanded army stays in a local battle's saved sides (`Side.div` is null-safe, the rest of `afterBattle` wasn't traced); `36-path-heap`'s tie-break wasn't proved equal to vanilla's tree, so single-player paths could differ; SyxSpeed is credited in that patch but not in THIRD-PARTY-NOTICES.md, and whether any code was taken needs confirming.
+- **Plausible, not proven:** `RDDistance`'s per-human slices go stale after a load if a world event reads them before `FACTIONS` updates; `HeldTxn` resolves an army supply by index, so an index reused during a freeze could hit the wrong army; a removed ally's disbanded army stays in a local battle's saved sides (`Side.div` is null-safe, the rest of `afterBattle` wasn't traced); `36-path-heap`'s tie-break wasn't proved equal to vanilla's tree, so single-player paths could differ. (SyxSpeed is now in THIRD-PARTY-NOTICES.md, from the SyxSpeed plan's stage 1.)
 
 ## 4. Owner decisions
 

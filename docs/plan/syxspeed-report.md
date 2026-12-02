@@ -2,6 +2,26 @@
 
 The plan is [0023-syxspeed.md](0023-syxspeed.md). Started 2026-12-02 02:01, overnight, the owner away; branch `syxspeed` (worktree `SOSDET-wt\syxspeed`). halby's code is read in `C:\ClaudeFolder\SYXSPEED\decompiled-2026-11-25\`; file and line references below are into that folder.
 
+## Summary
+
+**The step: 3.562 / 3.537 ms to 3.228 / 3.173 ms on Mogus-72 (copies 1 / 2), -9.4% / -10.3%, bit-identical to the baseline** (the same end hash at 40,000 steps, and 200,000 steps with no desync). The plan's target, -40% (about 2.0 ms), is not met: the big part of it, citizens on threads (stage 6), was not started (decision 11).
+
+| | Result |
+|---|---|
+| Stage 1, the flat-array component search (patch 37) | merged: -5.9%, 0 mismatches in 111,719 verified searches |
+| Stage 2, exact search caches (patches 37, 38) | merged below its 3% gate: -2.6% (decision 4), 0 mismatches in 17,694 verified hits |
+| Stage 1b, two hoists from the profile | merged: -1.6%, path jobs -10% |
+| Stage 3, collision and small caches | nothing ported: no exact item over 1% (decision 7) |
+| Stage 4, behaviour-changing memos | not ported: its resync gate can't be checked while SOS-259 is open (decision 8) |
+| Stage 5, hitches (patch 39, the minimap at load) | merged: no stall over 250 ms after a load (was 378 ms), saves 1.6 s to 1.0 s, a save stopped midway leaves no broken file |
+| Stage 6, citizens on threads | not started: needs its ADR and a batch of its own (decision 11) |
+| Stage 7, the frame | built, no gain measured, not merged (decision 12) |
+| Stage 8, path shares by cost | not run: its condition isn't met (decision 13) |
+
+**Where the time is now** (SX1b, copy 1, 3.139 ms of profiled step): citizens 1.569 ms (50%), the rig's own scripts 0.473 ms (15%: its per-step city hash, which players don't run, decision 6), path jobs 0.368 ms (12%), the rest of the city 0.285 ms, world and the rest 0.44 ms. Inside the citizens: the AI's next state, a path's first leg and collisions (SX2J's profile, below). What is left to take is what stage 6 is for.
+
+**Left open:** stage 6's ADR and batch; stage 4 with SOS-259; a collision broadphase proven exact (SOS-254's comment); the battle AI general's CPU use with no battle (SOS-260); a real playtest of this build (5.4's last row).
+
 ## Progress
 
 Kept current so that a restart (after a usage limit) knows where the work stopped.
@@ -18,7 +38,7 @@ Kept current so that a restart (after a usage limit) knows where the work stoppe
 | 6. Parallel citizens | not started: needs its ADR and a batch of its own (decision 11) |
 | 7. Frame | built and measured, not merged: no gain (decision 12) |
 | 8. Path shares | not run: its condition isn't met (decision 13) |
-| End tests | next |
+| End tests | done: long run, raid3, save 94 and two PCs passed (section "End of the plan") |
 
 ## Decisions
 
@@ -26,7 +46,6 @@ The owner delegated every decision for this run (2026-12-01 20:11: "I give you r
 
 1. **Run R is plain city mode, not own-city mode.** The plan's R says "own-city mode" (SOS-106's `--follow`). In that mode the copies compare only the world hash, since each follower's city differs from the host's at once, and the rig refuses `--resync` there, which 5.2's second check needs. A change to citizens and path search shows only in the city. So R is `rig.py city --save Mogus-72-19f86f1e048-47002c-0-121c.save --no-invade --copies 2 --speeds 25,25 --steps 40000`, with `wprofile` on both copies every minute (`build/syx/prof.txt`): the copies run the same city and compare it every step. The step's mean is therefore not SOS-106's 3.34 ms; the baseline below is the reference for every stage.
 2. **Stage 0 (owner decision 1): not run.** SyxSpeed alone has no way to load a save without clicks (no autoload in his lab or autopilot: `speedup/lab/Autopilot.java` reads its plan, speed and `deterministic=`, but starts nothing), and SOSDET's rig autoload (`patches/90-autoload.patch`) needs SOSDET, which the stage excludes. Stage 6's own gate (copies at 1, 3 and 8 workers compared every 30 steps, then the laptop) is the stronger proof the stage 0 run was meant to preview. Stage 0 is written up from halby's code instead.
-
 3. **"Same after a load" is checked against main, not copy against copy.** A full resync in plain city mode splits main itself (SXBr: the copies differ from step 20,133 after `--resync 20000`; filed as SOS-259, outside this plan). `--run-on` doesn't help: the engine holds every copy at its own desync, so a run can't go past it. So for each stage the same resync run goes on main and on the stage, and each copy is compared with the same copy on main at every step both reached (to the engine's hold, about 300 steps past the load). Equal on both copies means the stage's caches, emptied by the load on copy 1 and full from 200 steps later on copy 2, changed nothing. The copies' own split stays SOS-259's.
 4. **Stage 2 is kept although its step figure is 2.6%, not 3%.** It measured -2.0% (copy 1) and -3.2% (copy 2) against stage 1; two runs of the same code agree to about 1% (SOS-106). It is exact (equal to the baseline's end hash, 17,451 cache hits verified), slows nothing, and the plan's targets are cumulative. The plan's rule ("or the stage isn't merged") is for a stage that buys nothing; this one buys about its figure within noise.
 5. **Stage 1b: two exact hoists found by profiling, added after stage 2.** A JFR profile of stage 2 (below) showed the destination test in `findDest` and the presence reports' lookups as hot. Both are halby's (`destStencilHoist`, `presenceLookupOnce`) and belong to stage 1's search; they went in as their own commit with their own run.
@@ -274,6 +293,16 @@ Acceptance (5.3): no main-thread stall over 250 ms in the 30 s after a load **pa
 
 Lockstep: neither change runs in the step or writes simulation state; the end hashes are the same with and without them.
 
+### Review
+
+- **Determinism:** the minimap's update writes its texture and its own chunk marks, nothing hashed or saved; it is the call step 1 made anyway, a few frames earlier. Patch 39 runs outside the step (a save holds the step) and changes only files.
+- **Where `loadEnd` runs:** on the thread that loads; the minimap's pixel uploads are GL jobs, done at once on the GL thread or handed to it from the simulation thread, as at step 1 before.
+- **The move on Windows:** a file just written can be held for a moment by a virus scanner (this PC runs Avast) as well as by a writer `zip` stopped waiting for; the move is tried again every 50 ms for up to a minute, then fails as vanilla's save fails (`null`, and the mod's `saveGame` throws). A temporary file left by a failed or stopped save is replaced by the next save of that name and never listed.
+- **Memory without the two collections:** the save's buffer (120 bytes a tile) stays until the next collection; the heap is 4 GB (`jvmargs-launcher.txt`), and the engine's resync saves already allocate the same buffer without collecting.
+- **Design:** the minimap call sits in `Hooks.loadEnd` with the other "the new game is set" work rather than in a class of its own (one line); patch 39 keeps `GameSaver.save`'s contract, so no caller changed.
+- **Compared with halby:** his `LoadPrewarm` fills many caches, none of which showed after a load here; his `SyxSaveHooks` adds the background write (decision 9), the kept old save (`saveKeepOld`, the same idea as the move) and the buffer sized from the last save (not taken).
+- **Problems met:** the rig's `game-save` runs between steps, so the stall sampler didn't see the save; the rig now notes the save's time itself. The kill test's first try matched no process (a doubled backslash in the match string).
+
 ## Stage 6. Citizens on threads
 
 **Result: not started (decision 11).** No ADR was written: it would record a design nobody has built or measured.
@@ -302,3 +331,20 @@ What was built (halby's `glHandoffPark`, in patch 80's `CORE`): the updater park
 ## Stage 8. Path shares by cost
 
 **Result: not run (decision 13).**
+
+## End of the plan: the tests in 5.4
+
+Every run on the final build (stage 5's commit and the docs after it; stage 7's hand-off taken out again). The mod: SOSGSGMP main (`a5406f2`) built against this engine jar (`compileJava compileTestJava`, then `build`: passed), plus one test-tool fix (below).
+
+| Test | Command | Result |
+|---|---|---|
+| Long run | `rig.py city`, Mogus-72, two copies at 25x, 200,000 steps (SXL) | **PASS:** identical to step 200,000, 6,666 engine hashes compared, none missed |
+| Long run through a resync | the same with `--resync 100000` on this branch (SXLr) and on main (SXBLr) | **PASS as decision 3 defines it:** each copy equal to main's same copy at every step both reached (copy 1 to 100,320, copy 2 to 100,455). The copies split from each other at step 100,003 on both builds (SOS-259) |
+| Raider attack | `tools\raid3.py prep`, then `run` (SOSGSGMP), scratch data folder with both mods installed | **PASS:** the same hashes in all three games to step 16,200, no desync; BATTLE_START, VIEW_START, VIEW_END and BATTLE_END opened and closed on every game (loading windows 10.8 to 12.4 s) |
+| Save 94 | `tools\twopc.py --here --mods-from <SOSDET-wt\syxspeed> --campaign 6a3dfa272df0eaf1:94 --battles auto --speed 25 --steps 9000` | **PASS:** three games resumed the three-player campaign and kept the same hashes to step 9,000 (45 hash lines), no desync, no crash. No battle prompt came up in those steps, and stationing needs a player: both are for the owner's session |
+| Two PCs | `tools\twopc.py --mods-from <SOSDET-wt\syxspeed> --steps 9000 --speed 10`, the joiner on the laptop | **PASS:** a new two-player game, the joiner on the laptop: 15 common hash steps to step 9,000, 0 differ, no desync, no crash file |
+| Playtest | the next playtest's logs | not yet |
+
+**A test-tool fix found on the way:** `twopc.py --campaign` looked for a joining player's record next to its saves, in `reports\<campaign>\<player>\`; since the data folders' layout 2 (SOSGSGMP #131) the records are in `logs\<campaign>\<player>\`. It now looks in both (SOSGSGMP, `tools/twopc.py`).
+
+**Targets (5.5):** the step -40% is **not met** (-9.4% / -10.3%); the summary says where the time is. Spec §13's 5x for a 10,000-person city in a two-PC session was not measured (Mogus-72 has 4,200 people). Single player: stages 1, 2, 1b and 5 leave it unchanged (the same end hashes as the baseline); stage 4, the only one that would change it, wasn't ported.
