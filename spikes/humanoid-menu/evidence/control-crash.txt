@@ -1,0 +1,167 @@
+
+|-------------------|
+|     ERROR LOG     |
+|-------------------|
+java.lang.ExceptionInInitializerError
+	at java.base/java.lang.Class.forName0(Native Method)
+	at java.base/java.lang.Class.forName(Unknown Source)
+	at java.base/java.lang.Class.forName(Unknown Source)
+	at script.ScriptLoad$Init.processJarEntry(ScriptLoad.java:186)
+	at script.ScriptLoad$Init.compileScripts(ScriptLoad.java:76)
+	at script.ScriptLoad.getAll(ScriptLoad.java:41)
+	at script.ScriptEngine.getAll(ScriptEngine.java:90)
+	at menu.ScRandom$Scripts.<init>(ScRandom.java:260)
+	at menu.ScRandom.<init>(ScRandom.java:222)
+	at menu.Menu.<init>(Menu.java:92)
+	at menu.Menu.make(Menu.java:68)
+	at menu.Menu$2.getState(Menu.java:60)
+	at snake2d.Updater.run(Updater.java:39)
+Caused by: java.lang.NullPointerException: Cannot read field 'secondsPerHour' because 'game.time.TIME.t' is null
+	at game.time.TIME.secondsPerHour(TIME.java:240)
+	at settlement.entity.humanoid.Humanoid$HumanoidResource.<clinit>(Humanoid.java:589)
+	... 13 more
+Time until crash: 0.0
+MEM DIAGNOSE
+--JRE Memory
+--JRE Total: 499
+--JRE Free: 368
+--JRE Used: 131
+--JRE Max: 3998
+--JRE Memory After GC
+--JRE Total: 499
+--JRE Free: 474
+--JRE Used: 25
+--JRE Max: 3998
+NVIDIA: 
+--GPU Dedicated: 8388608
+--GPU Total Available: 8388608
+--GPU Current Available: 7454100
+--GPU Evictions: 4
+--GPU Evicted: 61440
+ATI: 
+--Renderbuffer Free: 0
+--Texture Free: 0
+--Vbo Free: 0
+
+
+|-------------------|
+|      STD OUT      |
+|-------------------|
+
+[GAME] (init.MainProcess.java:24)
+[24]  *******************************
+[25]  * GAME 0.71.44
+[26]  *******************************
+
+[GAME] (init.paths.PATHS.java:94)
+[94]  INITING PATHS
+[98]  MODS
+[107] SOSDET 71 SOSDET
+      SOSDET rig 71 SOSDET-rig
+[130] hash: -822446116
+[131] texture cache: 4096
+[172] PATHS
+[174] C:\ClaudeFolder\SOSDET-wt\spike-humanoid\build\rig\inst\1\songsofsyx\mods\SOSDET\V71
+      C:\ClaudeFolder\SOSDET-wt\spike-humanoid\build\rig\inst\1\songsofsyx\mods\SOSDET-rig\V71
+      /data
+
+[SNAKE2D] SYSTEM INFO
+[SNAKE2D] ---Running on a: Windows 10, amd64 Platform. WINDOWS
+[SNAKE2D] ---jre: 21.0.11 bits: 64
+[SNAKE2D] ---charset: UTF-8
+[SNAKE2D] ---Processors avalible: 12
+[SNAKE2D] ---JRE Memory
+[SNAKE2D]       Total: 499
+[SNAKE2D]       Free: 469
+[SNAKE2D]       Used: 30
+[SNAKE2D]       Max: 3998
+[SNAKE2D] ---JRE Input Arguments : : -Xms512m, -Xmx4096m, -XX:+UseCompressedOops, -Dfile.encoding=UTF-8, -Dfml.earlyprogresswindow=false, -XX:+UseSerialGC, 
+[SNAKE2D] ---JRE cp : : C:\ClaudeFolder\Songs of Syx\base\script\000_Tutorial.jar;C:\ClaudeFolder\Songs of Syx\base\script\001_Tutorial.jar;C:\ClaudeFolder\SOSDET-wt\spike-humanoid\build\rig\inst\1\songsofsyx\mods\SOSDET\V71\script\SOSDET.jar;C:\ClaudeFolder\SOSDET-wt\spike-humanoid\build\rig\inst\1\songsofsyx\mods\SOSDET-rig\V71\script\SOSDET-rig.jar;C:\ClaudeFolder\Songs of Syx\SongsOfSyx.jar, 
+[SNAKE2D] ------------------------
+
+[SNAKE2D] DISPLAYS
+[SNAKE2D] DISPLAY 0 ( 2560x1440@165Hz ) : 
+ | 640x480@59Hz | 640x480@60Hz | 640x480@100Hz | 640x480@119Hz | 640x480@120Hz | 640x480@144Hz | 640x480@165Hz | 720x480@59Hz | 720x480@60Hz | 720x480@100Hz | 720x480@119Hz | 720x480@120Hz | 720x480@144Hz | 720x480@165Hz | 720x576@60Hz | 720x576@100Hz | 720x576@119Hz | 720x576@120Hz | 720x576@144Hz | 720x576@165Hz | 800x600@60Hz | 800x600@100Hz | 800x600@119Hz | 800x600@120Hz | 800x600@144Hz | 800x600@165Hz | 1176x664@59Hz | 1176x664@60Hz | 1176x664@100Hz | 1176x664@119Hz | 1176x664@120Hz | 1176x664@144Hz | 1176x664@165Hz | 1024x768@60Hz | 1024x768@100Hz | 1024x768@119Hz | 1024x768@120Hz | 1024x768@144Hz | 1024x768@165Hz | 1280x720@59Hz | 1280x720@60Hz | 1280x720@100Hz | 1280x720@119Hz | 1280x720@120Hz | 1280x720@144Hz | 1280x720@165Hz | 1280x768@60Hz | 1280x768@100Hz | 1280x768@119Hz | 1280x768@120Hz | 1280x768@144Hz | 1280x768@165Hz | 1152x864@60Hz | 1152x864@100Hz | 1152x864@119Hz | 1152x864@120Hz | 1152x864@144Hz | 1152x864@165Hz | 1280x800@60Hz | 1280x800@100Hz | 1280x800@119Hz | 1280x800@120Hz | 1280x800@144Hz | 1280x800@165Hz | 1360x768@60Hz | 1360x768@100Hz | 1360x768@119Hz | 1360x768@120Hz | 1360x768@144Hz | 1360x768@165Hz | 1366x768@60Hz | 1366x768@100Hz | 1366x768@119Hz | 1366x768@120Hz | 1366x768@144Hz | 1366x768@165Hz | 1280x960@60Hz | 1280x960@100Hz | 1280x960@119Hz | 1280x960@120Hz | 1280x960@144Hz | 1280x960@165Hz | 1440x900@60Hz | 1440x900@100Hz | 1440x900@119Hz | 1440x900@120Hz | 1440x900@144Hz | 1440x900@165Hz | 1280x1024@60Hz | 1280x1024@100Hz | 1280x1024@119Hz | 1280x1024@120Hz | 1280x1024@144Hz | 1280x1024@165Hz | 1600x900@60Hz | 1600x900@100Hz | 1600x900@119Hz | 1600x900@120Hz | 1600x900@144Hz | 1600x900@165Hz | 1400x1050@59Hz | 1400x1050@60Hz | 1400x1050@100Hz | 1400x1050@119Hz | 1400x1050@120Hz | 1400x1050@144Hz | 1400x1050@165Hz | 1440x1080@59Hz | 1440x1080@60Hz | 1440x1080@100Hz | 1440x1080@119Hz | 1440x1080@120Hz | 1440x1080@144Hz | 1440x1080@165Hz | 1600x1024@59Hz | 1600x1024@60Hz | 1600x1024@100Hz | 1600x1024@119Hz | 1600x1024@120Hz | 1600x1024@144Hz | 1600x1024@165Hz | 1680x1050@59Hz | 1680x1050@60Hz | 1680x1050@100Hz | 1680x1050@119Hz | 1680x1050@120Hz | 1680x1050@144Hz | 1680x1050@165Hz | 1600x1200@60Hz | 1600x1200@120Hz | 1600x1200@144Hz | 1600x1200@165Hz | 1920x1080@59Hz | 1920x1080@60Hz | 1920x1080@100Hz | 1920x1080@119Hz | 1920x1080@120Hz | 1920x1080@144Hz | 1920x1080@165Hz | 1920x1200@60Hz | 1920x1200@120Hz | 1920x1200@144Hz | 1920x1200@165Hz | 1920x1440@59Hz | 1920x1440@60Hz | 1920x1440@75Hz | 1920x1440@120Hz | 1920x1440@144Hz | 1920x1440@165Hz | 2560x1440@59Hz | 2560x1440@60Hz | 2560x1440@75Hz | 2560x1440@120Hz | 2560x1440@144Hz | 2560x1440@165Hz | 3620x2036@59Hz | 3620x2036@60Hz | 3620x2036@75Hz | 3620x2036@120Hz | 3620x2036@144Hz | 3620x2036@165Hz
+[SNAKE2D] DISPLAY 1 ( 1080x1920@165Hz ) : 
+ | 480x640@59Hz | 480x640@60Hz | 480x640@72Hz | 480x640@75Hz | 480x640@120Hz | 480x640@144Hz | 480x640@165Hz | 480x720@59Hz | 480x720@60Hz | 480x720@120Hz | 480x720@144Hz | 480x720@165Hz | 576x720@50Hz | 576x720@120Hz | 576x720@144Hz | 576x720@165Hz | 600x800@56Hz | 600x800@60Hz | 600x800@72Hz | 600x800@75Hz | 600x800@120Hz | 600x800@144Hz | 600x800@165Hz | 664x1176@50Hz | 664x1176@59Hz | 664x1176@60Hz | 664x1176@120Hz | 664x1176@144Hz | 664x1176@165Hz | 768x1024@60Hz | 768x1024@70Hz | 768x1024@75Hz | 768x1024@120Hz | 768x1024@144Hz | 768x1024@165Hz | 720x1280@50Hz | 720x1280@59Hz | 720x1280@60Hz | 720x1280@120Hz | 720x1280@144Hz | 720x1280@165Hz | 768x1280@60Hz | 768x1280@75Hz | 768x1280@120Hz | 768x1280@144Hz | 768x1280@165Hz | 864x1152@60Hz | 864x1152@75Hz | 864x1152@120Hz | 864x1152@144Hz | 864x1152@165Hz | 800x1280@60Hz | 800x1280@75Hz | 800x1280@120Hz | 800x1280@144Hz | 800x1280@165Hz | 768x1360@60Hz | 768x1360@120Hz | 768x1360@144Hz | 768x1360@165Hz | 768x1366@60Hz | 768x1366@120Hz | 768x1366@144Hz | 768x1366@165Hz | 960x1280@60Hz | 960x1280@75Hz | 960x1280@120Hz | 960x1280@144Hz | 960x1280@165Hz | 900x1440@60Hz | 900x1440@120Hz | 900x1440@144Hz | 900x1440@165Hz | 1024x1280@60Hz | 1024x1280@75Hz | 1024x1280@120Hz | 1024x1280@144Hz | 1024x1280@165Hz | 900x1600@59Hz | 900x1600@60Hz | 900x1600@120Hz | 900x1600@144Hz | 900x1600@165Hz | 1050x1400@59Hz | 1050x1400@60Hz | 1050x1400@120Hz | 1050x1400@144Hz | 1050x1400@165Hz | 1080x1440@23Hz | 1080x1440@24Hz | 1080x1440@50Hz | 1080x1440@59Hz | 1080x1440@60Hz | 1080x1440@120Hz | 1080x1440@144Hz | 1080x1440@165Hz | 1024x1600@59Hz | 1024x1600@60Hz | 1024x1600@120Hz | 1024x1600@144Hz | 1024x1600@165Hz | 1050x1680@59Hz | 1050x1680@60Hz | 1050x1680@120Hz | 1050x1680@144Hz | 1050x1680@165Hz | 1080x1920@23Hz | 1080x1920@24Hz | 1080x1920@50Hz | 1080x1920@59Hz | 1080x1920@60Hz | 1080x1920@120Hz | 1080x1920@144Hz | 1080x1920@165Hz
+[SNAKE2D] ------------------------
+
+[SNAKE2D] SETTINGS
+[SNAKE2D] Debug: false
+[SNAKE2D] Native Screen: 1280x768
+[SNAKE2D] Display: 1280x720@165Hz
+[SNAKE2D] Full: false
+[SNAKE2D] Mode: 1
+[SNAKE2D] Fit: true
+[SNAKE2D] Linear: true
+[SNAKE2D] VSync: true
+[SNAKE2D] ------------------------
+
+[SNAKE2D] GRAPHICS
+[SNAKE2D] ---attempting resolution: 1280x720, 165Hz, windowed, monitor 0 (Generic PnP Monitor)
+[SNAKE2D] ---Setting FPS to 165
+[SNAKE2D] ---'Adaptive' Vsync enabled (1)
+[SNAKE2D] ---created resolution: 2560x1440, 165Hz, vsync: -1
+[SNAKE2D] ---LWJGL: 3.4.1-snapshot
+[SNAKE2D] ---GLFW: 3.5.0 Win32 WGL Null EGL OSMesa VisualC DLL
+[SNAKE2D] OPEN_GL
+[SNAKE2D] ---FB size: 1280x720
+[SNAKE2D] ---FB Red Bits: 8
+[SNAKE2D] ---FB Green Bits: 8
+[SNAKE2D] ---FB Blue Bits: 8
+[SNAKE2D] ---FB Alpha Bits: 8
+[SNAKE2D] ---FB Samples: 0
+[SNAKE2D] ---Max Texture Dim: 32768
+[SNAKE2D] ---Version: 3.3.0 NVIDIA 616.92
+[SNAKE2D] ---SL Version: 3.30 NVIDIA via Cg compiler
+[SNAKE2D] ---Max Vert: 1048576
+[SNAKE2D] ---glRenderer: NVIDIA Corporation, NVIDIA GeForce RTX 3060 Ti/PCIe/SSE2
+[SNAKE2D] ---Forward compatible: true
+[SNAKE2D] ------------------------
+
+[SNAKE2D] ---BLIT: 1280x720
+[SNAKE2D] ------------------------
+
+[SNAKE2D] SHADERS: 
+[SNAKE2D]  class snake2d.Shader: 1, 
+[SNAKE2D]  class snake2d.Shader: 5, 
+[SNAKE2D]  class snake2d.Shader: 9, 
+[SNAKE2D]  class snake2d.Shader: 12, 
+[SNAKE2D]  class snake2d.Shader: 16, 
+[SNAKE2D]  class snake2d.Shader: 19, 
+[SNAKE2D]  class snake2d.Shader: 23, 
+[SNAKE2D]  class snake2d.Shader: 27, 
+[SNAKE2D]  class snake2d.Shader: 31, 
+[SNAKE2D] ------------------------
+
+[SNAKE2D] SOUND
+[SNAKE2D] ---AL version : 1.1 ALSOFT 1.25.1
+[SNAKE2D] ---AL vendor : OpenAL Community
+[SNAKE2D] ---AL renderer : OpenAL Soft
+[SNAKE2D] ---OpenALC10: true
+[SNAKE2D] ---OpenALC11: true
+[SNAKE2D] ---ALC_FREQUENCY: 48000Hz
+[SNAKE2D] ---ALC_REFRESH: 100Hz
+[SNAKE2D] ---ALC_SYNC: false
+[SNAKE2D] ---Created Mono Sources : 10
+[SNAKE2D] ---Created Stereo Sources : 6
+[SNAKE2D] ------------------------
+
+
+[GAME] (util.spritecomposer.Optimizer.java:58)
+[58]  TILE OPTIMIZING
+
+[GAME] (util.spritecomposer.Optimizer.java:243)
+[243] tile 8: 1536 cropped: 692 opaque: 1096, 
+      tile 16: 1792 cropped: 1575 opaque: 266, 
+      tile 24: 512 cropped: 440 opaque: 80, 
+      tile 32: 4096 cropped: 453 opaque: 3611, 
+[SNAKE2D] [RND] ---Initiating random, seed: 8362464140165845406
+[SNAKE2D]  class snake2d.Shader: 35, 
+
+[GAME] (script.ScriptLoad.java:157)
+[157] loading script jar 000_Tutorial
+      loading script jar 001_Tutorial
+      loading script jar SOSDET
+[SNAKE2D] ERROR IN UPDATER DETECTED
+

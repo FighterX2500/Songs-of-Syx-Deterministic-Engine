@@ -1,0 +1,18 @@
+diff -ru -U2 a/settlement/entity/humanoid/ai/main/AIManager.java b/settlement/entity/humanoid/ai/main/AIManager.java
+--- a/settlement/entity/humanoid/ai/main/AIManager.java	2026-06-17 18:22:10.000000000 +0500
++++ b/settlement/entity/humanoid/ai/main/AIManager.java	2026-12-02 09:35:07.697008900 +0500
+@@ -1,4 +1,5 @@
+ package settlement.entity.humanoid.ai.main;
++// SOSDET spike: shipped to prove it survives the menu
+ 
+ import static settlement.main.SETT.ENTITIES;
+ import static settlement.main.SETT.THINGS;
+diff -ru -U2 a/settlement/stats/Induvidual.java b/settlement/stats/Induvidual.java
+--- a/settlement/stats/Induvidual.java	2026-06-13 10:09:20.000000000 +0500
++++ b/settlement/stats/Induvidual.java	2026-12-02 09:35:07.698005500 +0500
+@@ -1,4 +1,5 @@
+ package settlement.stats;
++// SOSDET spike: shipped to prove it survives the menu
+ 
+ import java.io.IOException;
+ import java.io.ObjectInputStream;

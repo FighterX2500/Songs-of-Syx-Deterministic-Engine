@@ -1,0 +1,39 @@
+diff -ru -U2 a/settlement/entity/humanoid/ai/main/AIManager.java b/settlement/entity/humanoid/ai/main/AIManager.java
+--- a/settlement/entity/humanoid/ai/main/AIManager.java	2026-06-17 18:22:10.000000000 +0500
++++ b/settlement/entity/humanoid/ai/main/AIManager.java	2026-12-02 09:35:07.964608100 +0500
+@@ -1,4 +1,5 @@
+ package settlement.entity.humanoid.ai.main;
++// SOSDET spike: shipped to prove it survives the menu
+ 
+ import static settlement.main.SETT.ENTITIES;
+ import static settlement.main.SETT.THINGS;
+diff -ru -U2 a/settlement/entity/humanoid/Humanoid.java b/settlement/entity/humanoid/Humanoid.java
+--- a/settlement/entity/humanoid/Humanoid.java	2026-06-29 10:56:26.000000000 +0500
++++ b/settlement/entity/humanoid/Humanoid.java	2026-12-02 09:35:07.963642800 +0500
+@@ -53,7 +53,7 @@
+ 
+ public class Humanoid extends ENTITY implements DRAGGABLE{
+ 	
+-	public final static int WORK_TICKS = 16*TIME.workHours()/TIME.hoursPerDay();
++	public final static int WORK_TICKS = 16*(init.constant.Config.sett().hoursPerDay*8/16)/init.constant.Config.sett().hoursPerDay; // SOSDET spike: menu-safe
+ 	public final static double WORK_PER_DAY = WORK_TICKS/16.0;
+ 	public final static double WORK_PER_DAYI = 1.0/WORK_PER_DAY;
+ 	
+@@ -586,7 +586,7 @@
+ 
+ 		public final static int updatesPerDay = 16;
+ 		public final static double updatesPerDayI = 1.0/updatesPerDay;
+-		public final static double updateDelta = (TIME.secondsPerHour()*TIME.hoursPerDay() / updatesPerDay);
++		public final static double updateDelta = (init.constant.Config.sett().secondsPerHour*init.constant.Config.sett().hoursPerDay / updatesPerDay); // SOSDET spike
+ 		public final static int byteDelta = 256 / updatesPerDay;
+ 		public static CAUSE_LEAVE dead;
+ 		public static boolean deadGore;
+diff -ru -U2 a/settlement/stats/Induvidual.java b/settlement/stats/Induvidual.java
+--- a/settlement/stats/Induvidual.java	2026-06-13 10:09:20.000000000 +0500
++++ b/settlement/stats/Induvidual.java	2026-12-02 09:35:07.964608100 +0500
+@@ -1,4 +1,5 @@
+ package settlement.stats;
++// SOSDET spike: shipped to prove it survives the menu
+ 
+ import java.io.IOException;
+ import java.io.ObjectInputStream;
