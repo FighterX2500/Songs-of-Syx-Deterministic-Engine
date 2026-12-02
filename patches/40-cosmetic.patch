@@ -204,7 +204,7 @@ diff -ru -U2 a/settlement/room/service/hygine/well/Constructor.java b/settlement
  	protected Constructor(ROOM_WELL blue, RoomInitData init)
 diff -ru -U2 a/settlement/thing/ThingsCorpses.java b/settlement/thing/ThingsCorpses.java
 --- a/settlement/thing/ThingsCorpses.java	2026-06-18 21:14:04.000000000 +0500
-+++ b/settlement/thing/ThingsCorpses.java	2026-10-24 21:16:09.034764900 +0500
++++ b/settlement/thing/ThingsCorpses.java	2026-11-29 16:31:50.662399100 -0500
 @@ -195,7 +195,9 @@
  		return holder.getNext(corpse);
  	}
@@ -215,6 +215,29 @@ diff -ru -U2 a/settlement/thing/ThingsCorpses.java b/settlement/thing/ThingsCorp
  	
  	final class SpecialHolder {
  		
+@@ -405,6 +407,7 @@
+ 				if (!indu.race().physics.decays) {
+ 					decay = 0;
+ 				}
++				if (!sosdet.Hooks.outsideStep()) // SOSDET: drawing wrote the corpse's saved dirtiness on the PC that drew it
+ 				STATS.NEEDS().DIRTINESS.setD(indu, decay);
+ 
+ 				if (intact)
+@@ -417,11 +420,14 @@
+ 				
+ 				int d = (int)(5*decay);
+ 				if (d > 0) {
++					float sosdetFly = flyTimer; // SOSDET: the saved buzz timer moved only while drawn; with a session on a timer of this PC's own
++					flyTimer = sosdet.Hooks.drawTimer(this, sosdetFly);
+ 					flyTimer += ds*decay;
+ 					if (flyTimer >= 0) {
+ 						this.flyTimer = -RND.rFloat(15f);
+ 						SETT.THINGS().corpses.soundDecay.rnd(indu.race(), hitbox);
+ 					}
++					flyTimer = sosdet.Hooks.drawTimerEnd(this, flyTimer, sosdetFly);
+ 					ThingsCorpses.flies.render(ran, d, x, y);
+ 				}
+ 			}
 diff -ru -U2 a/settlement/thing/pointlight/FireSparks.java b/settlement/thing/pointlight/FireSparks.java
 --- a/settlement/thing/pointlight/FireSparks.java	2025-09-12 16:12:40.000000000 +0500
 +++ b/settlement/thing/pointlight/FireSparks.java	2026-10-24 21:16:09.034764900 +0500

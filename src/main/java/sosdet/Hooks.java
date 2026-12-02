@@ -3284,6 +3284,32 @@ public final class Hooks {
         return localViewOpen;
     }
 
+    /** Each animal's animation timer and each corpse's fly-buzz timer as this PC draws them; the saved ones are the simulation's. */
+    private static final java.util.WeakHashMap<Object, Float> DRAW_TIMERS = new java.util.WeakHashMap<>();
+
+    /**
+     * Before an animal is drawn: the animation timer to draw with. Vanilla advances the animal's saved
+     * {@code spriteTimer} while drawing, so it differed by what each PC had on screen; with a session the drawing
+     * runs on a timer of this PC's own. {@link #drawTimerEnd} keeps it and gives the saved one back. A corpse's
+     * {@code flyTimer} (when its flies buzz) works the same way.
+     */
+    public static float drawTimer(Object animal, float saved) {
+        if (!outsideStep()) {
+            return saved;
+        }
+        Float mine = DRAW_TIMERS.get(animal);
+        return mine == null ? saved : mine;
+    }
+
+    /** After an animal is drawn: the value its saved timer keeps ({@code saved} with a session, as drawn otherwise). */
+    public static float drawTimerEnd(Object animal, float drawn, float saved) {
+        if (!outsideStep()) {
+            return drawn;
+        }
+        DRAW_TIMERS.put(animal, drawn);
+        return saved;
+    }
+
     /**
      * A frame's game update took this long (for the timing measurements; kept per session). Its steps are over: this
      * PC's room plan goes back for the UI and the renderer (ADR 0003), before the queued player actions run.
