@@ -1253,6 +1253,22 @@ public final class Engine {
         GameOwnCity.make(tx, ty);
     }
 
+    /**
+     * Between steps, on the game thread: saves the running game to {@code file}, as vanilla's save would (this PC's room
+     * plan lifted out, ADR 0003), with its state taken now and the compression and the disk write on a thread of their
+     * own, which never touches the game ({@link SaveWrite}; engine ADR 0005). The game runs on at once; the file is
+     * there once {@link SaveWrite#done} with no {@link SaveWrite#failure}. Throws when the state can't be taken.
+     */
+    public static SaveWrite saveGameInBackground(Path file) {
+        Session s = session;
+        if (s != null && s.streams.inStep()) {
+            throw new IllegalStateException("SOSDET: a game is saved between steps, not inside one");
+        }
+        long start = System.nanoTime();
+        java.nio.ByteBuffer state = GameResync.saveState(file);
+        return SaveWrite.start(file, state.array(), state.position(), System.nanoTime() - start);
+    }
+
     public static long worldHash() {
         Session s = session;
         if (s != null && s.streams.isSimulationThread()) {

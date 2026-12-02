@@ -1,6 +1,7 @@
 package sosdet.game;
 
 import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -30,6 +31,8 @@ public final class GameResync {
 
     private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
     private static final Method SAVE = method(GameSaver.class, "save", FilePutter.class);
+    private static final Field PUTTER_OBJECT = field(FilePutter.class, "object");
+    private static final Field PUTTER_BUFFER = field(FilePutter.class, "buffer");
     private static final Field THRONE_TIMER = field(BattleState.class, "throneTimer");
     private static final Field DEPLOYING = field(BattleState.class, "deploying");
     private static final Field CONCLUDED = field(BattleState.class, "concluded");
@@ -59,6 +62,24 @@ public final class GameResync {
             }
         } catch (IOException | IllegalAccessException e) {
             throw new IllegalStateException("SOSDET: cannot save the resync to " + file, e);
+        } catch (InvocationTargetException e) {
+            throw new IllegalStateException("SOSDET: the game's save failed for " + file, e.getCause());
+        }
+    }
+
+    /**
+     * The running game's save for {@code file}, taken through the game's own save pipeline, without the save screen,
+     * and not yet compressed or written: the buffer vanilla's {@code FilePutter.zip} writes, its bytes up to its
+     * position. Vanilla's save also runs two full garbage collections, which this leaves to the collector.
+     */
+    public static ByteBuffer saveState(Path file) {
+        try {
+            FilePutter putter = new FilePutter(file, SAVE_BYTES_PER_TILE * SETT.TAREA);
+            SAVE.invoke(GAME.saver(), putter);
+            ((ObjectOutputStream) get(PUTTER_OBJECT, putter)).flush(); // as FilePutter.zip, before it reads the buffer
+            return (ByteBuffer) get(PUTTER_BUFFER, putter);
+        } catch (IOException | IllegalAccessException e) {
+            throw new IllegalStateException("SOSDET: cannot save the game to " + file, e);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("SOSDET: the game's save failed for " + file, e.getCause());
         }

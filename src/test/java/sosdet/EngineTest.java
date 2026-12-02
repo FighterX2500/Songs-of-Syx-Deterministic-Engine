@@ -936,6 +936,36 @@ class EngineTest {
         assertEquals(-1.0, s.takeSpeedShown());
     }
 
+    /**
+     * N1 (playtest 2026-11-29): the host's press of a lower speed ran its frames at that speed at once, while its peers
+     * ran the agreed one until the press's step; they overtook the host and waited at its horizon, 1 to 4 s a press.
+     * The host's frames, as every PC's, run at the agreed speed until the logged change applies.
+     */
+    @Test
+    void aHostsPressRunsItsFramesAtTheAgreedSpeedUntilItsStep() {
+        begin();
+        Session s = Engine.session();
+        assertEquals(5.0, Hooks.frameSpeed(5), "a test copy that doesn't follow runs at its own speed");
+        s.ai(sosdet.ai.AiLog.host(1, REMOVALS));
+        Engine.followAgreedSpeed();
+        Engine.runFreely();
+        s.clock.agreedSpeed(25);
+        s.speedSeen(25);
+        s.speedSeen(1); // the host's press: logged, stamped a window ahead
+        assertEquals(25.0, Hooks.frameSpeed(1), "the agreed speed until the change's step");
+        assertEquals(0.0, Hooks.frameSpeed(0), "a pause is a pause at once");
+        s.clock.agreedSpeed(1); // the change applies at its step, on every PC alike
+        assertEquals(1.0, Hooks.frameSpeed(1));
+    }
+
+    /** N4: a frame's steps get what the last frame's drawing leaves of 50 ms, at least 10 ms; the first frame no limit. */
+    @Test
+    void aFramesStepsHaveATimeBudget() {
+        assertEquals(Long.MAX_VALUE, Session.stepBudget(0, 0));
+        assertEquals(40_000_000L, Session.stepBudget(30_000_000L, 20_000_000L), "10 ms of drawing");
+        assertEquals(Session.MIN_STEP_BUDGET_NANOS, Session.stepBudget(80_000_000L, 0), "a slow drawer still steps");
+    }
+
     /** SOS-66: a resumed campaign starts without a missing player's human: no PC waits for its load report. */
     @Test
     void aHumanRemovedAtTheStartSendsNoLoadReport() {

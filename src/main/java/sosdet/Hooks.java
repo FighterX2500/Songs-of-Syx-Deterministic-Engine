@@ -206,6 +206,7 @@ public final class Hooks {
 
     /** Whole steps this frame's game time completes. */
     public static int stepsFor(double gameSeconds) {
+        Engine.session().unlimitedFrame();
         return Engine.session().clock.stepsFor(gameSeconds);
     }
 
@@ -252,6 +253,10 @@ public final class Hooks {
         if (s.battleLeaving || battleAwaited || waits || battleAhead(s, s.clock.step() + 1)
                 || s.viewHolds(s.clock.step() + 1)) {
             s.clock.hold();
+            return false;
+        }
+        if (s.frameFull()) {
+            s.clock.hold(); // the frame's steps have had their time: this PC runs slower rather than drop below the frame rate floor
             return false;
         }
         if (!s.clock.begin()) {
@@ -929,7 +934,9 @@ public final class Hooks {
     /**
      * Patch 10: the frame's speed: the game's, but on a local battle's PC the game's speed is the battle's own, so the
      * frame takes the world's: a paused battle's world runs on, and a fast one's stays at the agreed speed (SOS-93).
-     * The host holds that speed too while a peer fights: the peer generating its battle is waited for by no pace.
+     * The host holds that speed too while a peer fights: the peer generating its battle is waited for by no pace. With
+     * PCs that follow the agreed speed ({@link Engine#followAgreedSpeed}), a frame runs at the agreed speed, not at a
+     * press that has yet to reach its step.
      */
     public static double frameSpeed(double speed) {
         Session s = Engine.session();
@@ -941,6 +948,12 @@ public final class Hooks {
         }
         if (s.localRuns()) {
             return s.clock.agreedSpeed();
+        }
+        if (s.followSpeed && s.ai().mode() != sosdet.ai.AiMode.IN_STEP) {
+            // every PC's frames run at the agreed speed, the host's too: a press is logged and applies at its stamp on
+            // every PC alike, so no PC runs at a speed another doesn't yet (a host slowing at once had its peers
+            // overtake it and wait at its horizon: playtest 2026-11-29, N1)
+            return speed <= 0 ? speed : s.clock.agreedSpeed();
         }
         return s.localCapped() ? Math.min(speed, s.clock.agreedSpeed()) : speed;
     }

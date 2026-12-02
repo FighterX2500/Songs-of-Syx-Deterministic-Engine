@@ -67,6 +67,32 @@ class PacerTest {
         return change;
     }
 
+    /** N4 (playtest 2026-11-29): 250x pressed is cut to what the slowest capacity runs with a fifth to spare, at once. */
+    @Test
+    void aPressFarPastTheSlowestCapacityIsCutAtOnce() {
+        Pacer p = pacer(25); // 400 steps a second
+        peerCapacity = 1200;
+        run(p, 4, 400, 400); // the host's own capacity is known: about 9000 steps a second
+        assertEquals(60, p.press(250, 25, now), 1e-9, "4000 steps a second asked; 960 run: 60x at 1/16 s");
+        assertEquals(2, p.slowPc());
+        assertEquals(250, p.wantedSpeed(), "the host player's speed stays the one it pressed");
+    }
+
+    @Test
+    void aPressTheCapacityMayHoldIsLoggedAsPressed() {
+        Pacer p = pacer(5);
+        peerCapacity = 300; // measured at 5x; 25x is 400 steps a second, under twice that
+        run(p, 4, 80, 80);
+        assertEquals(25, p.press(25, 5, now), "within the headroom: the governor and the frame budget take it");
+        peerCapacity = 150;
+        assertEquals(7.5, p.press(25, 5, now), 1e-9, "past it: 120 steps a second");
+        peerCapacity = 50;
+        assertEquals(5, p.press(25, 5, now), 1e-9, "never below the speed agreed now: 2.5x is all 40 steps a second run");
+        peerCapacity = -1;
+        Pacer unknown = pacer(5);
+        assertEquals(250, unknown.press(250, 5, now), "no capacity known yet: as pressed");
+    }
+
     /** SOS-90: a frame whose steps waited for another PC's report or the host's log is held, on a PC pacing nobody too. */
     @Test
     void aFrameThatWaitedForAnotherPcCountsAsHeld() {

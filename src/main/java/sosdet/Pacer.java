@@ -42,6 +42,15 @@ final class Pacer {
     /** After a change, the peer's measured pace still shows the old speed for a while. */
     static final long SETTLE_NANOS = 2 * SECOND;
     static final double MARGIN = 0.9;
+    /** A press above the slowest capacity is cut to the speed that capacity runs with this share to spare (N4). */
+    static final double PRESS_MARGIN = 0.8;
+    /**
+     * Only a press whose steps a second are over this many times the slowest capacity is cut: a capacity measured at a
+     * lower speed counts a frame's wait for the screen as drawing, so it can be half of what the PC runs (5x: 200 to
+     * 1000 steps a second measured on a PC that ran 25x at 400 with ease, playtest 2026-11-29). The frame budget and
+     * the governor handle a press in between.
+     */
+    static final double PRESS_HEADROOM = 2;
     static final double RAISE = 1.25;
     static final double MIN_SPEED = 0.25;
     /** A link too slow for the speed: held over this share of a second, for this many seconds in a row (SOS-94). */
@@ -296,6 +305,28 @@ final class Pacer {
         wait = CALM_NANOS;
         windowStart = -1;
         linkSeconds = 0;
+    }
+
+    /**
+     * The host player pressed {@code speed}, with {@code current} agreed now: the speed to log. It is the press, unless
+     * its steps a second are over {@link #PRESS_HEADROOM} times the slowest known capacity, the host's own included:
+     * then the fastest speed that capacity
+     * runs with {@link #PRESS_MARGIN} to spare, never below the current speed, and that PC named as the one holding it
+     * down; the governor raises it from there as ever (playtest 2026-11-29, N4: 250x pressed ran the host at 2 frames a
+     * second until the governor, seconds later, lowered it).
+     */
+    double press(double speed, double current, long now) {
+        wanted(speed, now);
+        if (!govern || !on() || speed <= 0) {
+            return speed;
+        }
+        int pc = slowestCapacityPc();
+        double cap = pc == -1 ? -1 : capacityOfPc(pc);
+        if (cap < 0 || speed / StepClock.stepSecondsAt(speed) <= cap * PRESS_HEADROOM) {
+            return speed;
+        }
+        double s = Math.max(Math.min(current, speed), fastestFor(cap * PRESS_MARGIN));
+        return s >= speed ? speed : change(s, pc, now);
     }
 
     /** After every frame: a new agreed speed, or 0 for none. */
