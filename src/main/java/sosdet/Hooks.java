@@ -3146,6 +3146,7 @@ public final class Hooks {
         if (s.loadSeed != 0) {
             // Draws made while loading (prisoners' crimes) belong to the simulation, seeded the same everywhere.
             RND.setSeed(s.loadSeed);
+            s.streams.seeded(); // not the step's seed: a resync loads on PCs that stand at different steps
             s.streams.enter();
         }
     }
@@ -4229,6 +4230,7 @@ public final class Hooks {
         Session s = Engine.session();
         if (s != null && s.loadSeed != 0) {
             RND.setSeed(s.loadSeed ^ LOAD_VIEW_SEED);
+            s.streams.seeded();
         }
     }
 

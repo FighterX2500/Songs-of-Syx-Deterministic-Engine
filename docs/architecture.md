@@ -154,7 +154,7 @@ Each line is a class of cause found in practice. The patch named holds the fix; 
 | | Visual draws inside the step: tree sway, sound picks skipped at zero volume, light flicker only with the light cycle on, the earthquake's camera shake, the world minimap's colour grit when this PC's render hadn't redrawn the chunk first | `40` |
 | | Static initializers drawing whenever their class happens to load | `40`, `50` |
 | | Start-up tables from an unseeded stream | `50` |
-| | Draws while loading a save | `70` |
+| | Draws while loading a save; a load that took the seed of the step this PC stood at, not the load's, so a resync loaded on PCs at different steps built differently (a stage's acts, the lightning's timers, the traits' totals) | `70`, `Streams.seeded` |
 | | A message's window built inside the step on one PC only (since SOS-89 a message shows on its player's PC alone): the random text picked when raiders destroy a helping NPC split the world draws by one (SOS-223) | `16` |
 | **This PC's settings or view read by the simulation** | Whether the battle view is open; the placement being previewed; the weather-effects setting; where the camera looks (the serial killer) | `60`, `65` |
 | | The developer flag; titles from this PC's profile | `98` |

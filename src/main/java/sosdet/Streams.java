@@ -63,6 +63,14 @@ final class Streams {
         reseed = true;
     }
 
+    /**
+     * Drops a reseed still waiting for its first draw: the generator was just seeded by hand (a load's seed), and a
+     * step that drew nothing after its last reseed must not replace that seed with its own.
+     */
+    void seeded() {
+        reseed = false;
+    }
+
     /** The calling thread runs simulation code until {@link #leave()}. */
     void enter() {
         simulationThread = Thread.currentThread();

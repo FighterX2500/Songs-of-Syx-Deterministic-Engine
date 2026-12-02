@@ -189,7 +189,10 @@ public final class Engine {
      * Every PC, the host included: loads the host's resync save and continues at its step, holding there until
      * {@link #runUntil}. Hashes from before the resync are no longer compared.
      * {@code afterSet} runs once the loaded game is set, before the engine restores what the save leaves out: it
-     * opens the view the save needs (for a battle, {@code BattleState.setLoaded}).
+     * opens the view the save needs (for a battle, {@code BattleState.setLoaded}). A resync at a desync hold's step
+     * ends that hold, as a world resync does (SOS-53). The load comes with the next frames, so this PC runs no step
+     * until then, wherever its clock stands (behind the resync's step, or past it on a PC that wasn't held there); the
+     * load puts it at the resync's step, held there until {@link #runUntil} or {@link #runFreely}.
      */
     public static void resyncLoad(Path file, byte[] state, Runnable afterSet) {
         Session s = required();
@@ -201,6 +204,8 @@ public final class Engine {
         }
         s.resync = r; // taken up when the load begins (Hooks.loadBegin)
         GameResync.load(file, afterSet, r.game);
+        s.endDesyncHold(r.step);
+        s.clock.runUntil(s.clock.step()); // nothing runs before the load, which resets the clock to r.step
     }
 
     /**
