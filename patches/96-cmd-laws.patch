@@ -22,6 +22,18 @@ diff -ru -U2 a/game/faction/player/PTech.java b/game/faction/player/PTech.java
  		level = CLAMP.i(level, 0, tech.levelMax);
  		if (level < level(tech)) {
  			for (TechCost c : tech.costs)
+diff -ru -U2 a/game/tourism/TOURISM.java b/game/tourism/TOURISM.java
+--- a/game/tourism/TOURISM.java	2026-04-09 18:53:56.000000000 -0400
++++ b/game/tourism/TOURISM.java	2026-11-29 14:09:11.152299400 -0500
+@@ -188,6 +188,8 @@
+ 	}
+ 	
+ 	public static void permit(Race race, boolean perm) {
++		if (sosdet.game.cmd.Laws.touristPermit(race, perm)) // SOSDET: which races may visit is a command, applied at its step on every PC (ADR 0002)
++			return;
+ 		self.permit.set(race.index(), perm);
+ 	}
+ 	
 diff -ru -U2 a/settlement/stats/colls/StatsEducation.java b/settlement/stats/colls/StatsEducation.java
 --- a/settlement/stats/colls/StatsEducation.java	2026-06-25 07:51:16.000000000 +0500
 +++ b/settlement/stats/colls/StatsEducation.java	2026-10-25 02:22:41.204742400 +0500
@@ -106,7 +118,15 @@ diff -ru -U2 a/settlement/stats/stat/StatDecree.java b/settlement/stats/stat/Sta
 diff -ru -U2 a/view/sett/ui/right/UIMiniRaces.java b/view/sett/ui/right/UIMiniRaces.java
 --- a/view/sett/ui/right/UIMiniRaces.java	2026-06-18 08:40:34.000000000 +0500
 +++ b/view/sett/ui/right/UIMiniRaces.java	2026-10-25 02:22:41.207756500 +0500
-@@ -353,7 +353,7 @@
+@@ -340,6 +340,7 @@
+ 				
+ 				COLOR.GREEN100.render(r, body().x1(), body().x2(), body().y1()-1, body().y1()+2);
+ 				if (!MButt.LEFT.isDown()) {
++					if (!sosdet.game.cmd.Laws.raceOrder(FACTIONS.player().races.get(clickI), ri)) // SOSDET: the races' order is saved and read by the simulation; a command (ADR 0002)
+ 					FACTIONS.player().races.order(FACTIONS.player().races.get(clickI), ri);
+ 					clickI = -1;
+ 				}
+@@ -353,7 +354,7 @@
  			if (MButt.LEFT.isDouble()) {
  				Race res = FACTIONS.player().races.get(ri);
  				int am = SETT.ENTRY().immi().wanted(res);
@@ -261,3 +281,22 @@ diff -ru -U2 a/view/sett/ui/subject/UISubjectType.java b/view/sett/ui/subject/UI
  			}
  			
  			@Override
+diff -ru -U2 a/view/ui/family/UIFamilyTree.java b/view/ui/family/UIFamilyTree.java
+--- a/view/ui/family/UIFamilyTree.java	2026-01-29 11:18:34.000000000 -0500
++++ b/view/ui/family/UIFamilyTree.java	2026-11-29 14:09:11.161900800 -0500
+@@ -178,13 +178,13 @@
+ 					if (hovered == currentRef) {
+ 						for (int i = 0; i < refs.max(); i++) {
+ 							if (refs.get(i) != hovered) {
+-								STATS.REL().removeRef(hovered);
++								if (!sosdet.game.cmd.Laws.familyRefRemove(hovered)) STATS.REL().removeRef(hovered); // SOSDET: a command, applied at its step on every PC (ADR 0002)
+ 								init(refs.get(i));
+ 							}
+ 						}
+ 						return;
+ 					}
+-					STATS.REL().removeRef(hovered);
++					if (!sosdet.game.cmd.Laws.familyRefRemove(hovered)) STATS.REL().removeRef(hovered); // SOSDET: a command, applied at its step on every PC (ADR 0002)
+ 					init(currentRef);
+ 				}else {
+ 					if (hovered == currentRef && STATS.REL().human(hovered) != null) {
