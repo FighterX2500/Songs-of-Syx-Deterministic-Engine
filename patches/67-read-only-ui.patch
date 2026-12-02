@@ -191,6 +191,18 @@ diff -ru -U2 a/settlement/room/military/supply/ROOM_SUPPLY.java b/settlement/roo
  			return hh.has(res);
  		}
  		upI = GAME.updateI();
+diff -ru -U2 a/settlement/room/service/module/RoomService.java b/settlement/room/service/module/RoomService.java
+--- a/settlement/room/service/module/RoomService.java	2026-06-20 15:25:34.000000000 -0400
++++ b/settlement/room/service/module/RoomService.java	2026-11-29 16:30:49.030874400 -0500
+@@ -93,6 +93,8 @@
+ 	public double load() {
+ 		if (total == 0)
+ 			return 1;
++		if (sosdet.Hooks.outsideStep()) // SOSDET: a service panel reads what the roll-over would give; only the step rolls the day over
++			return day != TIME.days().bitsSinceStart() ? load : loadLast;
+ 		if (day != TIME.days().bitsSinceStart()) {
+ 			loadLast = load;
+ 			load = 0;
 diff -ru -U2 a/settlement/room/sprite/RoomSprite1x1.java b/settlement/room/sprite/RoomSprite1x1.java
 --- a/settlement/room/sprite/RoomSprite1x1.java	2026-06-17 10:48:04.000000000 +0500
 +++ b/settlement/room/sprite/RoomSprite1x1.java	2026-11-06 20:34:49.019147600 +0500
