@@ -3270,6 +3270,20 @@ public final class Hooks {
     // ------------------------------------------------------------ local UI state the simulation reads (SOS-32)
 
     /**
+     * Whether the city view is open, as the simulation asks it inside the step ({@code EventAdvisor.update}: the
+     * advisor's hints only tick while the player looks at the city). Where every PC runs the same city (no own
+     * cities), one player on the world map would stop the hints, their messages and the saved list on that PC alone:
+     * inside the step the answer is then yes on every PC. In own-city mode, and outside the step, it is this PC's view.
+     */
+    public static boolean cityView(boolean localViewOpen) {
+        Session s = Engine.session();
+        if (s != null && !s.ownCity && s.streams.isSimulationThread()) {
+            return true;
+        }
+        return localViewOpen;
+    }
+
+    /**
      * Whether the battle view is open. The simulation asks it inside the step (10 game files: which resources update,
      * births, entry, weather, disease...): with a session the answer is the same on every PC, whether a battle is
      * running. The UI asks it outside the step and gets this PC's own view, as in vanilla. (A desync class found by
