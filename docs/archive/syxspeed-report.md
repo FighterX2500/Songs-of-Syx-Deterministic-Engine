@@ -22,7 +22,7 @@ The plan is [0023-syxspeed.md](0023-syxspeed.md). Started 2026-12-02 02:01, over
 
 **Where the time was before stage 6** (SX1b, copy 1, 3.139 ms of profiled step): citizens 1.569 ms (50%), the rig's own scripts 0.473 ms (15%: its per-step city hash, which players don't run, decision 6), path jobs 0.368 ms (12%), the rest of the city 0.285 ms, world and the rest 0.44 ms. Inside the citizens: the AI's next state, a path's first leg and collisions (SX2J's profile, below). What is left to take is what stage 6 is for.
 
-**Left open:** the citizen's own update on workers (the menu-safety spike, `docs/plan/spikes/humanoid-menu.md`, shows `Humanoid`, `AIManager` and `Induvidual` can be shipped with a two-line patch; using that needs its own ADR); path jobs claimed as they run (stage 8's 3%, after proving the jobs independent of their share's scratch);  stage 4 with SOS-259; a collision broadphase proven exact (SOS-254's comment); the battle AI general's CPU use with no battle (SOS-260); a real playtest of this build (5.4's last row).
+**Left open:** the citizen's own update on workers (the menu-safety spike, `docs/archive/spikes/humanoid-menu.md`, shows `Humanoid`, `AIManager` and `Induvidual` can be shipped with a two-line patch; using that needs its own ADR); path jobs claimed as they run (stage 8's 3%, after proving the jobs independent of their share's scratch);  stage 4 once a full resync no longer splits the city report; a collision broadphase proven exact; the battle AI general's CPU use with no battle; a real playtest of this build (5.4's last row).
 
 ## Progress
 

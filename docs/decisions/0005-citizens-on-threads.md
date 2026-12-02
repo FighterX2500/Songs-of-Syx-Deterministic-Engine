@@ -1,6 +1,6 @@
 # 0005: Citizens on threads: read-only phases on workers, every write in order on the simulation thread
 
-Status: Accepted (owner, 2026-12-02: "ADR approved", the design decided by the agent under the owner's delegation) · Card: [SOS-108](https://fighterx2500.atlassian.net/browse/SOS-108) · Plan: [0023, stage 6](../plan/0023-syxspeed.md) · Report: [SyxSpeed report](../plan/syxspeed-report.md)
+Status: Accepted (owner, 2026-12-02: "ADR approved", the design decided by the agent under the owner's delegation) · Plan: [0023, stage 6](../archive/0023-syxspeed.md) · Report: [SyxSpeed report](../archive/syxspeed-report.md)
 
 ## Context
 
@@ -9,7 +9,7 @@ Status: Accepted (owner, 2026-12-02: "ADR approved", the design decided by the a
   - the AI's next state 17.7%, half of it plan choice, mostly searches: a path's first leg (`SPath.request`, 8.8%), a service to reserve (`SFinderFindable.reserve`, 3.2%), homes and goods;
   - the grid's moves and collisions (`Grid.move`) 11.4%: the 3-by-3 tile scan 4.8%, the presence reports' component lookups about 3%;
   - boosts read at each citizen's one-second edge 3.5%, and small parts.
-- **What can't be patched.** `AIManager` and `Induvidual` extend `Humanoid.HumanoidResource`, and `Humanoid` reads `TIME` in its static initializer: a shipped patched copy runs that initializer at the main menu, where `TIME` is null (SOS-108). So the citizen's own update, and the AI inside it, can only be changed from around it: the entity loop (`ENTETIES`), the grid (`Grid`) and the path classes. (Later the same day the menu-safety spike, [docs/plan/spikes/humanoid-menu.md](../plan/spikes/humanoid-menu.md), found a way: computing `Humanoid`'s two `TIME` statics from `Config` makes the three classes shippable. This ADR's design doesn't use it; a later step that patches the citizen's update needs its own ADR.)
+- **What can't be patched.** `AIManager` and `Induvidual` extend `Humanoid.HumanoidResource`, and `Humanoid` reads `TIME` in its static initializer: a shipped patched copy runs that initializer at the main menu, where `TIME` is null. So the citizen's own update, and the AI inside it, can only be changed from around it: the entity loop (`ENTETIES`), the grid (`Grid`) and the path classes. (Later the same day the menu-safety spike, [docs/archive/spikes/humanoid-menu.md](../archive/spikes/humanoid-menu.md), found a way: computing `Humanoid`'s two `TIME` statics from `Config` makes the three classes shippable. This ADR's design doesn't use it; a later step that patches the citizen's update needs its own ADR.)
 - **halby's parallel tick** (SyxSpeed: `SyxParTick`, `SyxHum`, `SyxTransWorker`, about 14,800 lines) runs each citizen's update on a worker up to the first statement that might touch shared state, defers the rest, and widens what runs on workers through hand-made lists of AI states and transitions, checked at run time. It patches `AIManager` and `Humanoid`, its lists are proved by testing rather than by construction, and its reproducible mode doesn't claim independence of the worker count.
 
 ## Decision

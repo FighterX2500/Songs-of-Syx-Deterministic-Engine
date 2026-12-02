@@ -101,5 +101,8 @@ Every line that runs inside the step, or feeds the state hash, follows `.claude/
 *   A release holds the engine's own classes and the classes compiled from the patched game files, and nothing else ([engine ADR 0001](docs/decisions/0001-build-and-packaging.md); a test checks it). Never commit a built jar or game classes; releases are published only when the owner decides. Verify jar contents after packaging changes.
 *   Static initializers of engine classes must not touch game state: the game's script scan initializes every class in the mod jar while it builds the main menu (SOS-25).
 
+## Public Repository
+This repository and its pull requests are public. Never commit or post secrets (keys, tokens, passwords), absolute paths from a local machine (use the placeholders in Project Facts or a path relative to the repository), personal data (email or network addresses, Steam IDs) or references to a private issue tracker; describe the issue instead. This covers code, comments, test names, docs, commit messages, branch names and pull request text.
+
 ## Reporting
 When finishing, report: what changed and why, how it was verified (commands run and results, determinism and timing runs), what was verified only by reasoning or needs manual in-game testing, which `docs/requirements.md` sections the work touched, and any remaining gaps against the principles above.
