@@ -4,7 +4,9 @@ The plan is [0023-syxspeed.md](0023-syxspeed.md). Started 2026-12-02 02:01, over
 
 ## Summary
 
-**The step: 3.562 / 3.537 ms to 3.228 / 3.173 ms on Mogus-72 (copies 1 / 2), -9.4% / -10.3%, bit-identical to the baseline** (the same end hash at 40,000 steps, and 200,000 steps with no desync). The plan's target, -40% (about 2.0 ms), is not met: the big part of it, citizens on threads (stage 6), was not started (decision 11).
+**The step: 3.562 / 3.537 ms to 3.228 / 3.173 ms on Mogus-72 (copies 1 / 2), -9.4% / -10.3%, bit-identical to the baseline** (the same end hash at 40,000 steps, and 200,000 steps with no desync). The plan's target, -40% (about 2.0 ms), is not met: the big part of it, citizens on threads (stage 6), was not started in the night run (decision 11).
+
+**Stage 6, added the next day on its own branch (`syxspeed-6`): 3.132 / 3.067 ms to 2.930 / 2.856 ms, -6.4% / -6.9% against stage 5**, measured on a quiet PC; identical across 1, 3 and 8 step workers. Against the plan's baseline the step is about 18% faster in all (the baseline and stage 6 were measured on different days, so the overall figure is approximate).
 
 | | Result |
 |---|---|
@@ -14,13 +16,13 @@ The plan is [0023-syxspeed.md](0023-syxspeed.md). Started 2026-12-02 02:01, over
 | Stage 3, collision and small caches | nothing ported: no exact item over 1% (decision 7) |
 | Stage 4, behaviour-changing memos | not ported: its resync gate can't be checked while SOS-259 is open (decision 8) |
 | Stage 5, hitches (patch 39, the minimap at load) | merged: no stall over 250 ms after a load (was 378 ms), saves 1.6 s to 1.0 s, a save stopped midway leaves no broken file |
-| Stage 6, citizens on threads | not started: needs its ADR and a batch of its own (decision 11) |
+| Stage 6, citizens on threads (patches 41, 42; ADR 0005) | done on `syxspeed-6`: -6.4% / -6.9%, identical across 1, 3 and 8 workers, 84,381 verified first legs, 0 wrong (decision 11) |
 | Stage 7, the frame | built, no gain measured, not merged (decision 12) |
 | Stage 8, path shares by cost | not run: its condition isn't met (decision 13) |
 
 **Where the time is now** (SX1b, copy 1, 3.139 ms of profiled step): citizens 1.569 ms (50%), the rig's own scripts 0.473 ms (15%: its per-step city hash, which players don't run, decision 6), path jobs 0.368 ms (12%), the rest of the city 0.285 ms, world and the rest 0.44 ms. Inside the citizens: the AI's next state, a path's first leg and collisions (SX2J's profile, below). What is left to take is what stage 6 is for.
 
-**Left open:** stage 6's ADR and batch; stage 4 with SOS-259; a collision broadphase proven exact (SOS-254's comment); the battle AI general's CPU use with no battle (SOS-260); a real playtest of this build (5.4's last row).
+**Left open:** the citizen's own update on workers (it can't be shipped patched today; the menu-safety spike);  stage 4 with SOS-259; a collision broadphase proven exact (SOS-254's comment); the battle AI general's CPU use with no battle (SOS-260); a real playtest of this build (5.4's last row).
 
 ## Progress
 
@@ -35,7 +37,7 @@ Kept current so that a restart (after a usage limit) knows where the work stoppe
 | 3. Collision and small caches | nothing ported: no exact item over 1% (decision 7) |
 | 4. Memos | not ported: its resync gate can't be checked while SOS-259 is open (decision 8) |
 | 5. Hitches | done: no stall over 250 ms after a load, saves 37% shorter and safe if stopped; the background write and the GC line not done (decisions 9, 10) |
-| 6. Parallel citizens | not started: needs its ADR and a batch of its own (decision 11) |
+| 6. Parallel citizens | done on branch `syxspeed-6`: ADR 0005, 6a and 6b; gate runs passed (section "Stage 6") |
 | 7. Frame | built and measured, not merged: no gain (decision 12) |
 | 8. Path shares | not run: its condition isn't met (decision 13) |
 | End tests | done: long run, raid3, save 94 and two PCs passed (section "End of the plan") |
@@ -55,7 +57,7 @@ The owner delegated every decision for this run (2026-12-01 20:11: "I give you r
 8. **Stage 4 is not ported, though the owner's approval was delegated.** Its gate is "identical through the resync", which can't be checked for a behaviour change while SOS-259 splits main's copies after a resync, and memos that outlive a step are the state a load treats differently. Its gain is about 3% at most. The stateless parts (the crime pre-roll, the student check order) are safe in lockstep and are noted for a later batch with SOS-259.
 9. **Stage 5's save is not written on a background thread.** Every PC holds at a campaign save's step until it has saved (the mod's `MpSaves`), and the mod reads, copies and records the file once `saveGame` returns. A background write would let the step go on while the file is still being written, so every reader of it in the mod would need to wait for it first: a change across the mod's saves and recorder, for what is left of the save's time once the two collections are gone. Owner decision 3 (§8) is answered by keeping the mod's save code unchanged: patch 39 keeps `GameSaver.save`'s contract (the file is complete when it returns).
 10. **No README line about `-XX:+UseSerialGC`.** The game's `jvmargs-launcher.txt` has it, and the plan asks for a line telling players to remove it (halby measured a 0.5 s freeze after loads). Nothing in this work measured it: the rig starts its copies with the game's own settings and the stage's runs show no stall over 250 ms after a load with it. Advice to edit a game file needs our own measurement first; left for a playtest note.
-11. **Stage 6 is not started.** 6a (the first path leg answered a step later) changes 52 call sites in 25 game files, each a behaviour change; 6b is halby's 14,800-line parallel tick. Both need the ADR the plan asks for and the owner's reading of it; an ADR for a design nobody has built would decide too much overnight. Section "Stage 6" below says what each needs.
+11. **Stage 6 was not started in the night run; it was done the next day.** That night's reason: the stage needs the ADR the plan asks for, and an ADR for a design nobody had built seemed to decide too much overnight. The owner disagreed: the delegation covered ADRs, and the stage should not have been skipped. On 2026-12-02 the owner approved ADR 0005 and asked for the whole stage. Its design differs from halby's: the citizen's own update can't be patched (SOS-108), so the stage moves a path's first leg to the step's end (6a) and the grid's collisions and presence lookups to the step workers (6b), every write on the simulation thread in entity order. 6a doesn't change the 52 callers: a request still answers at once, from the component test, and the walker waits for its leg.
 12. **Stage 7's hand-off is not merged.** halby's park/unpark hand-off between the update and GL threads (patch 80 extended) was built and measured: the same end hash, and no gain, neither in R (copy 1 139.0 s against 141.1 s, -1.5%, within noise) nor in a drawn 1280x720 game (57.6 s against 57.8 s for 20,000 steps). The plan's gate is +10% steps a second. The extended patch is kept in `build/syx/80-gl-jobs.stage7.patch` (not committed). Thread priorities, the 1 ms timer and the render savers were not tried: the measurement shows the frame isn't what limits the step rate at 25x.
 13. **Stage 8 is not run.** Its condition is the slowest path share over 20% behind the average in stage 6's profile. There is no stage 6; in SX2J's profile the three shares took 624, 508 and 429 samples, and share 0's count includes every step with one job, which runs on it alone, so no share is clearly over 20% behind. Jobs go to shares by index (every third), which balances the count.
 14. **No playtest pack yet.** Plan §6 and the pack routine both build a pack from merged main, and only the owner merges. Main has nothing for players since the 2026-11-29 pack, so a pack now would repeat it, and one from the unmerged branches could reach players before the owner has read the PRs. Both changelog entries are drafted in `C:\ClaudeFolder\modpack\DRAFT-2026-12-02-syxspeed.txt`, so the pack is one run of the routine after the merge.
@@ -307,11 +309,43 @@ Lockstep: neither change runs in the step or writes simulation state; the end ha
 
 ## Stage 6. Citizens on threads
 
-**Result: not started (decision 11).** No ADR was written: it would record a design nobody has built or measured.
+**Result: built and passed on its own branch (`syxspeed-6`, stacked on `syxspeed`): -6.4% / -6.9% against stage 5, identical across 1, 3 and 8 workers.** The owner approved the design's ADR on 2026-12-02 and asked for the stage to be finished whole ([engine ADR 0005](../decisions/0005-citizens-on-threads.md)). Decision 11 says why it wasn't done in the night run.
 
-- **6a, the searches as step-end jobs.** A path's first leg (`SPath.request`, 8.8% of the simulation thread in SX2J) is called from 52 places in 25 game files, and every caller acts on the answer in the same call (`if (!path.request(...))` gives up, picks another plan or moves). Answering one step later means each of those callers learns to wait: 25 game files of AI flow, each a behaviour change in single player too. The other searches (`SFinderFindable.reserve`) are the same shape. halby tried an asynchronous first leg and dropped it for no gain. This is a batch of its own: the ADR, then the callers one group at a time, each with its two-copy run, as SOS-108's spike proposed.
-- **6b, the parallel citizen tick.** About 14,800 lines in halby's build (`SyxParTick`, `SpinTeam`, `SyxHum`, `SyxTransWorker`), with per-worker scratch replacing the game's shared static objects and a serial phase that resumes deferred citizens in slot order. SOS-108's finding stands: `AIManager` and `Induvidual` can't ship in the jar, so the parts that patch them need another route. Not a night's work, and not safe to start without its ADR.
-- **What the profile says it would buy:** citizens are 45% of the simulation thread in SX2J; halby's tick made +28% of his +126%. It stays the plan's biggest single gain and its riskiest.
+### What changed
+
+The citizen's own update (`AIManager`, `Induvidual`, `Humanoid`) can't be shipped patched (SOS-108; the menu-safety spike below), so the stage changes what is around it:
+
+- **6a, a path's first leg at the step's end** (patch 41; helpers in 35, 37, 50). A request with a known destination answers at once from the start's top component (the first test of vanilla's `findDest`) and queues the first leg as a path job, the same job as every later leg; the walker stands on the start tile until the step's end has found it. Callers that read the path at once (`PlanEscape`, `PlanPatrol`, caravans, `TransportEntity`) opt out with `sosdetNow()`.
+- **6b, the grid phase** (patch 42, and 38 for the presence counts). The entity loop moves each entity between tile lists as vanilla does, but leaves its collision scan and its presence reports to a phase after the loop. The step workers (`StepTeam`, its size from `sosdet.stepWorkers`, entity k on share k % size) list each moved entity's overlapping neighbours and look up the components around the tiles it left and entered. The simulation thread then counts presence and resolves collisions in entity order. An entity that leaves the grid, moves again or reports itself first has its held reports made at once (`sosdetFlush`).
+- **The rules:** the grid phase is the third threaded exception in `.claude/rules/determinism.md`. Switches for measuring: `sosdet.firstLegNow`, `sosdet.gridNow`, `sosdet.presenceNow`.
+
+### Tests (clean: the owner's game closed)
+
+| Run | Build | ms a step (copy 1 / 2) | End hash | Result |
+|---|---|---|---|---|
+| S6B6 | stage 5 (`syxspeed`) | 3.131 / 3.066 | `180d9a2f2ed323d3` | identical to 40,000 |
+| S6P3 | stage 6 | 2.932 / 2.851 | `4715a68cba39d79a` | identical to 40,000 |
+| S6B7 | stage 5 | 3.133 / 3.068 | `180d9a2f2ed323d3` | identical to 40,000 |
+| S6P4 | stage 6 | 2.928 / 2.861 | `4715a68cba39d79a` | identical to 40,000 |
+| S6N3 | stage 6, presence lookups off | 2.998 / 2.943 | `d990e0609ffd90a4` | identical to 40,000 |
+| S6W2 | stage 6, 3 copies at 1, 3 and 8 workers | 3.535 / 3.376 / 3.317 | `4715a68cba39d79a` | **identical to 40,000 across the worker counts** |
+| S6V2 | stage 6, verify switch (`wcompverify`), 1 copy | 2.616 (one copy alone) | `4715a68cba39d79a` | **first leg 84,381/0 wrong** against vanilla's whole search; find 22,917, room 1,983, dest 94,952, exists 1,377, nearest cache 17,067, fill cache 254, all 0 wrong |
+| S6R | stage 6, `--resync 20000` | 3.067 / 3.055 | (held at the split) | **the same split as main's SXBr:** engine desync at step 20,010 in the report section only; clock, soldiers, divisions, projectiles, entities and world equal (SOS-259) |
+
+- **The gain:** stage 5 3.132 / 3.067 ms, stage 6 2.930 / 2.856 ms: **-6.4% / -6.9%**. The plan's gate for the stage was -30%; it is not met, because the part that costs, the citizen's plan choice, stays on the simulation thread (ADR 0005, "Options rejected").
+- **Attribution** (runs X, Y, J taken while the owner played, so only their ratios count): 6a alone about -3.5%, 6b's collisions alone about -4%, both -6%; the presence lookups add 2.2% / 2.8% on the clean PC (S6N3 against S6P3/P4).
+- **Same on every PC:** every run kept its copies identical; the end hash is the same for 1, 2 (default 4 workers), 3 and 8 workers. Runs repeat: S6P1 to S6P4 all end on `4715a68cba39d79a`.
+- **Single player:** without a session every hook gives vanilla (the review's first finding fixed that for `resumeThreaded`).
+- **Same after a load:** nothing a phase computes outlives the step. Decision 3's check (each copy against main's same copy) can't apply to a stage that changes behaviour, since its hashes differ from main's from the first step. S6R shows the next best: after the load the two copies keep every simulated section equal, and split only where main's own resync run splits (SOS-259, the report section at step 20,010).
+- **The laptop:** run in the end tests (`twopc.py` with the joiner on the laptop), not as a rig `--remote` run.
+
+### Review
+
+An independent review of the stage's diff found, and the stage fixed:
+- `resumeThreaded` waited for a queued leg outside a session too, so in plain single player a walker could stand until vanilla's own path thread reached its job: now only in a session step.
+- `Animal` and `Induvidual` report presence straight through `SFinderEntity.report` (a hunt reserved, a pasture, a type change); with a move's reports held, a count could drift. `report` now makes the held ones first.
+- The verify switch compared the 6a answer with vanilla's component search only; it now compares with vanilla's whole search.
+- Kept, by reasoning: an entity moved into "the unknown" by another's handler before the phase still has its collisions resolved (vanilla had resolved them at its move).
 
 Stage 8 depends on stage 6's profile (the slowest share over 20% behind), so it is judged from the current one below.
 
