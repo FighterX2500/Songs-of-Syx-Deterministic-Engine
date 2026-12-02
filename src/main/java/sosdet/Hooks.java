@@ -424,7 +424,7 @@ public final class Hooks {
     }
 
     /**
-     * Patch 37, in a verified search: kind 0 find, 1 room find, 2 find to a destination, 3 exists, 4 the nearest cache, 5 the fill cache; {@code same} when
+     * Patch 37, in a verified search: kind 0 find, 1 room find, 2 find to a destination, 3 exists, 4 the nearest cache, 5 the fill cache, 6 a first leg's answer (patch 41); {@code same} when
      * the dense search gave what vanilla's did (component, values, path and components visited).
      */
     public static void compVerified(int kind, boolean same) {
@@ -3056,6 +3056,34 @@ public final class Hooks {
     /** True with a session: a path is never handed to the game's own path thread, which answers at no fixed step. */
     public static boolean pathsNow() {
         return Engine.session() != null;
+    }
+
+    /**
+     * Patch 41, a path request with a known destination: true on the simulation thread of a session, where the request
+     * answers from the start's top component and its first leg becomes a path job (SyxSpeed stage 6a, ADR 0005).
+     */
+    public static boolean firstLegLater() {
+        Session s = Engine.session();
+        return s != null && s.streams.isSimulationThread();
+    }
+
+    /**
+     * Patch 42, the entity loop: true on the simulation thread of a session, where the loop leaves its collision scans
+     * and its presence reports to the grid's phase after it (SyxSpeed stage 6b, engine ADR 0005).
+     */
+    public static boolean gridPhase() {
+        Session s = Engine.session();
+        return s != null && s.streams.isSimulationThread();
+    }
+
+    /** Patch 42: runs a read-only phase of the step on the step workers and returns once every share is done. */
+    public static void stepPhase(StepShares p, int items) {
+        Engine.session().team.run(p, items);
+    }
+
+    /** Patch 42: the number of shares {@link #stepPhase} splits a phase into; the same for the whole session. */
+    public static int stepShares() {
+        return Engine.session().team.size();
     }
 
     /**

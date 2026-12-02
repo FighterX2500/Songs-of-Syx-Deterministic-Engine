@@ -78,6 +78,25 @@ public final class CityReport {
         return values[layout.slot(f, i, j)];
     }
 
+    /**
+     * Debugging (a desync in the report section): every value, one line each with its field and raw bits, then the
+     * inputs, so two PCs' dumps differ at the line that split them.
+     */
+    public String dump() {
+        StringBuilder b = new StringBuilder();
+        b.append("report of faction ").append(faction).append(" taken at ").append(takenAt).append(", applies at ")
+                .append(appliesAt).append(", next at ").append(nextAt).append('\n');
+        for (int i = 0; i < values.length; i++) {
+            b.append(layout.label(i)).append(' ').append(values[i]).append(' ')
+                    .append(Long.toHexString(Double.doubleToRawLongBits(values[i]))).append('\n');
+        }
+        for (Input in : inputs) {
+            b.append("input ").append(in.kind).append(' ').append(in.arg).append(' ').append(Arrays.toString(in.data()))
+                    .append('\n');
+        }
+        return b.toString();
+    }
+
     public ReportLayout layout() {
         return layout;
     }

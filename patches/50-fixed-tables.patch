@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/thing/Gore_BloodCloud.java b/settlement/thing/Gore_BloodCloud.java
 --- a/settlement/thing/Gore_BloodCloud.java	2026-06-17 10:59:30.000000000 +0500
-+++ b/settlement/thing/Gore_BloodCloud.java	2026-10-22 21:36:40.462637100 +0500
++++ b/settlement/thing/Gore_BloodCloud.java	2026-12-02 07:28:16.840256600 +0500
 @@ -27,12 +27,15 @@
  	private ColorImp color = new ColorImp();
  	
@@ -23,7 +23,7 @@ diff -ru -U2 a/settlement/thing/Gore_BloodCloud.java b/settlement/thing/Gore_Blo
  				pos[tick][k+1] = (int) y;
 diff -ru -U2 a/settlement/thing/Gore_Flesh.java b/settlement/thing/Gore_Flesh.java
 --- a/settlement/thing/Gore_Flesh.java	2025-10-25 10:17:32.000000000 +0500
-+++ b/settlement/thing/Gore_Flesh.java	2026-10-22 21:36:40.462637100 +0500
++++ b/settlement/thing/Gore_Flesh.java	2026-12-02 07:28:16.841259900 +0500
 @@ -23,11 +23,14 @@
  
  	private static COLOR[] cols = new COLOR[64];
@@ -43,26 +43,9 @@ diff -ru -U2 a/settlement/thing/Gore_Flesh.java b/settlement/thing/Gore_Flesh.ja
  			cols[i] = new ColorImp(r,g,b);
  		}
  	}
-diff -ru -U2 a/settlement/thing/ThingsGore.java b/settlement/thing/ThingsGore.java
---- a/settlement/thing/ThingsGore.java	2026-03-02 08:35:42.000000000 +0500
-+++ b/settlement/thing/ThingsGore.java	2026-10-22 21:36:40.461637300 +0500
-@@ -13,9 +13,12 @@
- 
- 	final static float[][] colRan = new float[64][3];
- 	static{
-+		// SOSDET: a fixed generator per class: the same table in every process, and nothing drawn from
-+		// the simulation's stream whenever the class happens to load (SOS-32)
-+		java.util.Random sosdetR = sosdet.Hooks.tableRandom(ThingsGore.class);
- 		for (int i = 0; i < colRan.length; i++) {
- 			for (int k = 0; k < colRan[i].length; k++)
--				colRan[i][k] = (float) (0.5 + 0.5*RND.rFloat());
-+				colRan[i][k] = (float) (0.5 + 0.5*sosdetR.nextFloat());
- 		}
- 	}
- 
 diff -ru -U2 a/settlement/thing/halfEntity/crate/TransportEntity.java b/settlement/thing/halfEntity/crate/TransportEntity.java
 --- a/settlement/thing/halfEntity/crate/TransportEntity.java	2026-06-17 10:48:06.000000000 +0500
-+++ b/settlement/thing/halfEntity/crate/TransportEntity.java	2026-10-22 21:36:40.463636700 +0500
++++ b/settlement/thing/halfEntity/crate/TransportEntity.java	2026-12-02 07:28:16.842253300 +0500
 @@ -42,9 +42,12 @@
  	private static final int[] bumpOff = Alloc.ii(128);
  	
@@ -80,7 +63,7 @@ diff -ru -U2 a/settlement/thing/halfEntity/crate/TransportEntity.java b/settleme
  	
 diff -ru -U2 a/settlement/thing/halfEntity/dingy/Dingy.java b/settlement/thing/halfEntity/dingy/Dingy.java
 --- a/settlement/thing/halfEntity/dingy/Dingy.java	2026-06-17 10:48:06.000000000 +0500
-+++ b/settlement/thing/halfEntity/dingy/Dingy.java	2026-10-22 21:36:40.463636700 +0500
++++ b/settlement/thing/halfEntity/dingy/Dingy.java	2026-12-02 07:28:16.842253300 +0500
 @@ -45,9 +45,12 @@
  	private static final int[] bumpOff = Alloc.ii(128);
  	
@@ -98,7 +81,7 @@ diff -ru -U2 a/settlement/thing/halfEntity/dingy/Dingy.java b/settlement/thing/h
  	
 diff -ru -U2 a/settlement/thing/halfEntity/transport/TransportEntity.java b/settlement/thing/halfEntity/transport/TransportEntity.java
 --- a/settlement/thing/halfEntity/transport/TransportEntity.java	2026-06-27 11:40:22.000000000 +0500
-+++ b/settlement/thing/halfEntity/transport/TransportEntity.java	2026-10-22 21:36:40.464636400 +0500
++++ b/settlement/thing/halfEntity/transport/TransportEntity.java	2026-12-02 07:28:16.846720900 +0500
 @@ -45,9 +45,12 @@
  	private static final int[] bumpOff = Alloc.ii(128);
  	
@@ -114,9 +97,35 @@ diff -ru -U2 a/settlement/thing/halfEntity/transport/TransportEntity.java b/sett
  		}
  	}
  	
+@@ -101,7 +104,7 @@
+ 	}
+ 	
+ 	boolean initStation(int tx, int ty, byte ran, RESOURCE res, int ramount, DIR d, COORDINATE station) {
+-		if (!path.request(tx, ty, station))
++		if (!path.sosdetNow().request(tx, ty, station)) // SOSDET: the leg at once (stage 6a)
+ 			return false;
+ 		mil = false;
+ 		init(tx, ty, ran, res, ramount, d);
+diff -ru -U2 a/settlement/thing/ThingsGore.java b/settlement/thing/ThingsGore.java
+--- a/settlement/thing/ThingsGore.java	2026-03-02 08:35:42.000000000 +0500
++++ b/settlement/thing/ThingsGore.java	2026-12-02 07:28:16.841259900 +0500
+@@ -13,9 +13,12 @@
+ 
+ 	final static float[][] colRan = new float[64][3];
+ 	static{
++		// SOSDET: a fixed generator per class: the same table in every process, and nothing drawn from
++		// the simulation's stream whenever the class happens to load (SOS-32)
++		java.util.Random sosdetR = sosdet.Hooks.tableRandom(ThingsGore.class);
+ 		for (int i = 0; i < colRan.length; i++) {
+ 			for (int k = 0; k < colRan[i].length; k++)
+-				colRan[i][k] = (float) (0.5 + 0.5*RND.rFloat());
++				colRan[i][k] = (float) (0.5 + 0.5*sosdetR.nextFloat());
+ 		}
+ 	}
+ 
 diff -ru -U2 a/snake2d/util/datatypes/DEG.java b/snake2d/util/datatypes/DEG.java
 --- a/snake2d/util/datatypes/DEG.java	2023-03-20 14:04:38.000000000 +0500
-+++ b/snake2d/util/datatypes/DEG.java	2026-10-22 21:36:40.465636600 +0500
++++ b/snake2d/util/datatypes/DEG.java	2026-12-02 07:28:16.843218800 +0500
 @@ -62,4 +62,9 @@
  		currentI = RND.rInt(360);
  		
@@ -127,23 +136,9 @@ diff -ru -U2 a/snake2d/util/datatypes/DEG.java b/snake2d/util/datatypes/DEG.java
 +		currentI = r.nextInt(360);
 +	}
  }
-diff -ru -U2 a/util/GUTIL.java b/util/GUTIL.java
---- a/util/GUTIL.java	2026-06-17 17:54:26.000000000 +0500
-+++ b/util/GUTIL.java	2026-10-22 21:36:40.457634500 +0500
-@@ -47,8 +47,8 @@
- 		private final ArrayCooShort coos = new ArrayCooShort(Room.MAX_SIZE+1);
- 		//final PathThreadManager pathManager;
- 		private final PathUtilOnline pathOnline;
--		private final RANMAP ran1 = new RANMAP();
--		private final RANMAP ran2 = new RANMAP();
-+		private final RANMAP ran1 = new RANMAP(sosdet.Hooks.randomTableSeed(1)); // SOSDET: fixed tables (SOS-23)
-+		private final RANMAP ran2 = new RANMAP(sosdet.Hooks.randomTableSeed(2));
- 		private ArrayList<Object> humans = new ArrayList<Object>(ENTETIES.MAX);
- 
- 		TextureHolder texture;
 diff -ru -U2 a/util/data/RANMAP.java b/util/data/RANMAP.java
 --- a/util/data/RANMAP.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/util/data/RANMAP.java	2026-10-22 21:36:40.458639600 +0500
++++ b/util/data/RANMAP.java	2026-12-02 07:28:16.843736200 +0500
 @@ -17,6 +17,13 @@
  		for (int i = 0; i < ran.length; i++)
  			ran[i] = RND.rInt()&0x7FFFFFFF;
@@ -158,9 +153,23 @@ diff -ru -U2 a/util/data/RANMAP.java b/util/data/RANMAP.java
  	
  	@Override
  	public int get(int tile) {
+diff -ru -U2 a/util/GUTIL.java b/util/GUTIL.java
+--- a/util/GUTIL.java	2026-06-17 17:54:26.000000000 +0500
++++ b/util/GUTIL.java	2026-12-02 07:28:16.843726100 +0500
+@@ -47,8 +47,8 @@
+ 		private final ArrayCooShort coos = new ArrayCooShort(Room.MAX_SIZE+1);
+ 		//final PathThreadManager pathManager;
+ 		private final PathUtilOnline pathOnline;
+-		private final RANMAP ran1 = new RANMAP();
+-		private final RANMAP ran2 = new RANMAP();
++		private final RANMAP ran1 = new RANMAP(sosdet.Hooks.randomTableSeed(1)); // SOSDET: fixed tables (SOS-23)
++		private final RANMAP ran2 = new RANMAP(sosdet.Hooks.randomTableSeed(2));
+ 		private ArrayList<Object> humans = new ArrayList<Object>(ENTETIES.MAX);
+ 
+ 		TextureHolder texture;
 diff -ru -U2 a/util/text/Inserter.java b/util/text/Inserter.java
 --- a/util/text/Inserter.java	2026-06-24 12:34:42.000000000 +0500
-+++ b/util/text/Inserter.java	2026-10-22 21:36:40.464636400 +0500
++++ b/util/text/Inserter.java	2026-12-02 07:28:16.843736200 +0500
 @@ -48,7 +48,7 @@
  	}
  	
@@ -172,7 +181,7 @@ diff -ru -U2 a/util/text/Inserter.java b/util/text/Inserter.java
  		Inserter.ran = ran;
 diff -ru -U2 a/util/updating/TileUpdater.java b/util/updating/TileUpdater.java
 --- a/util/updating/TileUpdater.java	2026-06-17 18:49:16.000000000 +0500
-+++ b/util/updating/TileUpdater.java	2026-10-22 21:36:40.458639600 +0500
++++ b/util/updating/TileUpdater.java	2026-12-02 07:28:16.843736200 +0500
 @@ -5,7 +5,6 @@
  import snake2d.util.file.FileGetter;
  import snake2d.util.file.FilePutter;

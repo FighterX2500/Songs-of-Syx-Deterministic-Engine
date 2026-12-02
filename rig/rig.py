@@ -108,6 +108,8 @@ class Copy:
     def start(self, autoload):
         """Starts the game the way the launcher does after Play (init.Main), with this copy's data folder."""
         env = dict(os.environ, APPDATA=str(self.appdata), SOSDET_RIG_AUTOLOAD=autoload)
+        if getattr(self, "step_workers", None):
+            env["SOSDET_STEP_WORKERS"] = str(self.step_workers)  # the engine's step workers for this copy (stage 6b)
         java = self.game / "jre" / "bin" / "java.exe"
         subprocess.Popen([str(java), "-cp", str(self.game / "SongsOfSyx.jar"), "init.Main"], cwd=str(self.game), env=env,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -817,6 +819,8 @@ def main():
                     help="with --engage: 'STEPS ACTION...': copy 1 does the player action once, STEPS steps after the"
                          " battle's Start (SOS-41: a world command in a battle is skipped, with a notice)")
     ap.add_argument("--no-invade", action="store_true", help="city: no invasion, the city as it is")
+    ap.add_argument("--step-workers", default="",
+                    help="the engine's step workers per copy, e.g. 1,3,8 (SyxSpeed stage 6b; default: the engine's own)")
     ap.add_argument("--hold-world", action="store_true",
                     help="city: hold the world map still, as before SOS-35 (the world runs in the step by default)")
     ap.add_argument("--follow", action="store_true",
@@ -1091,7 +1095,10 @@ def main():
         c.prepare(own, args.window or (args.play and c.k == 1) or (c.k == args.remote and (args.play or c.k in watched)))
     if args.remote:
         start_relays(copies)
+    workers = [int(w) for w in args.step_workers.split(",")] if args.step_workers else []
     for c in copies:
+        if c.k <= len(workers):
+            c.step_workers = workers[c.k - 1]
         c.start(autoload)
         time.sleep(3)
     for c in copies:

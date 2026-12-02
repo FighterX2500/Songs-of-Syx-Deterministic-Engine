@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/path/components/finder/SCompFinder.java
 --- a/settlement/path/components/finder/SCompFinder.java	2026-06-27 10:02:42.000000000 +0500
-+++ b/settlement/path/components/finder/SCompFinder.java	2026-12-02 05:14:42.664703700 +0500
++++ b/settlement/path/components/finder/SCompFinder.java	2026-12-02 07:24:27.317103200 +0500
 @@ -48,6 +48,22 @@
  		}
  	};
@@ -721,7 +721,27 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		
  		
  		return res;
-@@ -649,7 +1085,7 @@
+@@ -622,6 +1058,19 @@
+ 		DIR.W
+ 	};
+ 	
++	/**
++	 * SOSDET (SyxSpeed stage 6a): the test findDest makes first, alone: the start's top component holds a tile at the
++	 * destination. A path request answers with it and leaves the search to the step's end (ADR 0005).
++	 */
++	public boolean sosdetReachable(int startX, int startY, int destX, int destY) {
++		SComponent s = PATH().comps.zero.get(startX, startY);
++		if (s == null)
++			return false;
++		while(s.superComp() != null)
++			s = s.superComp();
++		return testDest(s, destX, destY);
++	}
++	
+ 	private boolean testDest(SComponent s, int destX, int destY) {
+ 		for (DIR d : dirs) {
+ 			SComponent de = PATH().comps.zero.get(destX, destY, d);
+@@ -649,7 +1098,7 @@
  		f.pushSloppy(start.centreX(), start.centreY(), 0);
  		int v = 0;
  		while(f.hasMore()) {
@@ -730,7 +750,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  			SComponent c = l.get(t);
  			//for filthy threads
  			if (c == null) {
-@@ -708,6 +1144,10 @@
+@@ -708,6 +1157,10 @@
  	}
  	
  	private void mark(SComponent c, SComponentChecker checker) {
@@ -741,7 +761,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		checker.isSetAndSet(c);
  		SComponentEdge e = c.edgefirst();
  		while(e != null) {
-@@ -781,6 +1221,15 @@
+@@ -781,6 +1234,15 @@
  			}
  		}
  		

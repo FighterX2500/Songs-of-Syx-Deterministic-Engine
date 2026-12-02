@@ -917,6 +917,8 @@ public final class Rig implements SCRIPT {
                 desyncReported = true;
                 try {
                     Files.write(dir.resolve(tag + "-desync.txt"), Engine.desyncReport().getBytes(StandardCharsets.UTF_8));
+                    // the reports in force, value by value: two copies' files differ where the report section split
+                    Files.write(dir.resolve(tag + "-report.txt"), Engine.reportsDump().getBytes(StandardCharsets.UTF_8));
                     // with the draw trace on: the draws from the hash before the desync up to it
                     Files.write(dir.resolve(tag + "-draws.txt"), Engine.drawTrace(d.step - 60, d.step + 1)
                             .getBytes(StandardCharsets.UTF_8));

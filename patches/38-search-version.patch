@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/path/components/FindableData.java b/settlement/path/components/FindableData.java
 --- a/settlement/path/components/FindableData.java	2026-02-01 08:24:56.000000000 +0500
-+++ b/settlement/path/components/FindableData.java	2026-12-02 03:32:25.442487300 +0500
++++ b/settlement/path/components/FindableData.java	2026-12-02 09:13:17.488527000 +0500
 @@ -20,6 +20,9 @@
  	public final CharSequence name;
  	final INT_OE<SComponent> data;
@@ -29,7 +29,7 @@ diff -ru -U2 a/settlement/path/components/FindableData.java b/settlement/path/co
  		data.inc(c, -1);
  		if (a == 0) {
  			if (overflow.get(c) == 1)
-@@ -101,20 +108,27 @@
+@@ -101,20 +108,38 @@
  	
  	private static final LIST<DIR> dirs = new ArrayList<>(DIR.ORTHO).join(DIR.C);
  	
@@ -37,51 +37,71 @@ diff -ru -U2 a/settlement/path/components/FindableData.java b/settlement/path/co
 -		for (DIR d : dirs) {
 -			SComponent n = PATH().comps.zero.get(tx, ty, d);
 -			if (n != null) {
+-				n.checked = false;
+-			}
+-		}
 +	// SOSDET (SyxSpeed plan, stage 1b): the five components around a tile, looked up once per report and unchecked
 +	// (vanilla looked them up twice: once to uncheck them, once to count); halby's presenceLookupOnce. A report only
 +	// changes counts and checked marks, never the map, so the second lookup always gave the same components.
 +	private final SComponent[] sosdetAt = new SComponent[dirs.size()];
 +
-+	private SComponent[] sosdetLookup(int tx, int ty) {
-+		SComponent[] at = sosdetAt;
-+		for (int k = 0; k < at.length; k++) {
-+			SComponent n = PATH().comps.zero.get(tx, ty, dirs.get(k));
-+			if (n != null)
- 				n.checked = false;
--			}
-+			at[k] = n;
- 		}
-+		return at;
++	/**
++	 * SOSDET (SyxSpeed stage 6b, engine ADR 0005): the five components around a tile, into at[off] to at[off + 4].
++	 * It reads the map only, so the step workers call it in the grid phase; {@link #sosdetPresence} and
++	 * {@link #sosdetAbsence} then count with them on the simulation thread.
++	 */
++	public final void sosdetLookup(int tx, int ty, SComponent[] at, int off) {
++		for (int k = 0; k < dirs.size(); k++)
++			at[off+k] = PATH().comps.zero.get(tx, ty, dirs.get(k));
++	}
++	
++	private static void sosdetUncheck(SComponent[] at, int off) {
++		for (int k = off; k < off+dirs.size(); k++)
++			if (at[k] != null)
++				at[k].checked = false;
  	}
  	
  	public final void reportPresence(int tx, int ty) {
 -		uncheck(tx, ty);
-+		SComponent[] at = sosdetLookup(tx, ty);
++		sosdetLookup(tx, ty, sosdetAt, 0);
++		sosdetPresence(sosdetAt, 0);
++	}
++	
++	/** SOSDET (stage 6b): {@link #reportPresence} with the components {@link #sosdetLookup} found. */
++	public final void sosdetPresence(SComponent[] at, int off) {
++		sosdetUncheck(at, off);
  		
 -		for (DIR d : dirs) {
 -			SComponent n = PATH().comps.zero.get(tx, ty, d);
-+		for (int k = 0; k < at.length; k++) {
++		for (int k = off; k < off+dirs.size(); k++) {
 +			SComponent n = at[k];
  			if (n != null && !n.checked) {
  				n.checked = true;
  				add(n);
-@@ -132,10 +146,10 @@
+@@ -131,11 +156,17 @@
+ 	}
  	
  	public final void reportAbsence(int tx, int ty) {
++		sosdetLookup(tx, ty, sosdetAt, 0);
++		sosdetAbsence(tx, ty, sosdetAt, 0);
++	}
++	
++	/** SOSDET (stage 6b): {@link #reportAbsence} with the components {@link #sosdetLookup} found at the tile. */
++	public final void sosdetAbsence(int tx, int ty, SComponent[] at, int off) {
  
 -		uncheck(tx, ty);
-+		SComponent[] at = sosdetLookup(tx, ty);
++		sosdetUncheck(at, off);
  		boolean up = false;
 -		for (DIR d : dirs) {
 -			SComponent n = PATH().comps.zero.get(tx, ty, d);
-+		for (int k = 0; k < at.length; k++) {
++		for (int k = off; k < off+dirs.size(); k++) {
 +			SComponent n = at[k];
  			if (n != null && !n.checked) {
  				
  				n.checked = true;
 diff -ru -U2 a/settlement/path/components/SCOMPONENTS.java b/settlement/path/components/SCOMPONENTS.java
 --- a/settlement/path/components/SCOMPONENTS.java	2025-09-12 10:40:30.000000000 +0500
-+++ b/settlement/path/components/SCOMPONENTS.java	2026-12-02 03:32:25.439494400 +0500
++++ b/settlement/path/components/SCOMPONENTS.java	2026-12-02 09:13:17.485539200 +0500
 @@ -27,6 +27,9 @@
  	public final SCompFinder pather;
  	

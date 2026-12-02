@@ -1,0 +1,275 @@
+diff -ru -U2 a/settlement/entity/ENTETIES.java b/settlement/entity/ENTETIES.java
+--- a/settlement/entity/ENTETIES.java	2026-06-17 18:21:56.000000000 +0500
++++ b/settlement/entity/ENTETIES.java	2026-12-02 11:20:32.820404200 +0500
+@@ -352,6 +352,7 @@
+ 		int s = k == 0 ? 0 : eLastIndex/2;
+ 		int l = k == 0 ? eLastIndex : eLastIndex/2;
+ 		
++		boolean sosdetPhase = sosdet.Hooks.gridPhase(); // SOSDET (SyxSpeed stage 6b, engine ADR 0005)
+ 		for (int i = s; i <= l; i++){
+ 			
+ 			ENTITY e = ents[i];
+@@ -361,8 +362,13 @@
+ 			if (e.handlerId == -1) {
+ 				continue;
+ 			}
+-			grid.move(e);
++			if (sosdetPhase)
++				grid.sosdetMove(e);
++			else
++				grid.move(e);
+ 		}
++		if (sosdetPhase)
++			grid.sosdetPhase(); // SOSDET (stage 6b): the collisions the loop left, in entity order
+ 
+ 	}
+ 
+@@ -371,6 +377,11 @@
+ 		grid.move(e);
+ 	}
+ 	
++	/** SOSDET (SyxSpeed stage 6b): the presence reports the grid phase holds for e, made now; nothing when none. */
++	public void sosdetFlush(ENTITY e) {
++		grid.sosdetFlush(e);
++	}
++	
+ 	public ENTITY getAtPoint(COORDINATE coo) {
+ 		return getAtPoint(coo.x(), coo.y());
+ 	}
+diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
+--- a/settlement/entity/Grid.java	2026-06-17 13:19:18.000000000 +0500
++++ b/settlement/entity/Grid.java	2026-12-02 11:20:32.823696900 +0500
+@@ -53,7 +53,8 @@
+ 		e.gy = (short) ty;
+ 		ents[ty][tx] = e;
+ 		
+-		PATH().finders.entity.report(e, 1);
++		if (!sosdetQuiet) // SOSDET (stage 6b): the grid phase reports this one
++			PATH().finders.entity.report(e, 1);
+ 	}
+ 	
+ 	public void addRaw(ENTITY e) {
+@@ -97,6 +98,157 @@
+ 		
+ 	}
+ 	
++	// SOSDET (SyxSpeed stage 6b, engine ADR 0005): the grid's phase of the entity loop. In a session the loop moves
++	// each entity between tile lists as vanilla's move does, but leaves its collision scan: after the loop the step
++	// workers list the entities overlapping each moved one (reading only; share k writes the slots of entities k, k +
++	// shares, ...), then the simulation thread resolves them in entity order. The lists are per entity, so the result
++	// is the same for any number of workers.
++	// An entity that changed tile joins and leaves the tile lists at once, but its presence reports wait for the phase:
++	// the workers look up the components around its two tiles, then the simulation thread counts it out of the old
++	// and into the new, in entity order, before the collisions. An entity leaving the grid or moving again before
++	// the phase has its held reports made first (sosdetFlush), so every count goes out where it came in.
++	private ENTITY[] sosdetMoved = new ENTITY[1024];
++	private int[] sosdetFrom = new int[1024];
++	private int[] sosdetCount = new int[1024];
++	/** Per moved entity: the data its held reports count in (null: none held), and the tile it left (x -1: none). */
++	private settlement.path.components.FindableDataSingle[] sosdetData = new settlement.path.components.FindableDataSingle[1024];
++	private int[] sosdetFx = new int[1024];
++	private int[] sosdetFy = new int[1024];
++	/** Per moved entity, from the workers: the five components around the tile it left, then around its new one. */
++	private settlement.path.components.SComponent[] sosdetComps = new settlement.path.components.SComponent[1024*10];
++	/** Per entity slot (ENTETIES' order bits of a handler id): 1 + its index in sosdetMoved while reports are held. */
++	private final int[] sosdetPending = new int[ENTETIES.MM];
++	private static final int SOSDET_SLOT = 0x3FFFF;
++	private boolean sosdetQuiet;
++	private int sosdetN;
++	private final ENTITY[][] sosdetHits = new ENTITY[16][];
++	
++	/** SOSDET (stage 6b): vanilla's move, with the collision scan left to {@link #sosdetPhase()}. */
++	void sosdetMove(ENTITY e) {
++		if (e.physics.MoveCheck())
++			return;
++		e.physics.initMoveCheck();
++		if (sosdetN == sosdetMoved.length) {
++			sosdetMoved = java.util.Arrays.copyOf(sosdetMoved, sosdetN*2);
++			sosdetFrom = java.util.Arrays.copyOf(sosdetFrom, sosdetN*2);
++			sosdetCount = java.util.Arrays.copyOf(sosdetCount, sosdetN*2);
++			sosdetData = java.util.Arrays.copyOf(sosdetData, sosdetN*2);
++			sosdetFx = java.util.Arrays.copyOf(sosdetFx, sosdetN*2);
++			sosdetFy = java.util.Arrays.copyOf(sosdetFy, sosdetN*2);
++			sosdetComps = java.util.Arrays.copyOf(sosdetComps, sosdetN*2*10);
++		}
++		if (e.tc().x() != e.gx || e.tc().y() != e.gy) {
++			int fx = e.gx;
++			int fy = e.gy;
++			sosdetQuiet = true;
++			remove(e);
++			add(e, false);
++			sosdetQuiet = false;
++			settlement.path.components.FindableDataSingle d = PATH().finders.entity.sosdetData(e);
++			if (d != null) {
++				sosdetData[sosdetN] = d;
++				sosdetFx[sosdetN] = fx;
++				sosdetFy[sosdetN] = fy;
++				sosdetPending[e.handlerId & SOSDET_SLOT] = sosdetN + 1;
++			}
++		}
++		sosdetMoved[sosdetN++] = e;
++	}
++	
++	/** SOSDET (stage 6b): the reports the phase holds for e, made now with lookups of their own, as its move would have. */
++	void sosdetFlush(ENTITY e) {
++		if (e.handlerId == -1 || sosdetPending[e.handlerId & SOSDET_SLOT] == 0)
++			return;
++		int slot = e.handlerId & SOSDET_SLOT;
++		int i = sosdetPending[slot] - 1;
++		sosdetPending[slot] = 0;
++		settlement.path.components.FindableDataSingle d = sosdetData[i];
++		sosdetData[i] = null;
++		if (sosdetFx[i] != -1)
++			d.reportAbsence(sosdetFx[i], sosdetFy[i]);
++		d.reportPresence(e.gx, e.gy);
++	}
++	
++	/** SOSDET (stage 6b): after the loop, the collisions of every entity it moved, in the loop's order. */
++	void sosdetPhase() {
++		if (sosdetN == 0)
++			return;
++		sosdet.Hooks.stepPhase(sosdetScan, sosdetN);
++		for (int i = 0; i < sosdetN; i++) {
++			settlement.path.components.FindableDataSingle d = sosdetData[i];
++			if (d == null)
++				continue;
++			sosdetData[i] = null;
++			sosdetPending[sosdetMoved[i].handlerId & SOSDET_SLOT] = 0;
++			if (sosdetFx[i] != -1)
++				d.sosdetAbsence(sosdetFx[i], sosdetFy[i], sosdetComps, i*10);
++			d.sosdetPresence(sosdetComps, i*10+5);
++		}
++		java.util.Arrays.fill(sosdetComps, 0, sosdetN*10, null);
++		int shares = sosdet.Hooks.stepShares();
++		for (int i = 0; i < sosdetN; i++) {
++			ENTITY e = sosdetMoved[i];
++			sosdetMoved[i] = null;
++			ENTITY[] hits = sosdetHits[i % shares];
++			int end = sosdetFrom[i] + sosdetCount[i];
++			for (int k = sosdetFrom[i]; k < end; k++) {
++				ENTITY c = hits[k];
++				hits[k] = null;
++				// a resolution runs both entities' handlers, which can remove or move an entity: checked again here
++				if (e.isRemoved() || c.isRemoved())
++					continue;
++				if (e.body().x1() < c.body().x2() && e.body().x2() > c.body().x1() && e.body().y1() < c.body().y2() && e.body().y2() > c.body().y1())
++					resolver.resolveCollision(c, e);
++			}
++		}
++		sosdetN = 0;
++	}
++	
++	/** SOSDET (stage 6b): on the step workers, the entities overlapping each moved one, in collide's scan order. */
++	private final sosdet.StepShares sosdetScan = new sosdet.StepShares() {
++		
++		@Override
++		public void run(int share, int shares) {
++			ENTITY[] hits = sosdetHits[share];
++			int h = 0;
++			for (int i = share; i < sosdetN; i += shares) {
++				ENTITY e = sosdetMoved[i];
++				sosdetFrom[i] = h;
++				int tx = e.tc().x();
++				int ty = e.tc().y();
++				int tx1 = Math.max(tx-max, 0);
++				int tx2 = Math.min(tx+max, TWIDTH-1);
++				int ty1 = Math.max(ty-max, 0);
++				int ty2 = Math.min(ty+max, THEIGHT-1);
++				int x1 = e.body().x1();
++				int x2 = e.body().x2();
++				int y1 = e.body().y1();
++				int y2 = e.body().y2();
++				int death = 1000;
++				for (int y = ty1; y <= ty2; y++) {
++					for (int x = tx1; x <= tx2; x++) {
++						for (ENTITY c = ents[y][x]; c != null; c = c.next) {
++							if (c != e && x1 < c.body().x2() && x2 > c.body().x1() && y1 < c.body().y2() && y2 > c.body().y1()) {
++								if (hits == null || h == hits.length)
++									hits = sosdetHits[share] = hits == null ? new ENTITY[256] : java.util.Arrays.copyOf(hits, h*2);
++								hits[h++] = c;
++							}
++							if (death-- <= 0)
++								throw new RuntimeException(e + " " + e.id() + " has over 1000 entities around it");
++						}
++					}
++				}
++				sosdetCount[i] = h - sosdetFrom[i];
++				settlement.path.components.FindableDataSingle d = sosdetData[i];
++				if (d != null) {
++					if (sosdetFx[i] != -1)
++						d.sosdetLookup(sosdetFx[i], sosdetFy[i], sosdetComps, i*10);
++					d.sosdetLookup(e.gx, e.gy, sosdetComps, i*10+5);
++				}
++			}
++		}
++	};
++	
+ 	private void collide(ENTITY e) {
+ 		int tx = e.tc().x();
+ 		int ty = e.tc().y();
+@@ -150,6 +302,7 @@
+ 	}
+ 	
+ 	void remove(ENTITY e){
++		sosdetFlush(e); // SOSDET (stage 6b): the reports the grid phase holds for it come first
+ 
+ 		int ty = e.gy;
+ 		int tx = e.gx;
+@@ -158,7 +311,8 @@
+ 			return;
+ 		}
+ 		
+-		PATH().finders.entity.report(e, -1);
++		if (!sosdetQuiet) // SOSDET (stage 6b): the grid phase reports this one
++			PATH().finders.entity.report(e, -1);
+ 		
+ 		if (e.next != null) {
+ 			e.next.prev = e.prev;
+diff -ru -U2 a/settlement/path/finders/SFinderEntity.java b/settlement/path/finders/SFinderEntity.java
+--- a/settlement/path/finders/SFinderEntity.java	2025-02-15 12:32:08.000000000 +0500
++++ b/settlement/path/finders/SFinderEntity.java	2026-12-02 11:20:32.820404200 +0500
+@@ -48,22 +48,28 @@
+ 	private FindableDataSingle enemies;
+ 	
+ 	public void report(ENTITY e, int delta) {
+-		if (e instanceof Humanoid) {			
+-			FindableDataSingle s = s().people(!((Humanoid)e).indu().hostile());
+-			if (delta > 0)
+-				s.reportPresence(e.ssx(), e.ssy());
+-			else
+-				s.reportAbsence(e.ssx(), e.ssy());
+-		}else if (e instanceof Animal) {
+-			
+-			if (((Animal)e).huntReservable()) {
+-
+-				if (delta == 1) {
+-					s().reservableAnimals.reportPresence(e.ssx(), e.ssy());
+-				}else
+-					s().reservableAnimals.reportAbsence(e.ssx(), e.ssy());
+-			}
+-		}
++		// SOSDET (stage 6b): an entity's own reports (a hunt reserved, a type changed) come after those the grid phase
++		// holds for its move, so each count goes out where it came in
++		SETT.ENTITIES().sosdetFlush(e);
++		FindableDataSingle s = sosdetData(e);
++		if (s == null)
++			return;
++		if (delta > 0)
++			s.reportPresence(e.ssx(), e.ssy());
++		else
++			s.reportAbsence(e.ssx(), e.ssy());
++	}
++	
++	/**
++	 * SOSDET (SyxSpeed stage 6b, engine ADR 0005): the data {@link #report} counts e in (vanilla's choice, moved here
++	 * unchanged), or null when it counts it nowhere. The grid phase holds a moved entity's reports with it.
++	 */
++	public FindableDataSingle sosdetData(ENTITY e) {
++		if (e instanceof Humanoid)
++			return s().people(!((Humanoid)e).indu().hostile());
++		if (e instanceof Animal && ((Animal)e).huntReservable())
++			return s().reservableAnimals;
++		return null;
+ 	}
+ 
+ 	

@@ -65,6 +65,7 @@ public final class Engine {
         Session s = session;
         if (s != null) {
             s.paths.shutdown();
+            s.team.shutdown();
         }
         session = null;
     }
@@ -2491,6 +2492,11 @@ public final class Engine {
         return d.report(s.source(), s.ai().recent(), s.ai().recentOrders());
     }
 
+    /** Debugging: every report in force, value by value, to compare two PCs after a desync in the report section. */
+    public static String reportsDump() {
+        return required().reportsDump();
+    }
+
     /**
      * Debugging: record where in the game's code every simulation draw comes from, for the last {@code keepSteps}
      * steps (0: off). Slow; for hunting a desync, not for play.
@@ -2537,10 +2543,10 @@ public final class Engine {
         java.util.concurrent.atomic.AtomicLongArray c = s.compChecks;
         String line = c == null ? "comp verify off" : String.format(java.util.Locale.ROOT,
                 "comp verify: find %d/%d bad, room %d/%d bad, dest %d/%d bad, exists %d/%d bad, nearest cache %d/%d bad,"
-                        + " fill cache %d/%d bad",
+                        + " fill cache %d/%d bad, first leg %d/%d bad",
                 c.get(0), c.get(1), c.get(2), c.get(3), c.get(4), c.get(5), c.get(6), c.get(7), c.get(8), c.get(9),
-                c.get(10), c.get(11));
-        s.compChecks = on ? (c != null ? c : new java.util.concurrent.atomic.AtomicLongArray(12)) : null;
+                c.get(10), c.get(11), c.get(12), c.get(13));
+        s.compChecks = on ? (c != null ? c : new java.util.concurrent.atomic.AtomicLongArray(14)) : null;
         return line;
     }
 

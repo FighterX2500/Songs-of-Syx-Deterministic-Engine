@@ -189,6 +189,8 @@ final class Session {
     volatile java.util.concurrent.atomic.AtomicLongArray compChecks;
     /** Runs the path jobs a step queued, at its end (SOS-37). */
     final PathWorkers paths = new PathWorkers();
+    /** Runs the step's read-only phases on the step workers (SyxSpeed stage 6b, engine ADR 0005). */
+    final StepTeam team = new StepTeam(StepTeam.SIZE);
     /** The game's queue of path jobs, set by the first job a step queues; null when none is waiting. */
     PathQueue pathQueue;
     /** The part of the step running: 0 the city part, 1 the world part, -1 outside them (ADR 0005). */
@@ -2497,6 +2499,17 @@ final class Session {
     /** Another PC's report stream. */
     sosdet.report.ReportFeed feedIn(int pc) {
         return feedsIn.computeIfAbsent(pc, k -> new sosdet.report.ReportFeed());
+    }
+
+    /** Debugging: every report in force, dumped ({@link CityReport#dump}), by slot. */
+    String reportsDump() {
+        StringBuilder b = new StringBuilder();
+        for (int slot = 0; slot < SLOTS; slot++) {
+            if (reports[slot] != null && reports[slot].current() != null) {
+                b.append("slot ").append(slot).append(": ").append(reports[slot].current().dump());
+            }
+        }
+        return b.toString();
     }
 
     /**

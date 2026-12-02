@@ -1,0 +1,123 @@
+diff -ru -U2 a/settlement/entity/humanoid/ai/battle/PlanEscape.java b/settlement/entity/humanoid/ai/battle/PlanEscape.java
+--- a/settlement/entity/humanoid/ai/battle/PlanEscape.java	2025-11-27 16:47:40.000000000 +0500
++++ b/settlement/entity/humanoid/ai/battle/PlanEscape.java	2026-12-02 11:20:33.050970500 +0500
+@@ -195,7 +195,7 @@
+ 			@Override
+ 			protected AISubActivation setAction(Humanoid a, AIManager d) {
+ 				
+-				if (!d.path.request(a, a.division().reporter.getTile(a).x(), a.division().reporter.getTile(a).y()))
++				if (!d.path.sosdetNow().request(a, a.division().reporter.getTile(a).x(), a.division().reporter.getTile(a).y())) // SOSDET: the leg at once (stage 6a)
+ 					return fail.set(a, d);
+ 				
+ 				return nextTile(a, d);
+diff -ru -U2 a/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java b/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java
+--- a/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java	2026-05-20 11:57:04.000000000 +0500
++++ b/settlement/entity/humanoid/ai/types/guard/PlanPatrol.java	2026-12-02 11:20:33.050970500 +0500
+@@ -206,7 +206,7 @@
+ 			int ty = coo.y()/C.TILE_SIZE;
+ 			
+ 			
+-			d.path.request(a.physics.tileC(), tx, ty);
++			d.path.sosdetNow().request(a.physics.tileC(), tx, ty); // SOSDET: the leg at once (stage 6a)
+ 			if (!d.path.isSuccessful())
+ 				return null;
+ 			d.planByte2 = (byte) (8 + d.path.length()/2);
+diff -ru -U2 a/settlement/path/path/SPath.java b/settlement/path/path/SPath.java
+--- a/settlement/path/path/SPath.java	2026-04-09 15:35:48.000000000 +0500
++++ b/settlement/path/path/SPath.java	2026-12-02 11:20:33.054930200 +0500
+@@ -41,6 +41,17 @@
+ 
+ 	private static Text t = UI.FONT().M.getText(5).adjustWidth();
+ 	public final ThreadPath thread = new ThreadPath();
++	/** SOSDET (SyxSpeed stage 6a): set by {@link #sosdetNow()}, cleared by the next request. */
++	private boolean sosdetNow;
++	
++	/**
++	 * SOSDET (SyxSpeed stage 6a, engine ADR 0005): the next request computes its first leg at once, as vanilla, for a
++	 * caller that reads the leg or advances it in the same step (battle escape, patrols, caravans).
++	 */
++	public SPath sosdetNow() {
++		sosdetNow = true;
++		return this;
++	}
+ 	
+ 	
+ 	@Override
+@@ -157,6 +168,8 @@
+ 	}
+ 	
+ 	public boolean request(int startX, int startY, int destX, int destY, boolean full) {
++		boolean now = sosdetNow; // SOSDET (stage 6a): sosdetNow() holds for this request only
++		sosdetNow = false;
+ 		this.full = full;
+ 		this.sx = startX;
+ 		this.sy = startY;
+@@ -197,6 +210,21 @@
+ 			return true;
+ 		}
+ 		
++		if (!now && Math.abs(destX - startX) + Math.abs(destY - startY) > 1 && sosdet.Hooks.firstLegLater() && !thread.sosdetQueued()) {
++			// SOSDET (SyxSpeed stage 6a, engine ADR 0005): the answer now, from the start's top component; the first leg
++			// is a path job at the step's end, and the walker stays on the start tile until it is done
++			boolean reach = SETT.PATH().finders.finder().cf.sosdetReachable(startX, startY, destX, destY);
++			if (sosdet.Hooks.compVerify())
++				sosdet.Hooks.compVerified(6, reach == (SETT.PATH().finders.finder().find(startX, startY, destX, destY, full) != null));
++			if (!reach)
++				return false;
++			setOne(startX, startY);
++			successful = true;
++			SETT.PATH().thread.prep(this, startX, startY, destX, destY, full);
++			if (thread.sosdetWaiting(startX, startY, destX, destY))
++				return true;
++			successful = false; // the step's queue is full: the leg now, as vanilla
++		}
+ 		PathTile t = SETT.PATH().finders.finder().find(startX, startY, destX, destY, full);
+ 		
+ 		if (t != null) {
+@@ -262,6 +290,13 @@
+ 			return successful;
+ 		}
+ 		
++		if (sosdet.Hooks.firstLegLater() && thread.sosdetWaiting(startX, startY, destX, destY)) {
++			// SOSDET (SyxSpeed stage 6a, engine ADR 0005): in a session step this leg is a path job of this step; the walker
++			// stays where it is until the step's end has found it
++			successful = true;
++			return true;
++		}
++		
+ 		PathTile t = SETT.PATH().finders.finder().find(startX, startY, destX, destY, full);
+ 		
+ 		
+diff -ru -U2 a/settlement/thing/halfEntity/caravan/TypeDeliver.java b/settlement/thing/halfEntity/caravan/TypeDeliver.java
+--- a/settlement/thing/halfEntity/caravan/TypeDeliver.java	2026-05-15 13:48:38.000000000 +0500
++++ b/settlement/thing/halfEntity/caravan/TypeDeliver.java	2026-12-02 11:20:33.051965000 +0500
+@@ -59,7 +59,7 @@
+ 				am = c.amountCarried;
+ 			c.reserved = (short) am;
+ 			f.reserve(c.res, coo, am);
+-			c.path.request(c.ctx(), c.cty(), coo.x(), coo.y(), false);
++			c.path.sosdetNow().request(c.ctx(), c.cty(), coo.x(), coo.y(), false); // SOSDET: the leg at once (stage 6a)
+ 			if (c.path.isSuccessful()) {
+ 				c.move();
+ 				return true;
+@@ -73,7 +73,7 @@
+ 	
+ 	private boolean findDump(Caravan c) {
+ 		COORDINATE coo = SETT.PATH().finders.rndCoo.find(THRONE.coo().x(), THRONE.coo().y(), 8);
+-		c.path.request(c.ctx(), c.cty(), coo.x(), coo.y(), false);
++		c.path.sosdetNow().request(c.ctx(), c.cty(), coo.x(), coo.y(), false); // SOSDET: the leg at once (stage 6a)
+ 		
+ 		if (c.path.isSuccessful()) {
+ 			c.move();
+diff -ru -U2 a/settlement/thing/halfEntity/caravan/TypeWithDraw.java b/settlement/thing/halfEntity/caravan/TypeWithDraw.java
+--- a/settlement/thing/halfEntity/caravan/TypeWithDraw.java	2026-06-12 08:17:40.000000000 +0500
++++ b/settlement/thing/halfEntity/caravan/TypeWithDraw.java	2026-12-02 11:20:33.051965000 +0500
+@@ -54,7 +54,7 @@
+ 			if (am > target)
+ 				am = target;
+ 			
+-			if (c.path.request(c.ctx(), c.cty(), coo.x(), coo.y(), false)) {
++			if (c.path.sosdetNow().request(c.ctx(), c.cty(), coo.x(), coo.y(), false)) { // SOSDET: the leg at once (stage 6a)
+ 				c.reserved = (short) am;
+ 				f.reserve(c.res, coo, am);
+ 				c.move();
