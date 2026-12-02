@@ -63,6 +63,8 @@ public final class GameReport implements CitySource {
     private final IdentityHashMap<BValue, Integer> boostIndex = new IdentityHashMap<>();
     private final LIST<Value<Faction>> values = GVALUES.FACTION.all();
     private final IdentityHashMap<Value<Faction>, Integer> valueIndex = new IdentityHashMap<>();
+    /** The values that are this PC's player profile's ({@link sosdet.report.ProfileValues}): 0 in the report. */
+    private final boolean[] profileValue;
     /** Every unlock of a tech, level or title on a faction or a region, in the order the game lists them. */
     private final ArrayList<Lock<?>> unlocks = new ArrayList<>();
     private final IdentityHashMap<Locker<?>, Integer> unlockIndex = new IdentityHashMap<>();
@@ -95,8 +97,10 @@ public final class GameReport implements CitySource {
                 b.get(seen);
             }
         }
+        profileValue = new boolean[values.size()];
         for (int i = 0; i < values.size(); i++) {
             valueIndex.put(values.get(i), i);
+            profileValue[i] = sosdet.report.ProfileValues.isProfileCount(values.get(i).key);
         }
         for (TECH t : TECHS.ALL()) {
             addUnlocks(t.lockers);
@@ -316,7 +320,7 @@ public final class GameReport implements CitySource {
         v[l.slot(Field.PROXIMITY_TOLL, 0)] = RD.DIST().bProximityToll.get(HCLASSES.CITIZEN().get(null));
         v[l.slot(Field.CAPITAL_WALLS, 0)] = capitalWalls();
         for (int i = 0; i < values.size(); i++) {
-            v[l.slot(Field.VALUE, i)] = values.get(i).d.getD(player);
+            v[l.slot(Field.VALUE, i)] = profileValue[i] ? 0 : values.get(i).d.getD(player);
         }
         for (int i = 0; i < unlocks.size(); i++) {
             v[l.slot(Field.UNLOCK, i)] = playerUnlock(unlocks.get(i));
