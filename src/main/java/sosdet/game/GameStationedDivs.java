@@ -29,8 +29,8 @@ import world.army.AD;
  * them for as long as their army is stationed here ({@link StationedDivs}). They come in when the stationing starts,
  * take their men, equipment and training from their world army at every refresh, and leave when it ends; each time,
  * the dead since the last report and the soldiers' experience go back to the world army. While they are here the
- * division's training and equipment targets are their world division's ({@link #kit}), so the city shows the army's
- * own and its soldiers neither fetch the host's equipment nor drop theirs. City state, so not in the
+ * division's training and equipment targets are its soldiers' averages ({@link #kit}), so the city shows the army's
+ * own. City state, so not in the
  * world save ({@link GameWorldLoad#KEYS}): a world load or a resync leaves it as it is, and a view's copy of the city
  * loads it with the city. Its section is in the "before" list, so it loads ahead of the city's people (their
  * population count reads it). A save without it (any one before SOS-234) has none.
@@ -327,7 +327,7 @@ public final class GameStationedDivs extends Savable {
         }
         int kept = Math.min(alive.size(), target);
         for (int k = 0; k < kept; k++) {
-            equip(alive.get(k), g.indus[k], g);
+            equip(alive.get(k), g.indus[k]);
         }
         if (target > kept) {
             int[] at = spot(entry, (int) Math.ceil((target - kept) / 5.0));
@@ -341,7 +341,7 @@ public final class GameStationedDivs extends Savable {
                 }
                 STATS.NEEDS().clear(h.indu());
                 h.indu().copyFrom(g.indus[k]);
-                equip(h, g.indus[k], g);
+                equip(h, g.indus[k]);
                 h.setDivision(div); // mustered: they walk to their place in the division
             }
         }
@@ -349,32 +349,37 @@ public final class GameStationedDivs extends Savable {
         spawned[d] = div.menNrOf();
     }
 
-    /**
-     * A soldier takes the world's training of the man it stands for, and its division's equipment target ({@link #kit}):
-     * a soldier with more or less than the target would drop the surplus in the host's stockpiles or fetch the rest
-     * from them.
-     */
-    private static void equip(Humanoid h, settlement.stats.Induvidual from, DivGeneration g) {
+    /** A soldier takes the world's equipment and training of the man it stands for. */
+    private static void equip(Humanoid h, settlement.stats.Induvidual from) {
         STATS.BATTLE().basicTraining.setD(h.indu(), 1.0);
         for (StatTraining t : STATS.BATTLE().TRAINING_ALL) {
             t.stat.indu().set(h.indu(), t.stat.indu().get(from));
         }
         for (EquipBattle m : STATS.EQUIP().BATTLE_ALL()) {
-            m.set(h.indu(), g.target.equipI(m));
+            m.set(h.indu(), m.get(from));
         }
     }
 
     /**
-     * The host's division {@code div} takes the world division's training and equipment ({@code g}'s target) as its
-     * own targets (owner, 2026-12-02): its card shows the army's training and equipment, and its mustered soldiers,
-     * each carrying the target's equipment ({@link #equip}), have nothing to fetch or drop.
+     * The host's division {@code div} takes its world men's ({@code g.indus}) average training and equipment as its
+     * targets (owner, 2026-12-02), so its card shows the army's own rather than the host's (usually nothing). The men
+     * keep their own: a mustered soldier neither fetches nor drops equipment.
      */
     private static void kit(Div div, DivGeneration g) {
+        int n = Math.max(1, g.indus.length);
         for (StatTraining t : STATS.BATTLE().TRAINING_ALL) {
-            div.info.trainingSet(t, g.target.training(t));
+            double sum = 0;
+            for (settlement.stats.Induvidual i : g.indus) {
+                sum += t.stat.indu().getD(i);
+            }
+            div.info.trainingSet(t, sum / n);
         }
         for (EquipBattle m : STATS.EQUIP().BATTLE_ALL()) {
-            m.targetSet(div, g.target.equipI(m));
+            int sum = 0;
+            for (settlement.stats.Induvidual i : g.indus) {
+                sum += m.get(i);
+            }
+            m.targetSet(div, (int) Math.round((double) sum / n));
         }
     }
 
@@ -421,8 +426,8 @@ public final class GameStationedDivs extends Savable {
 
     /**
      * As {@code DivDeployer.place} does for invaders: rows of five, near the entry point {@code entry}, mustered. The
-     * host's division keeps its own name, banner and race; its training and equipment targets become the world
-     * division's ({@link #kit}), and each soldier brings its own training and the target's equipment.
+     * host's division keeps its own name, banner and race; its training and equipment targets become its men's
+     * averages ({@link #kit}), and each soldier brings their own training and equipment.
      */
     private static void place(DivGeneration g, Div div, COORDINATE entry) {
         int w = (int) Math.ceil(g.indus.length / 5.0);
@@ -447,7 +452,7 @@ public final class GameStationedDivs extends Savable {
                 h.indu().copyFrom(g.indus[left]);
                 STATS.BATTLE().basicTraining.setD(h.indu(), 1.0);
                 for (EquipBattle m : STATS.EQUIP().BATTLE_ALL()) {
-                    m.set(h.indu(), g.target.equipI(m));
+                    m.set(h.indu(), m.get(g.indus[left]));
                 }
                 h.setDivision(div);
             }
