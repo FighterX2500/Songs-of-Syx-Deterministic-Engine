@@ -1,4 +1,4 @@
-# Engine notes (updated 2026-12-02, main at PR #130)
+# Engine notes (updated 2026-12-04, main at PR #132)
 
 The project's handoff, for both repositories, is `C:\ClaudeFolder\SOS\docs\plan\HANDOFF.md`. Read that first. This file keeps the engine's own notes: what to read, where it stands, what is still open, the owner's decisions and how to work here.
 
@@ -17,7 +17,7 @@ Finished plans, notes and spikes are in [docs/archive/](../archive/): history, n
 - **Engine:** `C:\ClaudeFolder\SOSDET`, GitHub `FighterX2500/Songs-of-Syx-Deterministic-Engine` (public). The local folder and the launcher mod name are still SOSDET; `gh` needs `--repo FighterX2500/Songs-of-Syx-Deterministic-Engine`.
 - **Mod:** `C:\ClaudeFolder\SOS`, GitHub `FighterX2500/SOSGSGMP`. Its own handoff lists what is next.
 
-The phase is the release on the Steam Workshop (owner, 2026-11-01). Main is merged through PR #130 (2026-12-02, the SyxSpeed plan). What the engine does is in the [README](../../README.md), "Status"; what changed when is in `git log --first-parent main`.
+The phase is release (owner, 2026-11-01); the engine and the mod are published on the Steam Workshop (owner, 2026-12-04). Main is merged through PR #132 (2026-12-02: stationed soldiers' training and equipment, after the SyxSpeed plan's #129 and #130). Open PRs: an outside contributor's #108 to #128 (with the mod's #133 to #149), under the owner's review; the mod's handoff says what they hold. What the engine does is in the [README](../../README.md), "Status"; what changed when is in `git log --first-parent main`.
 
 **The scenario suite.** The short suite's recordings (`field-short`, `assault-short` in `rig\golden`) are in AI log 8 and hash 9: recorded again on 2026-11-06 (SOS-154), their header moved to hash 9 in batch 15 (plan 0022: the world parts are extra lines, the hashes didn't change). The short suite on 2026-11-25: `field-short` and `ownworld-short` PASS, `assault-short` FAIL from step 300, the same on main: its recording was out of date before batch 15 and needs recording again (an owner's call). The full suite's `field`, `assault` and `mapbattle` recordings are from 2026-10-25, in AI log 4 and hash 6, so those scenarios say `RECORD` and the full suite's result is FAIL until they are recorded again (`python rig\suite.py --record`). The own-city world is checked by its copies only. No scenario has several humans, carving or freezing.
 
