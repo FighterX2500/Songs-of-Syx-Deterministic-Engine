@@ -4110,6 +4110,12 @@ public final class Hooks {
         return s != null && s.ai().issuedHere();
     }
 
+    /** The session's developer debug panels (plan 0024): null without a session, and the panels are then vanilla. */
+    public static sosdet.game.cmd.DebugPanels debugPanels() {
+        Session s = Engine.session();
+        return s == null ? null : s.debugPanels();
+    }
+
     /** The folder the mod set for this session's working saves (SOS-155); null: the game's saves folder. */
     public static Path workFolder() {
         Session s = Engine.session();

@@ -2324,6 +2324,23 @@ public final class Engine {
         s.ai().watchOnly(on || s.spectating());
     }
 
+    /**
+     * Developer tools for this session (plan 0024): the mod's test switch, set on every PC at the session's start. With
+     * it on, a click on an entry of the game's developer debug panels goes by the entry's class ({@link DevEntry}): a
+     * world entry becomes a command applied in the world part on every PC as the human who clicked, a city entry a
+     * command applied in that human's city (on its PC and a viewer's), a local entry or a tool's arming runs at once on
+     * this PC, and an entry that is off in multiplayer is refused with a notice. With it off (the default), every click
+     * in a session is refused with a notice; without a session the panels are vanilla. Any time, between steps.
+     */
+    public static void devTools(boolean on) {
+        required().debugPanels().devTools(on);
+    }
+
+    /** Whether this session has developer tools on ({@link #devTools(boolean)}). */
+    public static boolean devTools() {
+        return required().debugPanels().devTools();
+    }
+
     /** A battle division or artillery commanded by the host's AI general (SOS-15). */
     public static final int AI = AiEntry.AI;
 
