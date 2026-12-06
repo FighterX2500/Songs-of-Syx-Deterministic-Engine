@@ -1,6 +1,6 @@
 diff -ru -U2 a/game/events/EVENTS.java b/game/events/EVENTS.java
 --- a/game/events/EVENTS.java	2026-02-17 17:15:30.000000000 +0500
-+++ b/game/events/EVENTS.java	2026-10-26 04:19:07.142032400 +0500
++++ b/game/events/EVENTS.java	2026-12-07 04:05:50.481549800 +0500
 @@ -131,7 +131,7 @@
  			return;
  		prof.logStart(EVENTS.class);
@@ -12,7 +12,7 @@ diff -ru -U2 a/game/events/EVENTS.java b/game/events/EVENTS.java
  	}
 diff -ru -U2 a/game/faction/FACTIONS.java b/game/faction/FACTIONS.java
 --- a/game/faction/FACTIONS.java	2026-03-25 10:31:18.000000000 +0500
-+++ b/game/faction/FACTIONS.java	2026-10-26 04:19:07.147395900 +0500
++++ b/game/faction/FACTIONS.java	2026-12-07 04:05:50.482548300 +0500
 @@ -41,7 +41,7 @@
  
  		@Override
@@ -126,7 +126,7 @@ diff -ru -U2 a/game/faction/FACTIONS.java b/game/faction/FACTIONS.java
  		}
 diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
 --- a/game/faction/player/Player.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/game/faction/player/Player.java	2026-10-26 04:19:07.143757000 +0500
++++ b/game/faction/player/Player.java	2026-12-07 04:05:50.485540300 +0500
 @@ -6,7 +6,6 @@
  import game.boosting.BOOSTABLE_O;
  import game.boosting.BValue;
@@ -144,6 +144,24 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
  	public final PBonusSetting bonusesCustom;
  	private int ri;
  	public final PTrade trade = new PTrade();
+@@ -69,7 +68,7 @@
+ 			
+ 			@Override
+ 			public void exe() {
+-				credits.inc(50, CTYPE.MISC);
++				game.faction.FACTIONS.player().credits().inc(50, CTYPE.MISC); // SOSDET: acts for the human FACTIONS.player() is, in a session the one who clicked (plan 0024)
+ 			}
+ 		});
+ 		
+@@ -77,7 +76,7 @@
+ 			
+ 			@Override
+ 			public void exe() {
+-				credits.inc(10000000, CTYPE.MISC);
++				game.faction.FACTIONS.player().credits().inc(10000000, CTYPE.MISC); // SOSDET: acts for the human FACTIONS.player() is, in a session the one who clicked (plan 0024)
+ 			}
+ 		});
+ 		
 @@ -158,21 +157,22 @@
  	}
  	

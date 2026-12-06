@@ -1742,6 +1742,9 @@ public final class Hooks {
         if (i >= 0) {
             return s.reports(human).current().get(Field.BOOST, i);
         }
+        if (sosdet.game.cmd.Debug.everyPc(v)) {
+            return v.vGet((Player) FACTIONS.getByIndex(human)); // a debug booster, every PC's alike (plan 0024)
+        }
         s.reportMiss(v);
         return v.vGet((Player) FACTIONS.getByIndex(human));
     }
@@ -1755,6 +1758,9 @@ public final class Hooks {
         int i = s.city().indexOf(Field.BOOST, v);
         if (i >= 0) {
             return s.reports().current().get(Field.BOOST_CLP, i);
+        }
+        if (sosdet.game.cmd.Debug.everyPc(v)) {
+            return v.vGet(HCLASS_RACE.clP()); // a debug booster, every PC's alike (plan 0024)
         }
         s.reportMiss(v);
         return v.vGet(HCLASS_RACE.clP());
@@ -3188,6 +3194,7 @@ public final class Hooks {
         }
         if (s.plans().inGame()) {
             sosdet.game.GameWorldSetup.repairCapitalInfo(); // a campaign from before SOS-185: every PC, the same save
+            sosdet.game.cmd.Debug.afterLoad(); // the debug panels' boosters no save holds (plan 0024)
             // The world minimap's repaint that a load asks for, on the load screen instead of in the first step (about
             // 300 ms in a fresh process, every PC waiting on it; SyxSpeed plan, stage 5). It only draws.
             world.WORLD.MINIMAP().update();
@@ -4114,6 +4121,12 @@ public final class Hooks {
     public static sosdet.game.cmd.DebugPanels debugPanels() {
         Session s = Engine.session();
         return s == null ? null : s.debugPanels();
+    }
+
+    /** True while this PC's player only watches (a viewer, a spectator): its commands would be dropped. */
+    public static boolean watchOnly() {
+        Session s = Engine.session();
+        return s != null && s.ai().watchOnly();
     }
 
     /** The folder the mod set for this session's working saves (SOS-155); null: the game's saves folder. */

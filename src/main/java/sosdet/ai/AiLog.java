@@ -721,6 +721,11 @@ public final class AiLog {
         }
     }
 
+    /** True while this PC's player only watches: its orders and commands are dropped before any log. */
+    public boolean watchOnly() {
+        return watchOnly;
+    }
+
     /** This PC's player only watches (true) or acts again (false); any time, outside the step. */
     public void watchOnly(boolean on) {
         watchOnly = on;

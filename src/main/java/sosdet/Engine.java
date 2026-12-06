@@ -2341,6 +2341,34 @@ public final class Engine {
         return required().debugPanels().devTools();
     }
 
+    /**
+     * The entries of a developer debug panel ({@link DevEntry#GENERAL}, {@link DevEntry#WORLD_PANEL} or
+     * {@link DevEntry#CITY_PANEL}) as this PC's game last built it, in key order, each with its kind and class: what a
+     * mod's test tooling presses with {@link #devPress}. Empty before the game built the panel. Between steps.
+     */
+    public static List<DevEntry> devEntries(int panel) {
+        required();
+        return sosdet.game.cmd.Debug.entries(checkedPanel(panel));
+    }
+
+    /**
+     * Presses the entry {@code key} of {@code panel} as a click on its button does, through the same path: sent as a
+     * command, run here, or refused with a notice; a checkbox flips from its value. A tool it arms is this PC's to use.
+     * Returns {@link DevEntry#SENT}, {@link DevEntry#RAN}, {@link DevEntry#REFUSED} or {@link DevEntry#UNKNOWN}.
+     * Between steps.
+     */
+    public static int devPress(int panel, String key) {
+        required();
+        return sosdet.game.cmd.Debug.press(checkedPanel(panel), key);
+    }
+
+    private static int checkedPanel(int panel) {
+        if (panel < DevEntry.GENERAL || panel > DevEntry.CITY_PANEL) {
+            throw new IllegalArgumentException("SOSDET: no debug panel " + panel);
+        }
+        return panel;
+    }
+
     /** A battle division or artillery commanded by the host's AI general (SOS-15). */
     public static final int AI = AiEntry.AI;
 
