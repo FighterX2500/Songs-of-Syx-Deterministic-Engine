@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import game.GAME;
+import game.event.engine.EVENT_HANDLER;
 import game.boosting.BOOSTABLES;
 import game.boosting.BOOSTABLE_O;
 import game.boosting.BSourceInfo;
@@ -13,11 +15,15 @@ import game.boosting.BValue;
 import game.boosting.Boostable;
 import game.boosting.Booster;
 import game.boosting.BoosterValue;
+import game.event.engine.Event;
 import game.faction.FACTIONS;
 import init.sprite.UI.UI;
+import settlement.main.SETT;
+import settlement.weather.WeatherThing;
 import snake2d.util.color.COLOR;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.misc.ACTION;
+import snake2d.util.sets.LIST;
 import sosdet.DevEntry;
 import sosdet.Hooks;
 import sosdet.ai.CmdReader;
@@ -34,7 +40,8 @@ import view.world.panel.IDebugPanelWorld;
  * ({@link DebugEntries}): a WORLD entry is a command applied in the world part on every PC, as the human who clicked; a
  * CITY entry a command applied at the step's start where the clicker's city runs; a LOCAL entry or a placer's arming
  * runs at once. Refused with a notice: an OFF entry, any entry with developer tools off, and a command while this PC
- * only watches (a viewer stays watch-only, decision D4) or can't send one.
+ * only watches (a viewer stays watch-only, decision D4) or can't send one. The popup controls of two entries are
+ * commands too: the event engine's Expire and its forcing of an event, and the weather's sliders.
  *
  * <p>9100 is a world command, 9101 a city one; both carry a {@link DebugClick}. The applier finds the entry by panel
  * and key in the panels as this PC's game last built them, re-checks its class, and runs what vanilla's button ran.
@@ -102,6 +109,37 @@ public final class Debug {
         if (d != null) {
             d.keep(p, built);
         }
+    }
+
+    /** Hook in the event engine popup's Expire ({@code UIEventDebug}): true when the click is taken (sent or refused). */
+    public static boolean eventExpire() {
+        return followUp(DebugEntries.GENERAL, DebugEntries.EVENT_ENGINE, DebugEntries.EXPIRE, "", 0, 0, false);
+    }
+
+    /**
+     * Hook in an event's row of the event engine popup: the event forced. True when the click is taken (sent or
+     * refused); the popup that lists what the event picked then stays shut, as the event starts at a later step.
+     */
+    public static boolean eventForce(Event e) {
+        return followUp(DebugEntries.GENERAL, DebugEntries.EVENT_ENGINE, DebugEntries.FORCE, e.key, e.allIndex, 0, false);
+    }
+
+    /** Hook in a slider of the weather panel ({@code UIWeather}): {@code value} 0 to 100. True when the move is taken. */
+    public static boolean weather(WeatherThing thing, int value) {
+        if (Hooks.debugPanels() == null) {
+            return false;
+        }
+        LIST<WeatherThing> all = SETT.WEATHER().all();
+        int index = -1;
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i) == thing) {
+                index = i;
+            }
+        }
+        if (index < 0) {
+            throw new IllegalStateException("SOSDET: a weather slider for no weather of the city's (" + thing + ")");
+        }
+        return followUp(DebugEntries.CITY_PANEL, DebugEntries.WEATHER, DebugEntries.SET, "", index, value, true);
     }
 
     /**
@@ -187,6 +225,23 @@ public final class Debug {
         return DevEntry.SENT;
     }
 
+    /** A follow-up control's click: false without a session (vanilla's), true when sent or refused. */
+    private static boolean followUp(int panel, String key, String control, String text, int a, int b, boolean slider) {
+        DebugPanels d = Hooks.debugPanels();
+        if (d == null) {
+            return false;
+        }
+        int cls = DebugEntries.followUpClass(panel, key, control);
+        String why = refusal(d, cls);
+        if (why != null) {
+            notice(key + ": " + control, why);
+            return true;
+        }
+        // a slider sends each new value; its repeats of one value may be dropped, so it counts no clicks
+        capture(cls, DebugClick.followUp(panel, key, slider ? 0 : d.nextClick(), control, text, a, b));
+        return true;
+    }
+
     /** Why a click of this class can't go ahead on this PC now, or null. */
     private static String refusal(DebugPanels d, int cls) {
         if (!d.devTools()) {
@@ -226,7 +281,7 @@ public final class Debug {
     private static boolean apply(CmdReader r, int cls) {
         DebugClick c = DebugClick.read(r);
         if (c.kind() == DebugClick.FOLLOW_UP) {
-            return false; // the popup controls: the next stage
+            return DebugEntries.followUpClass(c.panel(), c.key(), c.control()) == cls && applyFollowUp(c);
         }
         DebugPanels d = Hooks.debugPanels();
         DebugEntry e = d.entries(c.panel()).get(c.key());
@@ -235,6 +290,31 @@ public final class Debug {
             return false;
         }
         e.run(c.value());
+        return true;
+    }
+
+    private static boolean applyFollowUp(DebugClick c) {
+        if (DebugEntries.WEATHER.equals(c.key())) {
+            LIST<WeatherThing> all = SETT.WEATHER().all();
+            if (c.a() < 0 || c.a() >= all.size() || c.b() < 0 || c.b() > 100) {
+                return false;
+            }
+            all.get(c.a()).setD(c.b() / 100.0);
+            return true;
+        }
+        EVENT_HANDLER h = GAME.EVENT();
+        if (DebugEntries.EXPIRE.equals(c.control())) {
+            if (h.current() == null) {
+                return false; // the popup's Expire is active only with an event under way
+            }
+            h.expire();
+            return true;
+        }
+        Event e = h.read(c.a(), c.text());
+        if (e == null) {
+            return false;
+        }
+        h.set(e, false, false, true, true);
         return true;
     }
 

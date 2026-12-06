@@ -1,3 +1,38 @@
+diff -ru -U2 a/game/event/engine/UIEventDebug.java b/game/event/engine/UIEventDebug.java
+--- a/game/event/engine/UIEventDebug.java	2025-12-06 16:34:36.000000000 +0500
++++ b/game/event/engine/UIEventDebug.java	2026-12-07 04:07:28.252840200 +0500
+@@ -71,7 +71,8 @@
+ 		addDown(2, new GButt.ButtPanel("Expire") {
+ 			@Override
+ 			protected void clickA() {
+-				en.expire();
++				if (!sosdet.game.cmd.Debug.eventExpire()) // SOSDET: in a session a command (plan 0024)
++					en.expire();
+ 			}
+ 			
+ 			@Override
+@@ -137,6 +138,8 @@
+ 				
+ 				@Override
+ 				protected void clickA() {
++					if (sosdet.game.cmd.Debug.eventForce(a)) // SOSDET: in a session a command (plan 0024)
++						return;
+ 					en.set(a, false, false, true, true);
+ 					GuiSection pop = new GuiSection();
+ 					EContext c = en.context();
+diff -ru -U2 a/settlement/weather/UIWeather.java b/settlement/weather/UIWeather.java
+--- a/settlement/weather/UIWeather.java	2023-03-20 14:04:40.000000000 +0500
++++ b/settlement/weather/UIWeather.java	2026-12-07 04:07:28.252840200 +0500
+@@ -49,7 +49,8 @@
+ 			
+ 			@Override
+ 			public void set(int ti) {
+-				t.setD(ti/100.0);
++				if (!sosdet.game.cmd.Debug.weather(t, ti)) // SOSDET: in a session a command (plan 0024)
++					t.setD(ti/100.0);
+ 			}
+ 		};
+ 		section.add(new GSliderInt(in, 120, 16, false), 220, section.getLastY1());
 diff -ru -U2 a/view/interrupter/IDebugPanel.java b/view/interrupter/IDebugPanel.java
 --- a/view/interrupter/IDebugPanel.java	2025-10-25 09:31:26.000000000 +0500
 +++ b/view/interrupter/IDebugPanel.java	2026-12-07 04:07:28.248851600 +0500
