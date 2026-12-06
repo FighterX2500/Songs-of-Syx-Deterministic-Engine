@@ -178,6 +178,11 @@ public final class Rig implements SCRIPT {
         });
     }
 
+    /** A scripted action's result the runner reads: an event of that name with these JSON fields (plan 0024). */
+    public static void event(String name, String fields) {
+        current.event(name, fields);
+    }
+
     /** A scripted action's observation, logged as a "note" event (not a failure). */
     public static void note(String text) {
         current.event("note", "\"text\":\"" + Instance.clean(text) + "\"");
@@ -1828,7 +1833,7 @@ public final class Rig implements SCRIPT {
         private void playerAction(String[] a) {
             if (!(LawActions.run(a) || RoomActions.run(a) || EmploymentActions.run(a) || MilitaryActions.run(a)
                     || NameActions.run(a) || ToolActions.run(a) || CopyActions.run(a)
-                    || WorldActions.run(a))) {
+                    || WorldActions.run(a) || sosdet.rig.act.DebugActions.run(a))) {
                 throw new IllegalArgumentException("SOSDET rig: no player action " + a[0]);
             }
         }

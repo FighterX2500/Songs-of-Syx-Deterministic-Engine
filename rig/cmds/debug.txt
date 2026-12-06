@@ -1,0 +1,24 @@
+# The developer debug panels in a session (plan 0024). Run with every copy a human, for example:
+#   python rig\rig.py city --tag DBG --save <save> --no-invade --copies 2 --humans 2 --steps 9000 --cmds @rig/cmds/debug.txt
+# Each copy's player turns developer tools on, lists the panels (the runner fails on a key the engine's table doesn't
+# know), presses every world entry of the general and world panels, then every city entry in its own city.
+1: devtools 1
+2: devtools 1
+1: debugkeys
+2: debugkeys
+1: debugsweep general world
+1: debugsweep world world
+wait 20
+2: debugsweep general world
+2: debugsweep world world
+wait 20
+1: debugsweep general city
+1: debugsweep city city
+2: debugsweep general city
+2: debugsweep city city
+# comp debug walls random tiles at every update and slows the copies to a crawl: a second press turns it off
+1: debugpress city comp debug
+2: debugpress city comp debug
+wait 30
+1: debugsweep general world
+2: debugsweep world world
