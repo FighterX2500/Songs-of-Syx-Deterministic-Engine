@@ -255,7 +255,7 @@ diff -ru -U2 a/settlement/thing/ThingsCorpses.java b/settlement/thing/ThingsCorp
  		return holder.getNext(corpse);
  	}
  	
-+	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (SOS-32)
++	static { sosdet.Hooks.cosmeticBegin(); } // SOSDET: visual values drawn when the class loads, maybe inside the step (found when battle orders became commands)
  	static final Flies flies = new Flies();
 +	static { sosdet.Hooks.cosmeticEnd(); }
  	
