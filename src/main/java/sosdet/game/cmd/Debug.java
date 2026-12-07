@@ -394,6 +394,9 @@ public final class Debug {
         }
         Event e = h.read(c.a(), c.text());
         if (e == null) {
+            if (Hooks.issuedHere()) {
+                Hooks.debugPanels().takeEventInfo(c.click()); // skipped: its popup never opens
+            }
             return false;
         }
         h.set(e, false, false, true, true);
