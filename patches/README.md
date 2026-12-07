@@ -3,7 +3,7 @@
 The engine's changes to the game's own source, applied by the build (`applyPatches`) to copies of the shipped V71 source.
 
 - One file per topic, numbered in apply order: `20-rnd-streams.patch`.
-- Unified diff with 2 lines of context and `a/` `b/` paths relative to the game source root, for example `b/snake2d/util/rnd/RND.java`. The game source uses CRLF line endings, and so do the patch's lines; `.gitattributes` keeps git from converting them.
+- Unified diff with 2 lines of context and `a/` `b/` paths relative to the game source root, for example `b/snake2d/util/rnd/RND.java`. The game source uses CRLF line endings in almost every file, and a patch's lines use the endings of the file they change; `.gitattributes` keeps git from converting them. The build applies patches with `core.autocrlf` off, so a patch with the wrong line endings fails on every system, not only on Linux and macOS.
 - Each game file is changed by exactly one patch; the build fails if two patches touch one file.
 - A patch changes existing game files only. New code is engine code under `src/main/java/sosdet/`.
 - A hook only calls into engine code (AGENTS.md "Patches to Game Code"), and every hook is listed in `docs/hooks.md`.

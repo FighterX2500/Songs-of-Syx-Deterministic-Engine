@@ -54,19 +54,28 @@ The jar holds the engine's code (package `sosdet`) and the game classes compiled
 ## Building
 
 You need:
-- Windows, where development happens (players run the mod on Windows, Linux and macOS);
+- Windows, Linux or macOS. Development happens on Windows, and the test rig (`rig/`) runs only there;
 - a JDK 21 or newer (`JAVA_HOME` set), for example Eclipse Temurin;
 - `git` on the `PATH` (the build applies patches with `git apply`);
 - Songs of Syx V71, build 71.44. The build refuses other builds, and the mod refuses them at start-up.
 
-Set `SOS_GAME_DIR` to the game folder, the one that holds `SongsOfSyx.jar`, then build:
+Set `SOS_GAME_DIR` to the game folder, the one that holds `SongsOfSyx.jar`, then build. On Windows:
 
 ```
 set SOS_GAME_DIR=C:\Program Files (x86)\Steam\steamapps\common\Songs of Syx
 gradlew.bat build
 ```
 
-The first build downloads Gradle, ECJ 3.40.0 and JUnit. The result is the mod folder `build\mod\SOSDET`.
+On Linux or macOS:
+
+```
+export SOS_GAME_DIR="/path/to/Songs of Syx"
+./gradlew build
+```
+
+The first build downloads Gradle, ECJ 3.40.0 and JUnit. The result is the mod folder `build/mod/SOSDET`. If those downloads fail with a certificate error on Windows, antivirus HTTPS scanning (Avast's Web Shield, for example) is the usual cause: add `systemProp.javax.net.ssl.trustStoreType=Windows-ROOT` to your own `%USERPROFILE%\.gradle\gradle.properties`.
+
+The commands below are written for Windows; on Linux and macOS use `./gradlew` in place of `gradlew.bat`.
 
 `gradlew.bat build` also checks the toolchain:
 - the patch set's game files, compiled unchanged, must match the shipped classes byte for byte;
@@ -79,7 +88,7 @@ The first build downloads Gradle, ECJ 3.40.0 and JUnit. The result is the mod fo
 | `gradlew.bat compileJava compileTestJava` | Fast check |
 | `gradlew.bat test` | Tests |
 | `gradlew.bat check` | Tests and the byte-for-byte checks |
-| `gradlew.bat installMod` | Copies the mod to `%APPDATA%\songsofsyx\mods\SOSDET`; enable it in the game's launcher |
+| `gradlew.bat installMod` | Copies the mod to the game's `mods` folder (`%APPDATA%\songsofsyx\mods\SOSDET` on Windows); enable it in the game's launcher |
 | `gradlew.bat uninstallMod` | Removes it again |
 | `gradlew.bat runGame` | Starts the game with the mod, without the launcher |
 

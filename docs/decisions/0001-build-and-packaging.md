@@ -34,7 +34,7 @@ The jar holds the engine's own classes (package `sosdet`) and, for every game fi
 
 **`-proc:none` is required.** Without it, ECJ's annotation processing pass changes the order of compiler-generated bridge methods in 26 classes. Those are the 26 classes SOS-2 could not match. With it, the rebuild is byte-identical. SOSGSGMP ADR 0001 lists the flags without it.
 
-**Downloads.** ECJ and JUnit come from Maven Central at build time; Gradle comes through its wrapper, pinned with its SHA-256. None of them ships in the mod. `gradle.properties` makes Java trust the Windows certificate store, so the build works behind antivirus HTTPS scanning (for example Avast).
+**Downloads.** ECJ and JUnit come from Maven Central at build time; Gradle comes through its wrapper, pinned with its SHA-256. None of them ships in the mod. `gradle.properties` made Java trust the Windows certificate store, so the build worked behind antivirus HTTPS scanning (for example Avast). Since 2026-12-07 that setting is no longer in the repository: it broke the build on Linux and macOS, and only a PC with such antivirus needs it, in its own `%USERPROFILE%\.gradle\gradle.properties` (README, Building).
 
 **For development:**
 - `gradlew.bat installMod` copies the mod into `%APPDATA%\songsofsyx\mods\SOSDET`; it is then enabled in the launcher.
