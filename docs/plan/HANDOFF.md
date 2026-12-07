@@ -37,6 +37,7 @@ The phase is release (owner, 2026-11-01); the engine and the mod are published o
 - **SOS-259:** a full resync in plain city mode splits the copies about 20 to 133 steps later (the city report in force isn't in the resync), on main too.
 - **SOS-260:** the battle AI general's thread takes two thirds of a core with no battle (its offence planner).
 - **The debug panels in a test session** ([plan 0024](0024-debug-panels.md), owner 2026-12-07): a view that began during the world panel's sweep stalled both rig copies (DBG9, DBG10); not investigated, by the owner's choice. The mod's three-game runs with views during whole sweeps passed.
+- **The API for other mods** ([ADR 0006](../decisions/0006-mod-api.md), [docs/modding.md](../modding.md), 2026-12-07): its first user is SOS GSG MP's Region rework companion. Its limits are in modding.md (sizes fixed at registration; a split in a mod's section shows in hash part 7 without its key; crossings count up only). The same work fixed a world-only load after a whole load of another data layout (`GameWorldLoad.layoutLoaders`): a view or resync after loading a save made before another mod's data read garbage.
 - **Reflection with no build-time test:** about 30 reflected members in `sosdet.game.cmd.Rooms` and the 8 field handles of `PlanStores` resolve only at run time. A test that resolves them against the game jar would catch a game change at build time.
 
 From the release audit of 2026-11-01, still open on main (checked 2026-11-23):
