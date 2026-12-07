@@ -2,7 +2,7 @@
 
 The engine's half of SOSGSGMP's plan [`docs/plan/debug-panel-sync.md`](https://github.com/FighterX2500/SOSGSGMP/blob/main/docs/plan/debug-panel-sync.md) (approved by the owner 2026-12-07; its section 5 holds the decisions D1 to D5). That plan is the source of truth for the scope; this file holds the engine's design, the class of every entry with its reason, and the state. Branch `debug-panels`.
 
-Stages here: 2 (the engine's API call), 3 (entry capture and the entry table), 4 (the popup controls). Stage 5 (placers) is next and separate.
+Stages here: 2 (the engine's API call), 3 (entry capture and the entry table), 4 (the popup controls), 5 (the placers).
 
 ## Design
 
@@ -30,13 +30,14 @@ The world part never reads a live city: the treasury, the level, technology, nob
 - `total war`: `DIP` stances of the human `FACTIONS.player()` is, the clicker in the world part.
 - `faction bonus max test`, `king message test: *`: they only log, but they read NPC boosts and build king texts; in the world part they touch no lazy cache outside it.
 - The raider entries (`raider event`, `spawn`, `appear`, `appear cap`, `clear`, `mess`, `next step`, `raiders reset`, `raider region spawn`): raids are per human (patch 16). They used `RAIDING`'s slot-0 fields (`current`, `entry`, `util`) and `RaidingCurrent`'s own timer; patch 16 now has them use `current()`, `entry()` and `util()`, the human `FACTIONS.player()` is, and `raider next step` the current human's timer. `raiders reset` resets the shared pool and every human's raid, as vanilla's one. `raider mess` builds a raider (people stats, random draws) and sends eight messages: in the world part the messages show on the clicker's PC only (`Hooks.messageHere`).
-- `diplomacy + 10000` (and its duplicate): a booster on diplomacy points. Vanilla's value was 1 for any Player, which in a session is every human, and made after the city report's layout, which the world part (emissaries) reads it from: with several humans the engine stopped the game (rig run DBG1, below). Patch 98 now gives it `DebugBoost`, 1 for the human who clicked only; as a world command every PC adds the same booster at one step, and the world part reads that value live (`Debug.everyPc` in `Hooks.reportBoost`): it reads no city. No save holds a booster, and a load builds a new game on the PCs that load (a view's viewer, a local battle's PC), so the session counts these boosters per human and `Hooks.loadEnd` puts back any a load lost (`Debug.afterLoad`).
+- The booster entries, `diplomacy + 10000` (and its duplicate), `noble galore` and `unlockrooms`: vanilla's boosters are worth something for any Player, which in a session is every human. `diplomacy + 10000`'s was also a value made after the city report's layout, which the world part (emissaries) reads it from: with several humans the engine stopped the game (rig run DBG1, below). Each now goes through `Debug.boost` (patches 98, 96-cmd-names, 96-cmd-laws): in a session a booster worth 1 for the human who clicked only (`DebugBoost`). As world commands every PC adds the same boosters at one step, and the world part reads their value live (`Debug.everyPc` in `Hooks.reportBoost`): it reads no city. No save holds a booster, and a load builds a new game on the PCs that load (a view's viewer, a local battle's PC), so the session keeps the list (`DebugBoosts`) and `Hooks.loadEnd` puts back what a load lost. A viewer who loads the owner's city therefore holds them too, so a view can't split on them (they were city commands before, and a viewer's load dropped them). `unlockrooms` also raises the clicker's technologies to their top (`FACTIONS.player().tech().levelSet`): in the world part that is the live city on the clicker's PC and a viewer's, and the clicker's Player elsewhere, which nothing there reads (the world reads a human's unlocks from its report).
+- The light test's slider (patch 40-cosmetic): it replaces the light's time source, and `Light.nightIs` drives the city's AI (sleep, crime, prisoners, children). Each move is a world command (a popup control, key `light test`, control `set`), so every PC's light has the same time of day, every city's AI and its viewers' alike; a load keeps it (`Debug.afterLoad`). Opening the popup no longer resets the time to 0 in a session, as vanilla does: the slider shows the session's time.
+- `generate paths`: vanilla's generation rebuilds the world's path graph from the regions and roads, and drops the path steps the carved city-states' links added (`SOSDET_CARVES` records them). After it, the engine puts those steps back from the carve book and builds the path components again (`GameCarve.relinkAfterPathsGenerated`), on every PC in the world part, so every carve stays linked and its undo stays true. The roads, which generation doesn't clear, stay as they are.
 - `rebellion`, `conscripts 1000`: the clicker's realm and conscripts. `mercs randomize`, `init_regions`: world data. `path test`: the world's path finders, with random draws and timing logs.
 
 ### City (a command where the clicker's city runs)
 
-- `add credits`, `add credits+` (and their `i` duplicates: every human's Player registers them, and the panel keeps the first and the last), `increase level`, `unlockrooms`: they acted on the Player object that built them, which in a session is a spare's or slot 0's, not the clicker's. Patches 12, 15 and 96-cmd-laws now act on `FACTIONS.player()`: in the city part the city's human. `unlockrooms`' boosters go on the shared tech currencies, as vanilla's.
-- `noble galore`: boosters on the nobles' global boostables (`BValue.VALUE1`), read for the city's population class only, in the city part and the UI; only the clicker's city gains. `unlockrooms`' boosters are on the technology currencies, read by `PTech` alone (the city part).
+- `add credits`, `add credits+` (and their `i` duplicates: every human's Player registers them, and the panel keeps the first and the last), `increase level`: they acted on the Player object that built them, which in a session is a spare's or slot 0's, not the clicker's. Patches 12 and 15 now act on `FACTIONS.player()`: in the city part the city's human (and `unlockrooms`' technologies, patch 96-cmd-laws, the same way; see "World").
 - `spawn next event` (`EventGeneral`, the city event `ENGINE`), `checkdivisionspotorder` (walks the city's or the battle's soldiers; logs).
 - The city panel's events, invasions, people, diseases, insanity, religion, happiness (`happiness++` and the slaves' duplicate: the city panel's `put` doubles a repeated key, `happiness++happiness++i`), tourism, jobs, weather (`weather drought`) and the generators `growth test` and `generate road`.
 - `comp debug` and `crimes_test_toggle` flip flags that the city's step reads (`SCOMPONENTS.update` rewrites tiles at random; crime commits at once), so they are commands although they look like switches.
@@ -44,32 +45,41 @@ The world part never reads a live city: the treasury, the level, technology, nob
 
 ### Local (runs at once on this PC)
 
-- Screen, sound and log only: `show stats`, `hideui`, `garbage collect`, `profile` (never shown: added after the panel is built), the audio entries, the battle overlays (`battle general debug` and the rest flip render flags), `event engine`, `values`, `production & trade panel`, `send message`, `toggle fow` (render only since the engine's `seer`), `path overlay`, `region visuals`, `rd check pop`, `yearly finansials`, `prort`, `availability`, `2100 paths/s` (read by nothing), `path comps show`, `path comp` (an action, not a placer overload, that arms a two-click tool which only finds and draws a path; stage 5 may carry its two points), `show patrols` (a render flag and the camera), `terrain test`, `ground: set color`, `weather`, `portraits`, `show roomjobs`.
+- Screen, sound and log only: `show stats`, `hideui`, `garbage collect`, `profile` (never shown: added after the panel is built), the audio entries, the battle overlays (`battle general debug` and the rest flip render flags), `event engine`, `values`, `production & trade panel`, `send message`, `toggle fow` (render only since the engine's `seer`), `path overlay`, `region visuals`, `rd check pop`, `yearly finansials`, `prort`, `availability`, `2100 paths/s` (read by nothing), `path comps show`, `light test` (opens its slider; the slider is a world command), `path comp` and `path compare astar` (developer only) (actions, not placer overloads, that arm tools which only find and draw paths: their placements change nothing, so they stay this PC's), `show patrols` (a render flag and the camera), `terrain test`, `ground: set color`, `weather`, `portraits`, `show roomjobs`.
 - Random draws: outside the step `RND` draws from the cosmetic stream (`Streams.pick`), and every step reseeds the simulation stream from the seed and the step, so a local entry's draws (`terrain test`'s height maps, for one) can't shift a step. The entries the plan named for this check (`raider mess`, `king message test`, `path test`, `find safety`, `terrain test`) are all in the step now but `terrain test`, which draws only for its own panel.
 
 ### Off (refused with a notice)
 
 - The owner's (2026-12-07): `crash`, `reload assets`, `regenerate settlement`, `battle threads pause` and `unpause`, `battle general pause` and `unpause`, `video maker`, `steam achieve`, `steam achieve_all`, `steam achieve_clear`, the six world battle tests (`battle create`, `assist`, `laststand`, `sally`, `siege`, `conquer`), `place division`, `place division enemy`.
-- Added here, open points for the owner:
-  - `light test`: its slider replaces the light's time source, and `Light.nightIs` drives the city's AI (sleep, crime, prisoners, children). Only this PC's slider moves it; carrying it would need a new popup control like the weather's.
-  - `generate paths`: rebuilds the world's path graph from slot 0's capital, which drops the carved city-states' roads and path steps that `SOSDET_CARVES` records.
+- Nothing else (owner rule, 2026-12-07: anything else that crashes or splits is fixed). The first round had `light test` and `generate paths` off; both work now (see "World").
 - Any key the table doesn't know (another mod's entry).
 
 ### Placers
 
-Every entry from an `add(PLACABLE)` overload arms its tool at once, on this PC; the placement is still the tool's own, local (`Tools.multiPlace` leaves tools it doesn't know to vanilla), until stage 5.
+Every entry from an `add(PLACABLE)` overload arms its tool at once, on this PC. Each placement with the tool is a command (`DebugPlacements`, patch 93 on the four point tools, and `Tools.multiPlace` for the area tool): a world map placer's a world command, applied in the world part as the human who placed (the terrain painters, the army spawners, `army debug`, `world path`); a city placer's a city command (the six world battle tests and the two division placers are off, the owner's). The command carries:
+
+- the tool: an area drag (the placer type and the area's tiles as a `TileArea`), a pixel point (the point tool repeats while the button is held: one command per pixel it moves to), a tile, a single tool's start tile (every PC runs the flood fill from the same map), a fixed tool's tile with its rotation and size;
+- which placer placed: the entry's, or its undo, which the tool swaps in (the undo button or key);
+- the placer's option buttons (`getAdditionalButt`: climate, ground type, water depth, kill cause, resources and the rest), one character each, refreshed from the placer's state (`renAction`). The applier clicks the buttons (`clickA`, refreshing after each) until they show the sender's selection, places, then clicks them back to its own: a radio group and a set of toggles both end right, with no code per placer. A control that holds no selection (the projectile's ammunition dial, unused by its placement) is skipped;
+- the two-click placers, `projectile` and `projectile mass`: their first click only notes the point and arms a second tool, on this PC; the second tool's placement is the command, with both points (the first from the placer's `sx` and `sy`, reflected), and the applier sets the first point before it places.
+
+The applier replays the tool's own placement as vanilla's tool runs it (its checks, then each tile), and skips alike on every PC when the placement no longer fits. A tool that is no debug entry's places as vanilla, and `Tools.multiPlace`'s own tools keep their command (6000).
+
+Decided here (the owner delegated these, 2026-12-07): `Engine.devPlace` places over a rectangle as the sweep's one call for every tool kind (an area tool drags over it, a point tool clicks the first tile's centre, a two-click placer clicks the first tile then the last); the options travel as the buttons show them rather than per-placer codecs, so a placer added by a mod needs nothing new; the placement's class follows the panel, not the placer.
 
 ### Popup controls (stage 4)
 
-- `event engine`: Expire and a row (an event forced) are city commands: scripted events are the city's (`EVENT_HANDLER`). The forced event is named by its index and key (`EVENT_HANDLER.read`); the popup listing what it picked stays shut in a session.
+- `event engine`: Expire and a row (an event forced) are city commands: scripted events are the city's (`EVENT_HANDLER`). The forced event is named by its index and key (`EVENT_HANDLER.read`). The popup listing what it picked is an action the row hands the engine (patch 93): the clicking PC keeps it by its click number, and runs it when the command applies there (`Hooks.issuedHere`), after the event is set. Other PCs show nothing; the action only builds a window.
 - `weather`: each slider is a city command with the weather's index and value; a slider counts no clicks, so a value repeated every frame is dropped as `AiLog`'s repeat.
+- `light test`: its slider is a world command, as the weather's (see "World").
 
 ## Open points
 
-- `light test` and `generate paths` are off (above); the owner may want `light test`'s slider carried instead.
 - Developer-only entries (`reload assets`, the city path tests from `SFINDERS`) exist only on a PC with the launcher's Developer setting on. A city command for one applies on the clicker's PC and is skipped on a viewer without it. The mod's plan keeps the Developer setting off in test sessions.
 - `init_regions`, the invasions and the generators were checked only by the rig run below (no crash, the world alike); their effect on a viewer's copy needs the mod's view check (stage 6).
-- Boosters added by `noble galore` and `unlockrooms` are not saved, as in vanilla: a load drops them (city state only; a viewer's copy of the city loses them while the owner's keeps them). `diplomacy + 10000`'s are put back after a load (above); the rig run has no load after a click, so that path is checked by reasoning only.
+- The boosters and the light's time of day are put back after a load (above); the rig runs have no load after a click, so that path is checked by reasoning only.
+- A placement's option buttons are synchronised through their `renAction` and `clickA`; a placer whose buttons don't show its state in `renAction` would place with this PC's option. All the vanilla placers' do.
+- The world placers paint terrain and spawn armies; vanilla doesn't rebuild the world's paths after painting, and neither does a session: the paths stay as they were, the same on every PC.
 
 ## State on 2026-12-07
 
@@ -83,11 +93,37 @@ Commits on `debug-panels` (stages 2 to 4, not pushed):
 Tests:
 - `gradlew.bat build`: passes (the byte-for-byte checks, `menuSafetyCheck`, `staticDrawCheck`); 498 unit tests, 0 failures, 10 of them new (`DebugClickTest` 4, `DebugEntriesTest` 6).
 - The first two commits compile on their own (`compileJava`).
-- Rig, `python rigig.py city --tag DBGn --save Mogus-72-19f86f1e048-47002c-0-121c.save --no-invade --copies 2 --humans 2 --steps 9000 --cmds @rig/cmds/debug.txt` (each copy a human, in own-city mode; each turns developer tools on, lists the panels, presses every world entry of the general and world panels twice, every city entry in its own city once):
+- Rig, `python rig
+ig.py city --tag DBGn --save Mogus-72-19f86f1e048-47002c-0-121c.save --no-invade --copies 2 --humans 2 --steps 9000 --cmds @rig/cmds/debug.txt` (each copy a human, in own-city mode; each turns developer tools on, lists the panels, presses every world entry of the general and world panels twice, every city entry in its own city once):
   - DBG1: `debugkeys` found two keys the table lacked (`happiness++happiness++i`, `path comp`; added). Copy 1 crashed at the first city sweep: `IllegalStateException: the world part read Emissaries$12$1 live` (`Session.reportMiss` < `Hooks.boostOf` < `Player.boostableValue` < `Boostable.get` < `Emissaries.penaltyMul` < `Emissaries.update`, the world part), from `diplomacy + 10000`'s booster. Fixed (patch 98, `DebugBoost`, the entry a world command; see "World").
   - DBG2 (that entry off for the run): no crash, the world identical at all 9,000 steps; the runner's own summary failed on a bug in the `debugkeys` check (fixed). `comp debug` left on walls random tiles at every update and slowed the copies to about 25 steps a second; the sweep now presses it a second time.
   - DBG4, the final code: `RESULT: all copies identical to step 9000; engine hashes agree`; 300 hashes compared on each copy, 0 missed, no engine desync; 157 commands applied on each copy, 0 skipped; `reportMisses` 0; no crash file; 0 keys missing (general 52, world 35, city 300 entries).
 
 Not checked by a run: a viewer's copy of a city under city entries (the rig has no views; the mod's sweep, stage 6, asks for one), the popup controls (the rig presses buttons through `devPress`, not the popups' controls), the toggles (every vanilla toggle is local), the notices (no click is refused in the sweep), and the diplomacy boosters put back after a load.
 
-Next: stage 5, the placers (`DebugClick` kind 3).
+## State on 2026-12-07, second round
+
+The owner's rule, again: only the owner's exclusions are off; anything else that crashes or splits is fixed. The owner delegated the decisions for the rest of this work; each is recorded above, where its entry is, and here.
+
+Commits:
+- `0bfe671` Debug panels: the entries that split or were off now work
+- `332fd03` Debug panels: a placer's placements are commands
+- `31ac666` Tests for the placements and the fixed entries; the rig places and uses popups
+- and this docs commit.
+
+Decisions:
+- The booster entries (`diplomacy + 10000`, `noble galore`, `unlockrooms`) are world commands with boosters for the clicker only, kept in the session and put back after a load, rather than city commands carried in a view's city: a later viewer gets them from its own session, and no view format changes.
+- The light test's slider is a world command: the light is one per process, read by every city's AI, so every PC sets it; a city command would have left a viewer's own city with another PC's time of day.
+- `generate paths` runs vanilla's generation, then puts the carved city-states' path steps back from the carve book; their roads stay, as generation doesn't clear roads.
+- A forced event's info popup runs on the clicking PC when its command applies; nothing of it is in the step's state.
+- Placements: one generic codec for every tool, the options as the buttons show them (no code per placer), the class by panel, and `Engine.devPlace` over a rectangle for the sweep.
+- `path comp` and `path compare astar` stay local: their tools only find and draw paths.
+
+Tests:
+- `gradlew.bat build`: passes; 501 unit tests, 0 failures (13 for the debug panels). The fixes' commit compiles and passes the debug tests on its own.
+- Rig DBG5, the same command as DBG4 with `debugplacesweep` and `debugpopups` added: `RESULT: all copies identical to step 9000; engine hashes agree`, no crash file, 0 unknown keys; but the run's waits put the popups past step 9,000, so they never applied.
+- Rig DBG6, the waits cut to 5 s (`rig/cmds/debug.txt` as committed): `RESULT: all copies identical to step 9000; engine hashes agree`; 300 hashes compared on each copy, 0 missed, no engine desync, no crash file, 0 keys missing (general 52, world 35, city 300 entries); 716 commands applied on each copy, 80 skipped (placements that no longer fitted, on the PC that runs the city). Every world entry pressed four times (20 general, 6 world), the city entries once in each copy's own city (7 general, 34 city), every world placer (19) near each capital and every city placer (252) near each throne, the weather and light sliders, a forced event (its popup opened on the clicking copy) and Expire, all before step 5,709.
+
+Not checked by a run: a viewer's copy (the rig has no views; the mod's sweep, stage 6, asks for one), the boosters and the light put back after a load (no load follows a click in the rig), a placer's options other than the defaults (the sweep doesn't click option buttons), the undo placers, the point tool's repeat while held, and the refusal notices.
+
+Next: the mod's stages (the switch, the buttons, the sweep driver) and the acceptance run.
