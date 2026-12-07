@@ -16,7 +16,6 @@ import game.time.Light;
 import game.time.TIME;
 import settlement.main.SETT;
 import settlement.weather.WeatherThing;
-import snake2d.util.color.COLOR;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.misc.ACTION;
 import snake2d.util.sets.LIST;
@@ -329,9 +328,12 @@ public final class Debug {
         Commands.capture(c.write(new CmdWriter(cls == DebugEntries.WORLD ? WORLD_ID : CITY_ID)));
     }
 
-    /** On this PC only: the click's refusal. */
+    /**
+     * On this PC only: the click's refusal, beside the mouse for a few seconds. Never a window that waits for its
+     * dismissal: the full-screen prompt holds this PC's steps, and every other PC waits for them.
+     */
     static void notice(String what, String why) {
-        VIEW.inters().fullScreen.activate("SOSDET: the debug entry '" + what + "' " + why, COLOR.WHITE100, null);
+        VIEW.timeBox().error("SOSDET: the debug entry '" + what + "' " + why);
     }
 
     // ---------------------------------------------------------------- apply (inside the step)
