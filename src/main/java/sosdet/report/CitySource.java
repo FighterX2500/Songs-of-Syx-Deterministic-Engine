@@ -49,6 +49,10 @@ public interface CitySource {
     /** Writes every field's values, in the layout's slots. */
     void fill(double[] values);
 
+    /** Writes other mods' values ({@link ReportLayout#modSize}, engine ADR 0006); none by default. */
+    default void fillMods(double[] mods) {
+    }
+
     /** The index in a field of a game object's value, such as a boost value's; -1 when the report has none for it. */
     int indexOf(Field f, Object key);
 }

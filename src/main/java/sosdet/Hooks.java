@@ -1700,7 +1700,7 @@ public final class Hooks {
      * {@code slot}, from that human's report that applies now (engine ADR 0006).
      */
     public static double modReport(int slot, int i) {
-        throw new UnsupportedOperationException("SOSDET: mod report values are not built yet");
+        return Engine.session().reports(slot).current().mod(i);
     }
 
     /** A mod's city sends {@code amount} of crossing counter {@code i} to the world (engine ADR 0006). */

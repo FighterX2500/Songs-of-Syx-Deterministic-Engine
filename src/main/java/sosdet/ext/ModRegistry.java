@@ -345,7 +345,7 @@ public final class ModRegistry {
 
     /**
      * Fills {@code out} ({@link #reportSize}) for a city report: each block from its source, then the crossings' totals
-     * this city sent ({@code sent}'s row 0).
+     * this city sent ({@code sent}'s row 0; null only with no crossing).
      */
     public void fillReport(double[] out, CrossingBook sent) {
         requireClosed();

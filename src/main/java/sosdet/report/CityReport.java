@@ -37,6 +37,11 @@ public final class CityReport {
     private final double[] values;
     /** What the city part did to the world since its last report, in order (B1, B2). */
     public final List<Input> inputs;
+    /**
+     * Other mods' values (engine ADR 0006), {@link ReportLayout#modSize} of them: written after the inputs, and only
+     * when there are any, so a report without mods has the bytes it had before. A report from before the mods read 0.
+     */
+    private final double[] mods;
 
     public CityReport(ReportLayout layout, int faction, long takenAt, long appliesAt, double[] values) {
         this(layout, faction, takenAt, appliesAt, values, Collections.emptyList());
@@ -51,6 +56,16 @@ public final class CityReport {
 
     public CityReport(ReportLayout layout, int faction, long takenAt, long appliesAt, long nextAt, double[] values,
             List<Input> inputs) {
+        this(layout, faction, takenAt, appliesAt, nextAt, values, inputs, new double[layout.modSize()]);
+    }
+
+    /** As above, with other mods' values ({@link ReportLayout#modSize}). */
+    public CityReport(ReportLayout layout, int faction, long takenAt, long appliesAt, long nextAt, double[] values,
+            List<Input> inputs, double[] mods) {
+        if (mods.length != layout.modSize()) {
+            throw new IllegalArgumentException(
+                    "SOSDET: a report of " + mods.length + " mod values, the layout holds " + layout.modSize());
+        }
         if (values.length != layout.size()) {
             throw new IllegalArgumentException(
                     "SOSDET: a report of " + values.length + " values, the layout holds " + layout.size());
@@ -68,6 +83,17 @@ public final class CityReport {
         this.nextAt = nextAt;
         this.values = values.clone();
         this.inputs = Collections.unmodifiableList(new ArrayList<>(inputs));
+        this.mods = mods.clone();
+    }
+
+    /** Other mods' value {@code i} (engine ADR 0006). No allocation. */
+    public double mod(int i) {
+        return mods[i];
+    }
+
+    /** Every mod value, a copy. */
+    public double[] mods() {
+        return mods.clone();
     }
 
     public double get(Field f, int i) {
@@ -89,6 +115,10 @@ public final class CityReport {
         for (int i = 0; i < values.length; i++) {
             b.append(layout.label(i)).append(' ').append(values[i]).append(' ')
                     .append(Long.toHexString(Double.doubleToRawLongBits(values[i]))).append('\n');
+        }
+        for (int i = 0; i < mods.length; i++) {
+            b.append("MOD[").append(i).append("] ").append(mods[i]).append(' ')
+                    .append(Long.toHexString(Double.doubleToRawLongBits(mods[i]))).append('\n');
         }
         for (Input in : inputs) {
             b.append("input ").append(in.kind).append(' ').append(in.arg).append(' ').append(Arrays.toString(in.data()))
@@ -113,16 +143,7 @@ public final class CityReport {
         head.putInt(values.length);
         out.write(head.array(), 0, head.position());
         for (double v : values) {
-            long n = (long) v;
-            if (Double.doubleToRawLongBits(v) == Double.doubleToRawLongBits(n) && Math.abs(n) < (1L << 52)) {
-                varint(out, ((n << 1) ^ (n >> 63)) << 1); // zigzag, low bit 0: a whole number
-            } else {
-                varint(out, 1);
-                long bits = Double.doubleToRawLongBits(v);
-                for (int s = 56; s >= 0; s -= 8) {
-                    out.write((int) (bits >>> s));
-                }
-            }
+            value(out, v);
         }
         varint(out, inputs.size());
         for (Input in : inputs) {
@@ -131,7 +152,40 @@ public final class CityReport {
             varint(out, in.length());
             out.write(in.raw(), 0, in.length());
         }
+        if (mods.length > 0) { // other mods' values: what they are laid out by, their count, each value
+            long key = layout.modKey();
+            for (int s = 56; s >= 0; s -= 8) {
+                out.write((int) (key >>> s));
+            }
+            varint(out, mods.length);
+            for (double v : mods) {
+                value(out, v);
+            }
+        }
         return out.toByteArray();
+    }
+
+    /** A whole value in a few bytes, any other in 9. */
+    private static void value(ByteArrayOutputStream out, double v) {
+        long n = (long) v;
+        if (Double.doubleToRawLongBits(v) == Double.doubleToRawLongBits(n) && Math.abs(n) < (1L << 52)) {
+            varint(out, ((n << 1) ^ (n >> 63)) << 1); // zigzag, low bit 0: a whole number
+        } else {
+            varint(out, 1);
+            long bits = Double.doubleToRawLongBits(v);
+            for (int s = 56; s >= 0; s -= 8) {
+                out.write((int) (bits >>> s));
+            }
+        }
+    }
+
+    private static double value(ByteBuffer b) {
+        long code = varint(b);
+        if ((code & 1) == 0) {
+            long z = code >>> 1;
+            return (z >>> 1) ^ -(z & 1);
+        }
+        return Double.longBitsToDouble(b.getLong());
     }
 
     /** Reads a report back; refused when its version, its fields or its sizes are not this layout's. */
@@ -159,13 +213,7 @@ public final class CityReport {
             }
             double[] values = new double[b.getInt()];
             for (int i = 0; i < values.length; i++) {
-                long code = varint(b);
-                if ((code & 1) == 0) {
-                    long z = code >>> 1;
-                    values[i] = (z >>> 1) ^ -(z & 1);
-                } else {
-                    values[i] = Double.longBitsToDouble(b.getLong());
-                }
+                values[i] = value(b);
             }
             int n = (int) varint(b);
             List<Input> inputs = new ArrayList<>();
@@ -180,13 +228,26 @@ public final class CityReport {
                 b.get(data);
                 inputs.add(new Input(InputKind.values()[kind], arg, data));
             }
+            double[] mods = new double[layout.modSize()]; // a report from before the mods: they read 0
+            if (b.hasRemaining()) {
+                long key = b.getLong();
+                int count = (int) varint(b);
+                if (key != layout.modKey() || count != layout.modSize()) {
+                    throw new ReportMismatch("mods", count, layout.modSize(), -1, "SOSDET: a city report of " + count
+                            + " mod values laid out by " + Long.toHexString(key) + ", this game has " + layout.modSize()
+                            + " laid out by " + Long.toHexString(layout.modKey()) + ": the PCs run other mods");
+                }
+                for (int i = 0; i < count; i++) {
+                    mods[i] = value(b);
+                }
+            }
             if (b.hasRemaining()) {
                 throw new IllegalArgumentException("SOSDET: " + b.remaining() + " bytes after the city report");
             }
             if (missing > 0 && values.length + missing == layout.size()) {
                 values = Arrays.copyOf(values, layout.size()); // a report from before the last fields: they read 0
             }
-            return new CityReport(layout, faction, takenAt, appliesAt, nextAt, values, inputs);
+            return new CityReport(layout, faction, takenAt, appliesAt, nextAt, values, inputs, mods);
         } catch (BufferUnderflowException | NegativeArraySizeException e) {
             throw new IllegalArgumentException("SOSDET: city report cut short (" + bytes.length + " bytes)", e);
         }
@@ -259,7 +320,7 @@ public final class CityReport {
         CityReport r = (CityReport) o;
         if (r.faction != faction || r.takenAt != takenAt || r.appliesAt != appliesAt || r.nextAt != nextAt
                 || r.values.length != values.length
-                || !r.layout.sameSizes(layout.sizes())) {
+                || !r.layout.sameSizes(layout.sizes()) || !Arrays.equals(r.mods, mods)) {
             return false;
         }
         for (int i = 0; i < values.length; i++) {
@@ -278,6 +339,9 @@ public final class CityReport {
         }
         for (Input in : inputs) {
             h = HashLog.mix(HashLog.mix(HashLog.mix(h, in.kind.ordinal()), in.arg), in.raw(), 0, in.length());
+        }
+        for (double v : mods) { // none without other mods: the hash as before
+            h = HashLog.mix(h, Double.doubleToRawLongBits(v));
         }
         return h;
     }

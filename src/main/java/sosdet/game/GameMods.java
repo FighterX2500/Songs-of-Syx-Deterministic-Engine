@@ -45,6 +45,11 @@ public final class GameMods {
         registry.resetSections();
     }
 
+    /** Other mods' values for this city's report: each report-values block from its source (engine ADR 0006). */
+    void fillReport(double[] mods) {
+        registry.fillReport(mods, null);
+    }
+
     /** The mods' world state into the world hash, in key order; with none, {@code h}. No allocation. */
     static long hash(long h) {
         ModRegistry r = Mods.registry();
