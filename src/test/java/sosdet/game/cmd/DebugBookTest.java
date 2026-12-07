@@ -28,7 +28,7 @@ class DebugBookTest {
     }
 
     @Test
-    void aBookOfAnotherFormatOrWithBytesLeftOverIsRefused() {
+    void aBookOfAnotherFormatOrWithBytesLeftOverIsRefused() throws IOException {
         byte[] v = new DebugBook().toBytes();
         v[3] = 9; // the format version's last byte
         assertThrows(IOException.class, () -> DebugBook.fromBytes(v));
@@ -36,6 +36,13 @@ class DebugBookTest {
         byte[] longer = java.util.Arrays.copyOf(w, w.length + 1);
         assertThrows(IOException.class, () -> DebugBook.fromBytes(longer));
         assertThrows(IllegalArgumentException.class, () -> new DebugBook().light(301));
+        java.io.ByteArrayOutputStream bad = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(bad)) {
+            out.writeInt(DebugBook.VERSION);
+            out.writeInt(400); // a light test time past the slider's 300
+            out.writeInt(0);
+        }
+        assertThrows(IOException.class, () -> DebugBook.fromBytes(bad.toByteArray()), "a bad save is an IOException");
     }
 
     @Test

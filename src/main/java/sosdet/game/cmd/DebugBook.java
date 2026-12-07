@@ -99,7 +99,11 @@ public final class DebugBook {
             if (version != VERSION) {
                 throw new IOException("SOSDET: a debug book of format " + version + ", not " + VERSION);
             }
-            book.light(in.readInt());
+            int light = in.readInt();
+            if (light < -1 || light > 300) {
+                throw new IOException("SOSDET: a debug book with a light test time of " + light);
+            }
+            book.light(light);
             int n = in.readInt();
             if (n < 0 || n > v.length) {
                 throw new IOException("SOSDET: a debug book of " + n + " boosters");

@@ -23,6 +23,12 @@ public final class DebugPanels {
     private final List<Map<String, DebugEntry>> entries = new ArrayList<>(DebugEntries.PANELS);
     /** The placement tools the panels armed, on this PC. */
     private final DebugArming arming = new DebugArming();
+    /** The last notice shown and when (UI time, this PC): a refusal repeated every frame shows once. */
+    private String lastNotice;
+    private long lastNoticeNanos;
+    /** A point tool's drag: the tile it last sent a placement for. */
+    private int dragX = -1;
+    private int dragY = -1;
     /** This PC's forced events' popups, by click, shown when the command applies here (UI only). */
     private final Map<Integer, ACTION> eventInfos = new HashMap<>();
 
@@ -61,6 +67,28 @@ public final class DebugPanels {
 
     void eventInfo(int click, ACTION info) {
         eventInfos.put(click, info);
+    }
+
+    /** Every popup kept: a load, a resync or a view's switch builds the game the popups were made for anew. */
+    void clearEventInfos() {
+        eventInfos.clear();
+    }
+
+    /** True when {@code text} wasn't the last notice in the last two seconds: a held control shows it once. */
+    boolean noticeDue(String text) {
+        long now = System.nanoTime();
+        boolean due = !text.equals(lastNotice) || now - lastNoticeNanos > 2_000_000_000L;
+        lastNotice = text;
+        lastNoticeNanos = now;
+        return due;
+    }
+
+    /** A point tool reached {@code tx, ty}: true for a click, or a drag's first visit of the tile since its last one. */
+    boolean dragTile(int tx, int ty, boolean drag) {
+        boolean due = !drag || tx != dragX || ty != dragY;
+        dragX = tx;
+        dragY = ty;
+        return due;
     }
 
     /** The popup of this PC's click, once; null if none. */

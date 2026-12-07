@@ -1742,10 +1742,9 @@ public final class Hooks {
         if (i >= 0) {
             return s.reports(human).current().get(Field.BOOST, i);
         }
-        if (sosdet.game.cmd.Debug.everyPc(v)) {
-            return v.vGet((Player) FACTIONS.getByIndex(human)); // a debug booster, every PC's alike (plan 0024)
+        if (!sosdet.game.cmd.Debug.everyPc(v)) { // a debug booster is every PC's alike, read live (plan 0024)
+            s.reportMiss(v);
         }
-        s.reportMiss(v);
         return v.vGet((Player) FACTIONS.getByIndex(human));
     }
 
@@ -1759,10 +1758,9 @@ public final class Hooks {
         if (i >= 0) {
             return s.reports().current().get(Field.BOOST_CLP, i);
         }
-        if (sosdet.game.cmd.Debug.everyPc(v)) {
-            return v.vGet(HCLASS_RACE.clP()); // a debug booster, every PC's alike (plan 0024)
+        if (!sosdet.game.cmd.Debug.everyPc(v)) { // a debug booster is every PC's alike, read live (plan 0024)
+            s.reportMiss(v);
         }
-        s.reportMiss(v);
         return v.vGet(HCLASS_RACE.clP());
     }
 

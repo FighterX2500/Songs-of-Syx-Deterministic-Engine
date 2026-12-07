@@ -690,6 +690,7 @@ public final class GameCarve {
         } catch (IllegalAccessException | InvocationTargetException e) {
             throw new IllegalStateException("SOSDET: cannot build the world's path components again" + GAME_VERSION, e);
         }
+        WORLD.PATH().saver().validateInit(null); // vanilla's check after generating, on the relinked graph
     }
 
     // ------------------------------------------------------------ after a load, on every PC

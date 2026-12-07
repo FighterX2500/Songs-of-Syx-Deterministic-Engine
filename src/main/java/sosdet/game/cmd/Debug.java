@@ -115,6 +115,7 @@ public final class Debug {
         if (d != null) {
             if (p == DebugEntries.GENERAL) {
                 d.arming().clear(); // a new game's view: its tools are new
+                d.clearEventInfos(); // and its popups
             }
             d.keep(p, built);
         }
@@ -214,6 +215,10 @@ public final class Debug {
      * and the light's time of day it holds, put into the game as every PC holds them ({@code GameDebug}).
      */
     public static void bookLoaded(DebugBook book) {
+        DebugPanels d = Hooks.debugPanels();
+        if (d != null) {
+            d.clearEventInfos(); // a load or a resync: the popups kept were for the game before
+        }
         DebugBoosts.apply(book);
         if (book.light() >= 0) {
             setLight(book.light());
@@ -232,7 +237,20 @@ public final class Debug {
 
     /** Hook in {@code PlacableSimpleTool}: a pixel point. True when taken (sent or refused), false to place as vanilla. */
     public static boolean placeSimple(Object tool, PlacableSimple p, int x, int y) {
-        return DebugPlacements.simple(tool, p, x, y);
+        return DebugPlacements.simple(tool, p, x, y, false);
+    }
+
+    /** Hook in {@code PlacableSimpleTool}'s repeat while the button is held: as {@link #placeSimple}, once per tile. */
+    public static boolean placeSimpleDrag(Object tool, PlacableSimple p, int x, int y) {
+        return DebugPlacements.simple(tool, p, x, y, true);
+    }
+
+    /** Hook in {@code ToolPlacer.activate}: a tool manager arms a placer afresh ({@link DebugArming#fresh}). */
+    public static void toolArming() {
+        DebugPanels d = Hooks.debugPanels();
+        if (d != null) {
+            d.arming().fresh();
+        }
     }
 
     /** Hook in {@code PlacableSimpleTileTool}: a tile. True when taken, false to place as vanilla. */
@@ -333,7 +351,11 @@ public final class Debug {
      * dismissal: the full-screen prompt holds this PC's steps, and every other PC waits for them.
      */
     static void notice(String what, String why) {
-        VIEW.timeBox().error("SOSDET: the debug entry '" + what + "' " + why);
+        String text = "SOSDET: the debug entry '" + what + "' " + why;
+        DebugPanels d = Hooks.debugPanels();
+        if (d == null || d.noticeDue(text)) {
+            VIEW.timeBox().error(text);
+        }
     }
 
     // ---------------------------------------------------------------- apply (inside the step)
@@ -346,7 +368,11 @@ public final class Debug {
     private static boolean apply(CmdReader r, int cls) {
         DebugClick c = DebugClick.read(r);
         if (c.kind() == DebugClick.FOLLOW_UP) {
-            return DebugEntries.followUpClass(c.panel(), c.key(), c.control()) == cls && applyFollowUp(c);
+            boolean applied = DebugEntries.followUpClass(c.panel(), c.key(), c.control()) == cls && applyFollowUp(c);
+            if (!applied && DebugEntries.FORCE.equals(c.control()) && Hooks.issuedHere()) {
+                Hooks.debugPanels().takeEventInfo(c.click()); // skipped: its popup never opens
+            }
+            return applied;
         }
         DebugPanels d = Hooks.debugPanels();
         DebugEntry e = d.entries(c.panel()).get(c.key());
@@ -392,9 +418,6 @@ public final class Debug {
         }
         Event e = h.read(c.a(), c.text());
         if (e == null) {
-            if (Hooks.issuedHere()) {
-                Hooks.debugPanels().takeEventInfo(c.click()); // skipped: its popup never opens
-            }
             return false;
         }
         h.set(e, false, false, true, true);

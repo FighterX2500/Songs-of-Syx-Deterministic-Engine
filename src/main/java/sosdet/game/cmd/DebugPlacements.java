@@ -64,11 +64,18 @@ final class DebugPlacements {
 
     // ---------------------------------------------------------------- hooks (this PC's player, outside the step)
 
-    static boolean simple(Object tool, PlacableSimple p, int x, int y) {
+    /**
+     * A point tool's click ({@code drag} false) or its repeat while the button is held ({@code drag} true): a drag sends
+     * a placement only when it reaches another tile than its last, one command per tile rather than per pixel.
+     */
+    static boolean simple(Object tool, PlacableSimple p, int x, int y, boolean drag) {
         DebugPanels d = Hooks.debugPanels();
         Found f = d == null ? null : find(d, tool, p);
         if (f == null) {
             return false;
+        }
+        if (!d.dragTile(x / C.TILE_SIZE, y / C.TILE_SIZE, drag)) {
+            return true; // the same tile as the drag's last: vanilla places again, a session already sent it
         }
         if (f.second) {
             int i = twoClick(f.entry.placer);
@@ -115,16 +122,22 @@ final class DebugPlacements {
                 options(f.entry.placer)));
     }
 
-    /** Sent, or refused with a notice: either way the tool doesn't place here. */
+    /** Sends the placement, or refuses it with a notice: either way the tool doesn't place here. */
     private static boolean send(DebugPanels d, DebugEntry e, DebugPlace place) {
+        sendOrRefuse(d, e, place);
+        return true;
+    }
+
+    /** {@link DevEntry#SENT}, or {@link DevEntry#REFUSED} with a notice. */
+    private static int sendOrRefuse(DebugPanels d, DebugEntry e, DebugPlace place) {
         int cls = DebugEntries.placeClass(e.panel(), e.key());
         String why = Debug.refusal(d, cls);
         if (why != null) {
             Debug.notice(e.key(), why);
-            return true;
+            return DevEntry.REFUSED;
         }
         Debug.capture(cls, DebugClick.place(e.panel(), e.key(), d.nextClick(), place));
-        return true;
+        return DevEntry.SENT;
     }
 
     /**
@@ -201,9 +214,36 @@ final class DebugPlacements {
         } else {
             return DevEntry.UNKNOWN;
         }
-        boolean refused = Debug.refusal(d, DebugEntries.placeClass(panel, key)) != null;
-        send(d, e, place);
-        return refused ? DevEntry.REFUSED : DevEntry.SENT;
+        if (!onMap(place, panel == DebugEntries.WORLD_PANEL, w, h)) {
+            return DevEntry.UNKNOWN; // the rectangle isn't on the map
+        }
+        return sendOrRefuse(d, e, place);
+    }
+
+    /**
+     * Whether the placement's points lie on its map: the world's or the city's tiles, the city's pixels; an area's whole
+     * rectangle, a fixed tool's tile. The appliers skip a placement that isn't, on every PC alike.
+     */
+    private static boolean onMap(DebugPlace p, boolean world, int w, int h) {
+        switch (p.tool()) {
+        case DebugPlace.SIMPLE:
+            return pixel(p.a(), p.b(), world);
+        case DebugPlace.SECOND:
+            return pixel(p.a(), p.b(), world) && pixel(p.c(), p.d(), world);
+        case DebugPlace.MULTI:
+            return tile(p.area().x1, p.area().y1, world)
+                    && tile(p.area().x1 + p.area().width - 1, p.area().y1 + p.area().height - 1, world);
+        default:
+            return tile(p.a(), p.b(), world) && tile(p.a() + w - 1, p.b() + h - 1, world);
+        }
+    }
+
+    private static boolean tile(int tx, int ty, boolean world) {
+        return world ? WORLD.IN_BOUNDS(tx, ty) : SETT.IN_BOUNDS(tx, ty);
+    }
+
+    private static boolean pixel(int x, int y, boolean world) {
+        return x >= 0 && y >= 0 && tile(x / C.TILE_SIZE, y / C.TILE_SIZE, world);
     }
 
     private static int centre(int tile) {
@@ -215,7 +255,7 @@ final class DebugPlacements {
     /** Replays the placement with the entry's tool, its options set as the placer had them and put back after. */
     static boolean apply(DebugEntry e, int panel, DebugPlace p) {
         PLACABLE tool = p.tool() == DebugPlace.SECOND ? second(e.placer) : p.undo() ? e.placer.getUndo() : e.placer;
-        if (tool == null) {
+        if (tool == null || !onMap(p, panel == DebugEntries.WORLD_PANEL, 1, 1)) {
             return false;
         }
         LIST<CLICKABLE> butts = e.placer.getAdditionalButt();
@@ -257,14 +297,21 @@ final class DebugPlacements {
             return multiPlace((PlacableMulti) tool, p, panel == DebugEntries.WORLD_PANEL);
         case DebugPlace.SECOND: {
             int i = twoClick(e.placer);
+            int ownX = getInt(TWO_X[i], e.placer);
+            int ownY = getInt(TWO_Y[i], e.placer);
             set(TWO_X[i], e.placer, p.c());
             set(TWO_Y[i], e.placer, p.d());
-            PlacableSimple s = (PlacableSimple) tool;
-            if (s.isPlacable(p.a(), p.b()) != null) {
-                return false;
+            try {
+                PlacableSimple s = (PlacableSimple) tool;
+                if (s.isPlacable(p.a(), p.b()) != null) {
+                    return false;
+                }
+                s.place(p.a(), p.b());
+                return true;
+            } finally {
+                set(TWO_X[i], e.placer, ownX); // this PC's own first click, as the player left it
+                set(TWO_Y[i], e.placer, ownY);
             }
-            s.place(p.a(), p.b());
-            return true;
         }
         default:
             throw new IllegalStateException("SOSDET: a debug placement with tool " + p.tool());
@@ -313,7 +360,7 @@ final class DebugPlacements {
             int h = f.height();
             int x1 = p.a() - w / 2;
             int y1 = p.b() - h / 2;
-            if (f.placableWhole(x1, y1) != null) {
+            if (!SETT.IN_BOUNDS(x1, y1) || !SETT.IN_BOUNDS(x1 + w - 1, y1 + h - 1) || f.placableWhole(x1, y1) != null) {
                 return false;
             }
             for (int dy = 0; dy < h; dy++) {

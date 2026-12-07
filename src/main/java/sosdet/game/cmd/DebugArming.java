@@ -23,6 +23,8 @@ final class DebugArming {
 
     /** The entry arming now, its placer, undo and second tool; null when no entry arms. */
     private Object[] begun;
+    /** True from a fresh arming of a tool ({@code ToolPlacer.activate}) to the activation it makes. */
+    private boolean fresh;
     /** Per armed tool: the tool, the entry, its placer, undo and second tool, and what the tool holds now. */
     private final List<Object[]> slots = new ArrayList<>();
 
@@ -35,14 +37,30 @@ final class DebugArming {
         begun = null;
     }
 
+    /**
+     * A tool manager arms a placer afresh, after its tool was put away or to replace it (not a swap to the undo or the
+     * second tool, which activate the tool directly): the activation that follows keeps no earlier arming.
+     */
+    void fresh() {
+        fresh = true;
+    }
+
     /** The placement tool {@code tool} was activated with {@code placer}. */
     void activated(Object tool, Object placer) {
+        boolean afresh = fresh;
+        fresh = false;
         Object[] s = slot(tool);
         if (begun != null && placer == begun[1]) {
             if (s != null) {
                 slots.remove(s);
             }
             slots.add(new Object[] {tool, begun[0], begun[1], begun[2], begun[3], placer});
+            return;
+        }
+        if (afresh) {
+            if (s != null) {
+                slots.remove(s); // armed afresh, not from a panel: whatever the tool held before is gone
+            }
             return;
         }
         if (s == null) {
@@ -91,6 +109,7 @@ final class DebugArming {
     /** A new game: its tools are new. */
     void clear() {
         begun = null;
+        fresh = false;
         slots.clear();
     }
 

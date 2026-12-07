@@ -55,6 +55,26 @@ class DebugArmingTest {
         assertNull(a.entry(panelTool));
     }
 
+    /**
+     * The tool swapped to the undo, was put away (Esc), and the same tool manager then arms the same placer afresh from
+     * other UI (the autopilot arms the landing party in the city's tool manager): that is no swap back, so it is vanilla.
+     */
+    @Test
+    void aToolPutAwayAndArmedAfreshFromOtherUiIsNoLongerADebugTool() {
+        DebugArming a = armed();
+        a.activated(panelTool, undo);
+        a.fresh(); // ToolPlacer.activate: the landing party armed afresh
+        a.activated(panelTool, placer);
+        assertEquals(DebugArming.NONE, a.which(panelTool, placer));
+        assertNull(a.entry(panelTool));
+        // a panel's own arming is fresh too, and arms it
+        a.begin(entry, placer, undo, second);
+        a.fresh();
+        a.activated(panelTool, placer);
+        a.end();
+        assertEquals(DebugArming.PLACER, a.which(panelTool, placer));
+    }
+
     @Test
     void anUndoOfAnotherKindOfToolJoinsItsEntryAndANewGameForgetsEverything() {
         DebugArming a = armed();

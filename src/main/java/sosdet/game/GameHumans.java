@@ -249,13 +249,13 @@ public final class GameHumans extends Savable {
     }
 
     /** Each human's titles' strength (mod spec §5 Titles). */
+    public GameTitles titles() {
+        return titles;
+    }
+
     /** This game's debug panels' world state (plan 0024). */
     public GameDebug debug() {
         return debug;
-    }
-
-    public GameTitles titles() {
-        return titles;
     }
 
     /** The frozen humans (SOS-193). */
