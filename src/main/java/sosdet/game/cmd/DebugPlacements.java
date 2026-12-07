@@ -432,6 +432,14 @@ final class DebugPlacements {
             }
             invoke(CLICK_A, butts.get(differs));
         }
+        refresh(butts);
+        for (int i = 0; i < butts.size(); i++) {
+            char c = want.charAt(i);
+            if (c != '-' && butts.get(i).selectedIs() != (c == '1')) {
+                throw new IllegalStateException("SOSDET: a debug placer's option button " + i + " of " + butts.size()
+                        + " doesn't take the selection " + want + "; it would place with this PC's options");
+            }
+        }
     }
 
     private static void refresh(LIST<CLICKABLE> butts) {
