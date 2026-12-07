@@ -43,6 +43,33 @@ class DebugClickTest {
         assertEquals(slider, roundTrip(Debug.CITY_ID, slider));
     }
 
+    /** Each tool's placement reads back as written: the tool, the undo, the geometry, the options, an area's tiles. */
+    @Test
+    void everyToolsPlacementReadsBackAsWritten() {
+        int[][] tools = {{DebugPlace.SIMPLE, 1234, 567, 0, 0}, {DebugPlace.TILE, 40, 41, 0, 0},
+            {DebugPlace.SINGLE, 200, 201, 0, 0}, {DebugPlace.FIXED, 30, 31, 3, 1}, {DebugPlace.SECOND, 900, 910, 870, 880}};
+        for (int[] t : tools) {
+            DebugPlace p = new DebugPlace(t[0], t[0] == DebugPlace.TILE, t[1], t[2], t[3], t[4], null, "01-1");
+            DebugClick c = DebugClick.place(DebugEntries.CITY_PANEL, "humanoids: anything", 5, p);
+            assertEquals(c, roundTrip(Debug.CITY_ID, c), "tool " + t[0]);
+        }
+        // an oval-ish drag: the area keeps its tiles, not just its rectangle
+        TileArea tiles = TileArea.of(10, 20, 5, 4, (x, y) -> (x + y) % 3 != 0);
+        DebugPlace drag = new DebugPlace(DebugPlace.MULTI, true, 2, 0, 0, 0, tiles, "");
+        DebugClick back = roundTrip(Debug.WORLD_ID, DebugClick.place(DebugEntries.WORLD_PANEL, "forest", 6, drag));
+        DebugPlace p = back.place();
+        assertEquals(DebugPlace.MULTI, p.tool());
+        assertTrue(p.undo());
+        assertEquals(2, p.a());
+        assertEquals("", p.options());
+        assertEquals(tiles.count, p.area().count);
+        for (int y = 19; y < 25; y++) {
+            for (int x = 9; x < 16; x++) {
+                assertEquals(tiles.is(x, y), p.area().is(x, y), x + "," + y);
+            }
+        }
+    }
+
     /** A second click on one entry must not be dropped as a repeat (AiLog drops a payload equal to the one before). */
     @Test
     void twoClicksOnOneEntryAreTwoDifferentPayloads() {
@@ -58,9 +85,12 @@ class DebugClickTest {
         assertThrows(IllegalArgumentException.class, () -> DebugClick.press(3, "crash", 1));
         assertThrows(IllegalArgumentException.class, () -> DebugClick.press(-1, "crash", 1));
         assertThrows(IllegalArgumentException.class, () -> DebugClick.press(0, null, 1));
-        byte[] placement = new CmdWriter(Debug.WORLD_ID).i(1).s("armybig").i(1).i(DebugClick.PLACE).bytes();
-        assertThrows(IllegalStateException.class, () -> DebugClick.read(new CmdReader(placement)),
-                "kind 3 is the placer stage's; until then no applier reads it");
+        byte[] unknown = new CmdWriter(Debug.WORLD_ID).i(1).s("armybig").i(1).i(DebugClick.PLACE + 1).bytes();
+        assertThrows(IllegalStateException.class, () -> DebugClick.read(new CmdReader(unknown)), "a kind of a later engine");
+        assertThrows(IllegalArgumentException.class, () -> new DebugPlace(DebugPlace.MULTI, false, 0, 0, 0, 0, null, ""),
+                "an area tool's placement carries its area");
+        assertThrows(IllegalArgumentException.class, () -> new DebugPlace(DebugPlace.TILE, false, 1, 2, 0, 0, null, "1x"),
+                "options are 0, 1 or -");
     }
 
     /** A world entry applies in the world part on every PC; a city entry where the clicker's city runs (ADR 0005). */

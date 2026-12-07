@@ -93,9 +93,47 @@ class DebugEntriesTest {
         assertEquals(DebugEntries.WORLD, DebugEntries.followUpClass(DebugEntries.GENERAL, DebugEntries.LIGHT_TEST,
                 DebugEntries.SET));
         assertEquals(DebugEntries.LOCAL, DebugEntries.classOf(DebugEntries.GENERAL, DebugEntries.LIGHT_TEST, false));
+        assertEquals(DebugEntries.OFF, DebugEntries.followUpClass(DebugEntries.GENERAL, DebugEntries.LIGHT_TEST,
+                DebugEntries.EXPIRE));
         // the popups the entries open are this PC's screen only
         assertEquals(DebugEntries.LOCAL, DebugEntries.classOf(DebugEntries.GENERAL, DebugEntries.EVENT_ENGINE, false));
         assertEquals(DebugEntries.LOCAL, DebugEntries.classOf(DebugEntries.CITY_PANEL, DebugEntries.WEATHER, false));
+    }
+
+    /**
+     * Only the owner's exclusions are off; the entries that once crashed or split (boosters a report has no slot for, the
+     * light's time of day, the world's paths) are world commands, applied on every PC.
+     */
+    @Test
+    void onlyTheOwnersExclusionsAreOffAndTheFixedEntriesAreWorldCommands() {
+        java.util.Set<String> owners = java.util.Set.of("crash", "reload assets", "battle threads pause",
+                "battle threads unpause", "battle general pause", "battle general unpause", "video maker", "steam achieve",
+                "steam achieve_all", "steam achieve_clear", "battle create", "battle assist", "battle laststand",
+                "battle sally", "battle siege", "battle conquer", "regenerate settlement", "place division",
+                "place division enemy");
+        for (int p : PANELS) {
+            for (Map.Entry<String, Integer> e : DebugEntries.listed(p).entrySet()) {
+                if (e.getValue() == DebugEntries.OFF) {
+                    assertTrue(owners.contains(e.getKey()), e.getKey() + " is off but not one of the owner's exclusions");
+                }
+            }
+        }
+        for (String k : new String[] {"noble galore", "unlockrooms", "diplomacy + 10000"}) {
+            assertEquals(DebugEntries.WORLD, DebugEntries.classOf(DebugEntries.GENERAL, k, false), k);
+        }
+        assertEquals(DebugEntries.WORLD, DebugEntries.classOf(DebugEntries.WORLD_PANEL, "generate paths", false));
+    }
+
+    /** A placer's placement goes by its panel: the world map's on every PC, the city's in the placer's city. */
+    @Test
+    void aPlacementIsAWorldOrCityCommandByItsPanelUnlessTheEntryIsOff() {
+        assertEquals(DebugEntries.WORLD, DebugEntries.placeClass(DebugEntries.WORLD_PANEL, "armybig"));
+        assertEquals(DebugEntries.CITY, DebugEntries.placeClass(DebugEntries.CITY_PANEL, "humanoids: anything"));
+        assertEquals(DebugEntries.OFF, DebugEntries.placeClass(DebugEntries.WORLD_PANEL, "battle create"));
+        assertEquals(DebugEntries.OFF, DebugEntries.placeClass(DebugEntries.CITY_PANEL, "place division"));
+        assertEquals(DebugEntries.OFF, DebugEntries.placeClass(DebugEntries.GENERAL, "anything"));
+        assertEquals(DebugEntries.OFF, DebugEntries.placeClass(DebugEntries.CITY_PANEL, "growth test"),
+                "an action is no placer");
     }
 
     /** The API's constants are the table's: the mod reads DevEntry, the engine decides by DebugEntries. */
