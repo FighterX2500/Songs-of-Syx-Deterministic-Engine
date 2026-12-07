@@ -14,10 +14,14 @@ import java.util.List;
  * booster entries added, and the light test's time of day. It is saved with the world (section {@code SOSDET_DEBUG}), so
  * a resume, a hot-join, a resync and a view carry it, and every PC that loads it puts the boosters and the time of day
  * back. Plain Java, no game classes; its codec starts with a format version.
+ *
+ * <p>The city's debug flags ({@code comp debug}, {@code crimes_test_toggle}) are the city's, saved with the city
+ * ({@link #cityBytes}).
  */
 public final class DebugBook {
 
     static final int VERSION = 1;
+    static final int CITY_VERSION = 1;
 
     /** The booster's source icon as the entry made it: 0 the admin icon, 1 cancel, 2 expand. */
     static final int ICON_ADMIN = 0;
@@ -109,5 +113,18 @@ public final class DebugBook {
             }
         }
         return book;
+    }
+
+    /** The city's debug flags: {@code comp debug}'s and {@code crimes_test_toggle}'s, with their format version. */
+    public static byte[] cityBytes(boolean compDebug, boolean crimeDebug) {
+        return new byte[] {CITY_VERSION, (byte) (compDebug ? 1 : 0), (byte) (crimeDebug ? 1 : 0)};
+    }
+
+    /** The flags {@link #cityBytes} wrote: {@code [compDebug, crimeDebug]}. */
+    public static boolean[] cityFromBytes(byte[] v) throws IOException {
+        if (v.length != 3 || v[0] != CITY_VERSION || (v[1] & ~1) != 0 || (v[2] & ~1) != 0) {
+            throw new IOException("SOSDET: city debug flags of " + v.length + " bytes, format " + (v.length > 0 ? v[0] : -1));
+        }
+        return new boolean[] {v[1] == 1, v[2] == 1};
     }
 }

@@ -82,6 +82,7 @@ public final class GameHumans extends Savable {
     private final GameStations stations = new GameStations();
     private final GameTitles titles = new GameTitles();
     private final GameDebug debug = new GameDebug();
+    private final GameDebugCity debugCity = new GameDebugCity();
     private final GameStationedDivs stationedDivs = new GameStationedDivs();
     /** Setup by carving: NPC slots 1 to this - 1 wait for the humans ({@link #reserve}); 0 when none do. */
     private int reservedTo;
@@ -112,6 +113,7 @@ public final class GameHumans extends Savable {
         world(titles); // each human's titles' strength (mod spec §5 Titles)
         world(debug); // the debug panels' boosters and light test (plan 0024)
         cityFirst(stationedDivs); // this city's divisions that hold a stationed ally's soldiers (SOS-234)
+        cityFirst(debugCity); // the city's debug flags (plan 0024)
     }
 
     /**

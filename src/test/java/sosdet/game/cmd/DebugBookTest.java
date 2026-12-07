@@ -1,5 +1,6 @@
 package sosdet.game.cmd;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -7,7 +8,7 @@ import java.io.IOException;
 
 import org.junit.jupiter.api.Test;
 
-/** The debug panels' saved world state (plan 0024): the boosters and the light. */
+/** The debug panels' saved state (plan 0024): the world's boosters and light, the city's flags. */
 class DebugBookTest {
 
     @Test
@@ -35,5 +36,16 @@ class DebugBookTest {
         byte[] longer = java.util.Arrays.copyOf(w, w.length + 1);
         assertThrows(IOException.class, () -> DebugBook.fromBytes(longer));
         assertThrows(IllegalArgumentException.class, () -> new DebugBook().light(301));
+    }
+
+    @Test
+    void theCitysFlagsReadBackAsWritten() throws IOException {
+        for (boolean comp : new boolean[] {false, true}) {
+            for (boolean crime : new boolean[] {false, true}) {
+                assertArrayEquals(new boolean[] {comp, crime}, DebugBook.cityFromBytes(DebugBook.cityBytes(comp, crime)));
+            }
+        }
+        assertThrows(IOException.class, () -> DebugBook.cityFromBytes(new byte[] {2, 0, 0}));
+        assertThrows(IOException.class, () -> DebugBook.cityFromBytes(new byte[] {1, 2, 0}));
     }
 }
