@@ -1705,7 +1705,16 @@ public final class Hooks {
 
     /** A mod's city sends {@code amount} of crossing counter {@code i} to the world (engine ADR 0006). */
     public static void modCrossing(sosdet.ext.ModCrossing c, int i, long amount) {
-        throw new UnsupportedOperationException("SOSDET: mod crossings are not built yet");
+        Session s = Engine.session();
+        if (s == null) {
+            sosdet.game.GameHumans.get().mods().cross(c, i, amount, true, FACTIONS.player().index());
+            return;
+        }
+        if (!s.streams.inStep() || s.part == StepParts.WORLD_PART) {
+            throw new IllegalStateException("SOSDET: " + c + " sent from " + (s.streams.inStep() ? "the world part" :
+                    "outside the step") + ": a crossing goes from city code in the step to the world");
+        }
+        sosdet.game.GameHumans.get().mods().cross(c, i, amount, false, -1);
     }
 
     /** {@code PCredits.getD} in the world part: the treasury of the human it is, from its report (ADR 0004). */

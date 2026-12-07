@@ -367,6 +367,20 @@ public final class ModRegistry {
     }
 
     /**
+     * A city sends {@code amount} of counter {@code i} of {@code c}: into its totals ({@code sent}'s row 0). With
+     * {@code applied} (no session) the world takes it at once for the human {@code slot}: its total moves with the
+     * city's, and the applier runs.
+     */
+    public void send(ModCrossing c, int i, long amount, CrossingBook sent, CrossingBook applied, int slot) {
+        requireClosed();
+        sent.add(0, c.place, i, amount);
+        if (applied != null) {
+            applied.add(slot, c.place, i, amount);
+            c.applier().apply(slot, i, amount);
+        }
+    }
+
+    /**
      * A city report of the human in {@code slot} applies in the world part: each crossing counter whose total in it
      * ({@code mods}) passed what the world applied ({@code applied}'s row {@code slot}) goes to its applier, by the
      * difference, and the world's total moves up to it. A total at or below the world's (a report seen again, a city
