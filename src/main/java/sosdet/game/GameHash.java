@@ -237,6 +237,7 @@ public final class GameHash implements StateSource {
         if (w != null) {
             w.eventHumans = GameEvents.keep(w.events);
         }
+        h = GameMods.hash(h); // other mods' world state (engine ADR 0006): the first of part 7, the engine's sections
         h = part(w, 7, GameTitles.hash(GameStations.hash(GameFrozen.hash(GameCarves.hash(GamePassed.hash(GameTraded.hash(GameSieges.hash(GameTariffs.hash(GameDeals.hash(h)))))))))); // the titles' strength (mod spec §5 Titles), the stationed armies (SOS-233), the frozen humans (SOS-193), the carves (SOS-186), the tariffs, sieges, trade and passed stances with the deals: between humans
         h = part(w, 8, Engine.active() ? GameWorldLoad.hashFboosts(h) : h); // a world before its session: a load's draws, each copy's
         h = part(w, 9, npcStocks(h, w));

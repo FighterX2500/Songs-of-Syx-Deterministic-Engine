@@ -24,6 +24,12 @@ public final class CmdWriter {
         return this;
     }
 
+    /** A long, as 8 bytes (the engine's own commands write a long as two ints). */
+    public CmdWriter l(long v) {
+        room(8).putLong(v);
+        return this;
+    }
+
     public CmdWriter b(boolean v) {
         room(1).put((byte) (v ? 1 : 0));
         return this;

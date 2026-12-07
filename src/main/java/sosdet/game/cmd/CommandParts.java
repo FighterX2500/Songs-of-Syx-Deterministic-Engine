@@ -10,7 +10,7 @@ public final class CommandParts {
 
     /**
      * True for a command that acts on the world: the army, region and diplomacy commands, the world-battle prompt's
-     * decisions, the sieges of humans' capitals, a local battle's result, a sally against an invasion, paying raiders and calling an ally, and a world entry of the developer debug panels (plan 0024). They apply at the start of the world part, so they read the city
+     * decisions, the sieges of humans' capitals, a local battle's result, a sally against an invasion, paying raiders and calling an ally, a world entry of the developer debug panels (plan 0024), and another mod's world command (engine ADR 0006). They apply at the start of the world part, so they read the city
      * through the report and change it through transactions; a decision there closes the prompt before the world's
      * resources update, so the battle's armies wait the same steps as before (SOS-45). The yes/no questions (a world one and a city one
      * share the command), the choices on event messages and the killer's suspect stay at the step's start.
@@ -37,7 +37,8 @@ public final class CommandParts {
                 || id == Events.RAIDER_PAY || id == Events.RAIDER_ALLY_HELP || id == Events.RAID_CAPITAL_TEST
                 || id == Events.RAID_ALLY_TEST
                 || id == MapBattles.LOCAL_RESULT || id == MapBattles.INVASION_SALLY
-                || id == MapBattles.LOCAL_ORDER || id == MapBattles.LOCAL_VOTE || id == Debug.WORLD_ID || playerIdentity(id);
+                || id == MapBattles.LOCAL_ORDER || id == MapBattles.LOCAL_VOTE || id == Debug.WORLD_ID || playerIdentity(id)
+                || id == sosdet.ext.ModRegistry.WORLD_COMMAND;
     }
 
     /**

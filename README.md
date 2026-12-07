@@ -32,6 +32,7 @@ Until something starts an engine session the game simulates as vanilla, with a f
 ## Documentation
 
 - **Building on the engine:** [docs/api.md](docs/api.md)
+- **Making another mod work in lockstep sessions** (its commands, world state, city values and city-to-world amounts): [docs/modding.md](docs/modding.md)
 - **Start here, especially as an AI agent:** [docs/architecture.md](docs/architecture.md): how a session runs, the code map, every known desync cause and where it is fixed, measured costs and the pitfalls
 - What it must do: [docs/requirements.md](docs/requirements.md)
 - Coding rules: [AGENTS.md](AGENTS.md); determinism rules: [.claude/rules/determinism.md](.claude/rules/determinism.md)

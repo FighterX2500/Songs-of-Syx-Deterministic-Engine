@@ -30,6 +30,11 @@ public final class CmdReader {
         return b.getInt();
     }
 
+    /** A long written by {@link CmdWriter#l}. */
+    public long l() {
+        return b.getLong();
+    }
+
     public boolean b() {
         byte v = b.get();
         if (v != 0 && v != 1) {

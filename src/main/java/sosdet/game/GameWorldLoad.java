@@ -73,6 +73,14 @@ public final class GameWorldLoad {
             GameCityDivs.KEY, GameRelations.KEY, GameEvents.KEY, GameDeals.KEY, GameTariffs.KEY, GameSieges.KEY,
             GameTraded.KEY, GamePassed.KEY, GameCarves.KEY, GameFrozen.KEY, GameBreaks.KEY, GameStations.KEY,
             GameTitles.KEY, GameDebug.KEY);
+    /**
+     * True for a section the world save carries: one of {@link #KEYS}, or a section other mods registered (engine ADR
+     * 0006), which a world load carries as the engine's own.
+     */
+    public static boolean worldKey(String key) {
+        return KEYS.contains(key) || sosdet.ext.Mods.registry().worldKey(key);
+    }
+
     /** Saved and loaded with only the world's events ({@link StepParts#worldEvent}): the city's are each PC's own. */
     private static final String EVENTS_KEY = "EVENTS";
 
@@ -133,6 +141,7 @@ public final class GameWorldLoad {
      */
     public static void load(Path save, Path scratch) {
         layoutSavers();
+        layoutLoaders();
         Player p = FACTIONS.player();
         FilePutter keep = new FilePutter(scratch, KEEP_BYTES);
         save(p.credits(), keep);
@@ -206,14 +215,14 @@ public final class GameWorldLoad {
             InvocationTargetException {
         int am = 0;
         for (int i = 0; i < list.size(); i++) {
-            if (KEYS.contains(list.get(i).key)) {
+            if (worldKey(list.get(i).key)) {
                 am++;
             }
         }
         f.i(am);
         for (int i = 0; i < list.size(); i++) {
             Savable s = list.get(i);
-            if (!KEYS.contains(s.key)) {
+            if (!worldKey(s.key)) {
                 continue;
             }
             f.chars(s.key);
@@ -646,11 +655,38 @@ public final class GameWorldLoad {
         }
     }
 
+    /**
+     * Gives the game's layout headers ({@code DataO}, {@code RMAPS}) this game's own layout before a world-only load. A
+     * world save is always written by the running game ({@link #save}), so its data has this game's layout; but each
+     * header keeps the layout of the last whole save loaded, and a world save doesn't carry the headers. After loading a
+     * save of another layout (one made before another mod's data, such as a campaign save from before the Region rework
+     * compat), a world-only load would map this game's data through that old layout: garbage, or a crash. Each header is
+     * written and read back, so it reads its own layout. With the same layout it changes nothing.
+     */
+    private static void layoutLoaders() {
+        try {
+            @SuppressWarnings("unchecked") // GameSaver.before is an ArrayListGrower<Savable>
+            LIST<Savable> before = (LIST<Savable>) BEFORE.get(GAME.saver());
+            GameCodec codec = new GameCodec(1 << 22);
+            for (int i = 0; i < before.size(); i++) {
+                Savable s = before.get(i);
+                Class<?> owner = s.getClass().getEnclosingClass();
+                if (owner == DataO.class || owner == RMAPS.class) {
+                    SECTION_SAVE.invoke(s, codec.hashBegin());
+                    SECTION_LOAD.invoke(s, codec.reader(codec.written()));
+                }
+            }
+        } catch (IllegalAccessException | InvocationTargetException e) {
+            throw new IllegalStateException("SOSDET: the game's layout headers could not be read back" + VERSION, e);
+        }
+    }
+
     private static void sections(Path save) {
         try {
             @SuppressWarnings("unchecked") // GameSaver.smap is a KeyMap<Savable>
             KeyMap<Savable> smap = (KeyMap<Savable>) SMAP.get(GAME.saver());
             FileGetter f = new FileGetter(save, true);
+            GameHumans.get().mods().beforeWorldLoad(); // other mods' sections: what the save lacks starts empty
             int spec = f.i();
             f.setPosition(f.getPosition() + spec); // GameSpec
             for (int list = 0; list < 2; list++) { // GameSaver's "before" list, then "all"
@@ -659,7 +695,7 @@ public final class GameWorldLoad {
                     String k = f.chars();
                     int le = f.i();
                     int end = f.getPosition() + le;
-                    if (!KEYS.contains(k)) {
+                    if (!worldKey(k)) {
                         f.setPosition(end);
                         continue;
                     }

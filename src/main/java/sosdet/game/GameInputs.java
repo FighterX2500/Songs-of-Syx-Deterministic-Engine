@@ -227,6 +227,7 @@ public final class GameInputs implements Consumer<CityReport> {
 
     @Override
     public void accept(CityReport r) {
+        GameHumans.get().mods().applyReport(r); // other mods' crossings, before the inputs (engine ADR 0006)
         for (Input in : r.inputs) {
             switch (in.kind) {
             case SOLDIER_JOINS:

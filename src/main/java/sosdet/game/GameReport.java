@@ -114,7 +114,8 @@ public final class GameReport implements CitySource {
         // in sosdet.report.Count order
         layout = new ReportLayout(TR.ALL().size(), TRADE_TYPE.all.size(), RACES.all().size(), HCLASSES.ALL().size(),
                 GAME.ARMIES().player().divisions().size(), STATS.EQUIP().BATTLE_ALL().size(),
-                STATS.BATTLE().TRAINING_ALL.size(), boosts.size(), values.size(), unlocks.size());
+                STATS.BATTLE().TRAINING_ALL.size(), boosts.size(), values.size(), unlocks.size())
+                .withMods(sosdet.ext.Mods.registry().fingerprint(), sosdet.ext.Mods.registry().reportSize()); // ADR 0006
     }
 
     /** A person's unlocks get no slot: the world part reads none on the player's people. */
@@ -207,6 +208,11 @@ public final class GameReport implements CitySource {
     @Override
     public byte[][] lastReport(int slot) {
         return GameHumans.get().frozen().lastReport(slot);
+    }
+
+    @Override
+    public void fillMods(double[] mods) {
+        GameHumans.get().mods().fillReport(mods); // other mods' values (engine ADR 0006)
     }
 
     @Override

@@ -3029,9 +3029,11 @@ final class Session {
         CitySource c = city();
         double[] v = new double[c.layout().size()];
         c.fill(v);
+        double[] mods = new double[c.layout().modSize()];
+        c.fillMods(mods); // other mods' values and crossing totals (engine ADR 0006)
         // the next regular report applies a window after its step at the earliest, whatever the speed is then
         reportPromise = Math.max(nextReportStep(step) + windowSteps(clock.agreedSpeed()), appliesAt + 1);
-        CityReport r = new CityReport(c.layout(), c.faction(), step, appliesAt, reportPromise, v, cityInputs);
+        CityReport r = new CityReport(c.layout(), c.faction(), step, appliesAt, reportPromise, v, cityInputs, mods);
         inputsSent += cityInputs.size();
         cityInputs.clear();
         byte[] bytes = r.toBytes();

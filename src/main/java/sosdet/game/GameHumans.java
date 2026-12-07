@@ -84,6 +84,8 @@ public final class GameHumans extends Savable {
     private final GameDebug debug = new GameDebug();
     private final GameDebugCity debugCity = new GameDebugCity();
     private final GameStationedDivs stationedDivs = new GameStationedDivs();
+    /** Other mods' sections (engine ADR 0006); made last, as the first game closes the mods' registry. */
+    private final GameMods mods;
     /** Setup by carving: NPC slots 1 to this - 1 wait for the humans ({@link #reserve}); 0 when none do. */
     private int reservedTo;
     /** Hot-join: the slot a new human takes, out of {@link #freeNpc}'s reach while its city-state is carved; -1: none. */
@@ -114,6 +116,13 @@ public final class GameHumans extends Savable {
         world(debug); // the debug panels' boosters and light test (plan 0024)
         cityFirst(stationedDivs); // this city's divisions that hold a stationed ally's soldiers (SOS-234)
         cityFirst(debugCity); // the city's debug flags (plan 0024)
+        mods = new GameMods(); // other mods' sections, after the engine's own (engine ADR 0006)
+        for (Savable s : mods.worldSections()) {
+            world(s);
+        }
+        for (Savable s : mods.citySections()) {
+            cityFirst(s);
+        }
     }
 
     /**
@@ -121,7 +130,7 @@ public final class GameHumans extends Savable {
      * (SOS-137). A section missing from {@link GameWorldLoad#KEYS} would fall back on one PC there and desync.
      */
     private static void world(Savable s) {
-        if (!GameWorldLoad.KEYS.contains(s.key)) {
+        if (!GameWorldLoad.worldKey(s.key)) {
             throw new IllegalStateException("SOSDET: save section " + s.key + " isn't in the world save (GameWorldLoad.KEYS)");
         }
         GAME.saver().add(s);
@@ -133,7 +142,7 @@ public final class GameHumans extends Savable {
      * population count, owner 2026-11-19).
      */
     private static void cityFirst(Savable s) {
-        if (GameWorldLoad.KEYS.contains(s.key)) {
+        if (GameWorldLoad.worldKey(s.key)) {
             throw new IllegalStateException("SOSDET: save section " + s.key + " is the city's, not the world save's");
         }
         GAME.saver().addSpecialSaver(s);
@@ -251,6 +260,11 @@ public final class GameHumans extends Savable {
     /** Each human's titles' strength (mod spec §5 Titles). */
     public GameTitles titles() {
         return titles;
+    }
+
+    /** Other mods' state in this game (engine ADR 0006). */
+    public GameMods mods() {
+        return mods;
     }
 
     /** This game's debug panels' world state (plan 0024). */

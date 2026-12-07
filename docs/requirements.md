@@ -53,6 +53,7 @@ Every PC that starts from the same save and seed (a battle, a city or the campai
 - Read every human's money and goods transfers between steps, the same on every PC (SOS-81, the mod's playtest log).
 - Switch a PC from peer to host mid-battle: after a host change, the new host starts its own general (ADR 0003). Not built: the engine refuses a change of mode after step 0.
 - With several humans (SOS-46): say which human slot is this PC's and which is each PC's, so each PC's commands act for its own human and its city's reports feed that human; read the game as another human between steps only (for the rig's probes). The `addHuman` call of [ADR 0004](decisions/0004-several-humans.md) is built as the world built at setup (SOS-55, above).
+- Let another mod that changes the simulation work in a session without patching the engine ([ADR 0006](decisions/0006-mod-api.md), [docs/modding.md](modding.md)): its players' commands, applied once at one step on every PC as the issuing human; its world state, saved with the world, carried by every world-only load and in the world hash; city values its world code reads from each human's report; and amounts a city sends the world, each applied exactly once. With no such mod, saves, reports and hashes are as before.
 - Every data format crossing the API (orders, AI log entries, engine save data) carries a format version.
 
 ## 4. Targets

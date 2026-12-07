@@ -1561,6 +1561,15 @@ public final class Hooks {
         return best;
     }
 
+    /**
+     * The slot {@code FACTIONS.player()} is now: in the world part the current human, elsewhere this PC's human (a viewed
+     * city's owner while this PC views it); 0 without a session ({@code sosdet.ext.Humans.current}, engine ADR 0006).
+     */
+    public static int humanNow() {
+        Session s = Engine.session();
+        return s == null ? 0 : s.humanNow();
+    }
+
     /** The world part works on the human in {@code slot} (its own world half), or on the first human again (slot 0). */
     public static void currentHuman(int slot) {
         Session s = Engine.session();
@@ -1684,6 +1693,28 @@ public final class Hooks {
     /** A value of the human in {@code human}, from its report, whichever human the world part works on (ADR 0004). */
     public static double reportD(int human, Field f, int i) {
         return Engine.session().reports(human).value(f, i);
+    }
+
+    /**
+     * In the world part: mod report value {@code i} (its place among the report's mod values) of the human in
+     * {@code slot}, from that human's report that applies now (engine ADR 0006).
+     */
+    public static double modReport(int slot, int i) {
+        return Engine.session().reports(slot).current().mod(i);
+    }
+
+    /** A mod's city sends {@code amount} of crossing counter {@code i} to the world (engine ADR 0006). */
+    public static void modCrossing(sosdet.ext.ModCrossing c, int i, long amount) {
+        Session s = Engine.session();
+        if (s == null) {
+            sosdet.game.GameHumans.get().mods().cross(c, i, amount, true, FACTIONS.player().index());
+            return;
+        }
+        if (!s.streams.inStep() || s.part == StepParts.WORLD_PART) {
+            throw new IllegalStateException("SOSDET: " + c + " sent from " + (s.streams.inStep() ? "the world part" :
+                    "outside the step") + ": a crossing goes from city code in the step to the world");
+        }
+        sosdet.game.GameHumans.get().mods().cross(c, i, amount, false, -1);
     }
 
     /** {@code PCredits.getD} in the world part: the treasury of the human it is, from its report (ADR 0004). */

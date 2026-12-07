@@ -136,6 +136,7 @@ A player's action never changes state on the PC where it was clicked. It becomes
 | `sosdet/report/` | The city report the world part reads (`CityReport`, its fields and layout) |
 | `sosdet/game/deal/`, `sosdet/game/siege/` | Deals and tariffs between humans; sieges and the assault's terms |
 | `sosdet/game/cmd/` | Commands per area, room-plan records (`Plan*`) |
+| `sosdet/ext/` | The API for other mods ([ADR 0006](decisions/0006-mod-api.md), [modding.md](modding.md)): `Mods` and the handles a mod registers, `Humans`; `ModRegistry` (the process's registrations, in key order), `CrossingBook` (crossing totals), `SectionFrame`. `sosdet/game/GameMods` holds them in a game: the mods' save sections, the city's and the world's crossing totals |
 | `sosdet/hash/` | The hash log and the desync report |
 | `patches/` | The game files the engine changes, one patch per topic; [docs/hooks.md](hooks.md) has one row per hook with the reason |
 | `rig/` | The test rig: a second mod plus `rig.py`, which runs several game copies and compares them ([rig/README.md](../rig/README.md)); never shipped |

@@ -13,9 +13,21 @@ public final class ReportLayout {
     private final int[] counts;
     private final int[] offset = new int[FIELDS.length];
     private final int size;
+    /** Other mods' values after the fields (engine ADR 0006): how many, and what they are laid out by (0: none). */
+    private final int modSize;
+    private final long modKey;
 
     /** One count per {@link Count}, in its order, each without the "all" slot. */
     public ReportLayout(int... counts) {
+        this(0, 0, counts);
+    }
+
+    private ReportLayout(long modKey, int modSize, int... counts) {
+        if (modSize < 0 || (modSize == 0) != (modKey == 0)) {
+            throw new IllegalArgumentException("SOSDET: " + modSize + " mod values laid out by " + modKey);
+        }
+        this.modKey = modKey;
+        this.modSize = modSize;
         if (counts.length != Count.values().length) {
             throw new IllegalArgumentException("SOSDET: " + counts.length + " report sizes for "
                     + Arrays.toString(Count.values()));
@@ -32,6 +44,24 @@ public final class ReportLayout {
             at += count(f.shape);
         }
         size = at;
+    }
+
+    /**
+     * This layout with {@code size} values of other mods after the fields, laid out by {@code key} (the mods' registry
+     * fingerprint, the same on every PC with the same mods; engine ADR 0006).
+     */
+    public ReportLayout withMods(long key, int size) {
+        return new ReportLayout(key, size, counts);
+    }
+
+    /** Other mods' values a report carries after its fields; 0 for none. */
+    public int modSize() {
+        return modSize;
+    }
+
+    /** What other mods' values are laid out by; 0 for none. */
+    public long modKey() {
+        return modKey;
     }
 
     /** Debugging: the field and index of a slot, as {@code FIELD[i]}. */

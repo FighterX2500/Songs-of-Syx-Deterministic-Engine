@@ -77,6 +77,9 @@ val ecjTool: Configuration by configurations.creating
 dependencies {
     ecjTool("org.eclipse.jdt:ecj:3.40.0")
     compileOnly(files({ gameJar() }))
+    // the game's save codec (FilePutter, FileGetter) for the mod sections' round trips (engine ADR 0006); tests touch
+    // no other game class
+    testImplementation(files({ gameJar() }))
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

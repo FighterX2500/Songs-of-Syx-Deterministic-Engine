@@ -766,6 +766,9 @@ def main():
     ap.add_argument("--steps", type=int, default=36000)
     ap.add_argument("--save", help="city: the save file in your saves folder")
     ap.add_argument("--keep", action="store_true", help="leave the copies open")
+    ap.add_argument("--mod-fixture", action="store_true",
+                    help="the rig registers a tiny outside mod through the engine's mod API (engine ADR 0006): "
+                         "a command (modgive N), a world section, a report value and a crossing; probe: modfixture")
     ap.add_argument("--artillery", type=int, default=0, help="field: artillery pieces per side in the generated battle")
     ap.add_argument("--battle-save", default="",
                     help="field: start from this battle save in your saves folder instead of generating one (a replayed"
@@ -955,6 +958,8 @@ def main():
                     help="the timing rule instead: host and peer, one copy alone each, at speed 1")
     ap.add_argument("--vanilla", action="store_true", help="with --evals: measure vanilla again (default: SOS-23's figures)")
     args = ap.parse_args()
+    if args.mod_fixture:
+        os.environ["SOSDET_RIG_MOD_FIXTURE"] = "1"  # every local copy inherits it
     take_lock()
     if args.evals:
         return run_evals(args)
