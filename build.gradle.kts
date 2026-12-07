@@ -668,7 +668,7 @@ tasks.assemble {
 
 // ---------------------------------------------------------------- dev install and launch
 
-fun isWindows(): Boolean = System.getProperty("os.name").uppercase().contains("WIN")
+fun isWindows(): Boolean = System.getProperty("os.name").uppercase().startsWith("WINDOWS")
 
 /** The game's data folder, chosen the way the game chooses it (init/paths/Util.getLocal). */
 fun gameDataDir(): File {
