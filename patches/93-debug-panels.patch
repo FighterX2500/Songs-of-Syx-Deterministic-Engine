@@ -1,6 +1,6 @@
 diff -ru -U2 a/game/event/engine/UIEventDebug.java b/game/event/engine/UIEventDebug.java
 --- a/game/event/engine/UIEventDebug.java	2025-12-06 16:34:36.000000000 +0500
-+++ b/game/event/engine/UIEventDebug.java	2026-12-07 04:59:14.646798300 +0500
++++ b/game/event/engine/UIEventDebug.java	2026-12-07 07:26:08.831129100 +0500
 @@ -71,7 +71,8 @@
  		addDown(2, new GButt.ButtPanel("Expire") {
  			@Override
@@ -34,7 +34,7 @@ diff -ru -U2 a/game/event/engine/UIEventDebug.java b/game/event/engine/UIEventDe
  			};
 diff -ru -U2 a/settlement/weather/UIWeather.java b/settlement/weather/UIWeather.java
 --- a/settlement/weather/UIWeather.java	2023-03-20 14:04:40.000000000 +0500
-+++ b/settlement/weather/UIWeather.java	2026-12-07 04:59:14.641811500 +0500
++++ b/settlement/weather/UIWeather.java	2026-12-07 07:26:08.832126400 +0500
 @@ -49,7 +49,8 @@
  			
  			@Override
@@ -47,7 +47,7 @@ diff -ru -U2 a/settlement/weather/UIWeather.java b/settlement/weather/UIWeather.
  		section.add(new GSliderInt(in, 120, 16, false), 220, section.getLastY1());
 diff -ru -U2 a/view/interrupter/IDebugPanel.java b/view/interrupter/IDebugPanel.java
 --- a/view/interrupter/IDebugPanel.java	2025-10-25 09:31:26.000000000 +0500
-+++ b/view/interrupter/IDebugPanel.java	2026-12-07 04:59:14.641811500 +0500
++++ b/view/interrupter/IDebugPanel.java	2026-12-07 07:26:08.832126400 +0500
 @@ -32,8 +32,7 @@
  		GButt.Checkbox c = new GButt.Checkbox(UI.FONT().S.getText(name)) {
  			@Override
@@ -77,7 +77,7 @@ diff -ru -U2 a/view/interrupter/IDebugPanel.java b/view/interrupter/IDebugPanel.
  	
 diff -ru -U2 a/view/interrupter/IDebugPanelAbs.java b/view/interrupter/IDebugPanelAbs.java
 --- a/view/interrupter/IDebugPanelAbs.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/view/interrupter/IDebugPanelAbs.java	2026-12-07 04:59:14.642808900 +0500
++++ b/view/interrupter/IDebugPanelAbs.java	2026-12-07 07:26:08.832126400 +0500
 @@ -67,6 +67,7 @@
  		fc.body().moveX1Y1(bounds.x1(), bounds.y1()+20);
  		section.add(fc);
@@ -88,7 +88,7 @@ diff -ru -U2 a/view/interrupter/IDebugPanelAbs.java b/view/interrupter/IDebugPan
  		
 diff -ru -U2 a/view/sett/IDebugPanelSett.java b/view/sett/IDebugPanelSett.java
 --- a/view/sett/IDebugPanelSett.java	2023-09-13 14:54:22.000000000 +0500
-+++ b/view/sett/IDebugPanelSett.java	2026-12-07 04:59:14.642808900 +0500
++++ b/view/sett/IDebugPanelSett.java	2026-12-07 07:26:08.832126400 +0500
 @@ -32,8 +32,7 @@
  		GButt.Checkbox c = new GButt.Checkbox(UI.FONT().S.getText(name)) {
  			@Override
@@ -173,38 +173,53 @@ diff -ru -U2 a/view/sett/IDebugPanelSett.java b/view/sett/IDebugPanelSett.java
  	private static void put(CharSequence key, CLICKABLE obj) {
 diff -ru -U2 a/view/tool/PlacableFixedTool.java b/view/tool/PlacableFixedTool.java
 --- a/view/tool/PlacableFixedTool.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/view/tool/PlacableFixedTool.java	2026-12-07 04:59:14.647795300 +0500
++++ b/view/tool/PlacableFixedTool.java	2026-12-07 07:26:08.840106800 +0500
 @@ -165,6 +165,8 @@
  
  	@Override
  	void click(GameWindow window) {
-+		if (sosdet.game.cmd.Debug.placeFixed(placable, window.tile().x(), window.tile().y())) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++		if (sosdet.game.cmd.Debug.placeFixed(this, placable, window.tile().x(), window.tile().y())) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
 +			return;
  		
  		placable.init(window.tile().x(), window.tile().y());
  		
+@@ -198,6 +200,7 @@
+ 	@Override
+ 	void activate(PLACABLE placer, GameWindow window) {
+ 		placable = (PlacableFixed) placer;
++		sosdet.game.cmd.Debug.toolActivated(this, placer); // SOSDET: a tool armed from a debug panel, or not (plan 0024)
+ 	}
+ 
+ 	@Override
 diff -ru -U2 a/view/tool/PlacableSimpleTileTool.java b/view/tool/PlacableSimpleTileTool.java
 --- a/view/tool/PlacableSimpleTileTool.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/view/tool/PlacableSimpleTileTool.java	2026-12-07 04:59:14.647795300 +0500
-@@ -53,7 +53,8 @@
++++ b/view/tool/PlacableSimpleTileTool.java	2026-12-07 07:26:08.838110800 +0500
+@@ -53,13 +53,15 @@
  		if (problem != null)
  			return;
  		
 -		placable.place(tx, ty);
-+		if (!sosdet.game.cmd.Debug.placeTile(placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++		if (!sosdet.game.cmd.Debug.placeTile(this, placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
 +			placable.place(tx, ty);
  		
  	}
  
+ 	@Override
+ 	void activate(PLACABLE placer, GameWindow window) {
+ 		placable = (PlacableSimpleTile) placer;
++		sosdet.game.cmd.Debug.toolActivated(this, placer); // SOSDET: a tool armed from a debug panel, or not (plan 0024)
+ 	}
+ 
+ 	@Override
 diff -ru -U2 a/view/tool/PlacableSimpleTool.java b/view/tool/PlacableSimpleTool.java
 --- a/view/tool/PlacableSimpleTool.java	2023-08-18 11:53:34.000000000 +0500
-+++ b/view/tool/PlacableSimpleTool.java	2026-12-07 04:59:14.646798300 +0500
++++ b/view/tool/PlacableSimpleTool.java	2026-12-07 07:26:08.838110800 +0500
 @@ -21,7 +21,8 @@
  			cx = window.pixel().x();
  			cy = window.pixel().y();
  			if (placable.isPlacable(cx, cy) == null) {
 -				placable.place(cx, cy);
-+				if (!sosdet.game.cmd.Debug.placeSimple(placable, cx, cy)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++				if (!sosdet.game.cmd.Debug.placeSimple(this, placable, cx, cy)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
 +					placable.place(cx, cy);
  			}
  			
@@ -214,26 +229,42 @@ diff -ru -U2 a/view/tool/PlacableSimpleTool.java b/view/tool/PlacableSimpleTool.
  			return;
  		
 -		placable.place(tx, ty);
-+		if (!sosdet.game.cmd.Debug.placeSimple(placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++		if (!sosdet.game.cmd.Debug.placeSimple(this, placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
 +			placable.place(tx, ty);
  		clicked = true;
  		cx = tx;
  		cy = ty;
+@@ -74,6 +76,7 @@
+ 	@Override
+ 	void activate(PLACABLE placer, GameWindow window) {
+ 		placable = (PlacableSimple) placer;
++		sosdet.game.cmd.Debug.toolActivated(this, placer); // SOSDET: a tool armed from a debug panel, or not (plan 0024)
+ 	}
+ 
+ 	@Override
 diff -ru -U2 a/view/tool/PlacableSingleTool.java b/view/tool/PlacableSingleTool.java
 --- a/view/tool/PlacableSingleTool.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/view/tool/PlacableSingleTool.java	2026-12-07 04:59:14.647795300 +0500
++++ b/view/tool/PlacableSingleTool.java	2026-12-07 07:26:08.839107900 +0500
 @@ -84,6 +84,8 @@
  		if (problem != null)
  			return;
  		
-+		if (sosdet.game.cmd.Debug.placeSingle(placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++		if (sosdet.game.cmd.Debug.placeSingle(this, placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
 +			return;
  		placable.placeFirst(tx, ty);
  		
  		
+@@ -110,6 +112,7 @@
+ 	@Override
+ 	void activate(PLACABLE placer, GameWindow window) {
+ 		placable = (PlacableSingle) placer;
++		sosdet.game.cmd.Debug.toolActivated(this, placer); // SOSDET: a tool armed from a debug panel, or not (plan 0024)
+ 	}
+ 
+ 	@Override
 diff -ru -U2 a/view/world/panel/IDebugPanelWorld.java b/view/world/panel/IDebugPanelWorld.java
 --- a/view/world/panel/IDebugPanelWorld.java	2024-02-28 15:03:58.000000000 +0500
-+++ b/view/world/panel/IDebugPanelWorld.java	2026-12-07 04:59:14.642808900 +0500
++++ b/view/world/panel/IDebugPanelWorld.java	2026-12-07 07:26:08.834121600 +0500
 @@ -36,8 +36,7 @@
  		GButt.Checkbox c = new GButt.Checkbox(UI.FONT().S.getText(name)) {
  			@Override

@@ -25,6 +25,8 @@ public final class DebugPanels {
     private final List<DebugBoosts.Added> boosts = new ArrayList<>();
     /** The light test's time of day, 0 to 300; -1 for the game's own. Every PC alike. */
     private int light = -1;
+    /** The placement tools the panels armed, on this PC. */
+    private final DebugArming arming = new DebugArming();
     /** This PC's forced events' popups, by click, shown when the command applies here (UI only). */
     private final Map<Integer, ACTION> eventInfos = new HashMap<>();
 
@@ -71,6 +73,10 @@ public final class DebugPanels {
 
     int light() {
         return light;
+    }
+
+    DebugArming arming() {
+        return arming;
     }
 
     void eventInfo(int click, ACTION info) {

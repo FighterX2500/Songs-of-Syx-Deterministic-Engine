@@ -98,12 +98,23 @@ public final class Tools {
      * (the room placer's plan, the copier's selection, a tool another area hooks per tile) runs as before.
      */
     public static boolean multiPlace(PlacableMulti tool, PLACER_TYPE type, AREA area) {
+        return multiPlace(null, tool, type, area);
+    }
+
+    /**
+     * As {@link #multiPlace(PlacableMulti, PLACER_TYPE, AREA)}, from the area tool {@code placeTool} itself: a drag with
+     * a tool a debug panel armed is a debug placement (plan 0024), refused with a notice when it can't be sent now.
+     */
+    public static boolean multiPlace(Object placeTool, PlacableMulti tool, PLACER_TYPE type, AREA area) {
         if (!Commands.capturing() || area.area() <= 0) {
             return false;
         }
+        if (placeTool != null && DebugPlacements.multi(placeTool, tool, type, area)) {
+            return true;
+        }
         int key = multiKey(tool);
         if (key == NOT_A_COMMAND) {
-            return DebugPlacements.multi(tool, type, area); // a debug panel placer's drag (plan 0024), or vanilla's
+            return false;
         }
         CmdWriter w = new CmdWriter(MULTI).i(key).i(typeIndex(type)).b(Job.overwrite)
                 .b(get(roadConvert(), SETT.JOBS().roads)).i(getInt(foodFilter(), SETT.JOBS().clearss.food.placer()));

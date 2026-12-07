@@ -64,9 +64,9 @@ final class DebugPlacements {
 
     // ---------------------------------------------------------------- hooks (this PC's player, outside the step)
 
-    static boolean simple(PlacableSimple p, int x, int y) {
+    static boolean simple(Object tool, PlacableSimple p, int x, int y) {
         DebugPanels d = Hooks.debugPanels();
-        Found f = d == null ? null : find(d, p);
+        Found f = d == null ? null : find(d, tool, p);
         if (f == null) {
             return false;
         }
@@ -81,31 +81,31 @@ final class DebugPlacements {
         return send(d, f.entry, new DebugPlace(DebugPlace.SIMPLE, f.undo, x, y, 0, 0, null, options(f.entry.placer)));
     }
 
-    static boolean tile(PlacableSimpleTile p, int tx, int ty) {
+    static boolean tile(Object tool, PlacableSimpleTile p, int tx, int ty) {
         DebugPanels d = Hooks.debugPanels();
-        Found f = d == null ? null : find(d, p);
+        Found f = d == null ? null : find(d, tool, p);
         return f != null && send(d, f.entry, new DebugPlace(DebugPlace.TILE, f.undo, tx, ty, 0, 0, null,
                 options(f.entry.placer)));
     }
 
-    static boolean single(PlacableSingle p, int tx, int ty) {
+    static boolean single(Object tool, PlacableSingle p, int tx, int ty) {
         DebugPanels d = Hooks.debugPanels();
-        Found f = d == null ? null : find(d, p);
+        Found f = d == null ? null : find(d, tool, p);
         return f != null && send(d, f.entry, new DebugPlace(DebugPlace.SINGLE, f.undo, tx, ty, 0, 0, null,
                 options(f.entry.placer)));
     }
 
-    static boolean fixed(PlacableFixed p, int tx, int ty) {
+    static boolean fixed(Object tool, PlacableFixed p, int tx, int ty) {
         DebugPanels d = Hooks.debugPanels();
-        Found f = d == null ? null : find(d, p);
+        Found f = d == null ? null : find(d, tool, p);
         return f != null && send(d, f.entry, new DebugPlace(DebugPlace.FIXED, f.undo, tx, ty, p.rot(), p.size(), null,
                 options(f.entry.placer)));
     }
 
-    /** From {@code Tools.multiPlace}, for an area tool it doesn't know: a debug placer's drag, or vanilla's (false). */
-    static boolean multi(PlacableMulti p, PLACER_TYPE type, AREA area) {
+    /** From {@code Tools.multiPlace}: a drag with an area tool a debug panel armed (sent or refused), else false. */
+    static boolean multi(Object tool, PlacableMulti p, PLACER_TYPE type, AREA area) {
         DebugPanels d = Hooks.debugPanels();
-        Found f = d == null ? null : find(d, p);
+        Found f = d == null ? null : find(d, tool, p);
         if (f == null) {
             return false;
         }
@@ -127,25 +127,34 @@ final class DebugPlacements {
         return true;
     }
 
-    private static Found find(DebugPanels d, PLACABLE p) {
-        for (int panel = DebugEntries.WORLD_PANEL; panel <= DebugEntries.CITY_PANEL; panel++) {
-            for (DebugEntry e : d.entries(panel).values()) {
-                if (!e.isPlacer()) {
-                    continue;
-                }
-                if (e.placer == p) {
-                    return new Found(e, false, false);
-                }
-                if (e.placer.getUndo() == p) {
-                    return new Found(e, true, false);
-                }
-                int i = twoClick(e.placer);
-                if (i >= 0 && get(TWO_NEXT[i], e.placer) == p) {
-                    return new Found(e, false, true);
-                }
-            }
+    /**
+     * The entry whose panel armed {@code tool}, and which of its placers {@code p} is; null when the tool wasn't armed
+     * from a panel ({@link DebugArming}): the landing view's own landing party, for one, places as vanilla.
+     */
+    private static Found find(DebugPanels d, Object tool, PLACABLE p) {
+        int which = d.arming().which(tool, p);
+        if (which == DebugArming.NONE) {
+            return null;
         }
-        return null;
+        return new Found((DebugEntry) d.arming().entry(tool), which == DebugArming.UNDO, which == DebugArming.SECOND);
+    }
+
+    /** Hook in each tool's {@code activate}: the tool takes up {@code placer}, armed from a panel or not. */
+    static void activated(Object tool, PLACABLE placer) {
+        DebugPanels d = Hooks.debugPanels();
+        if (d != null) {
+            d.arming().activated(tool, placer);
+        }
+    }
+
+    /** The entry arms its tool: an activation of its placer while {@code arm} runs arms that tool. */
+    static void arm(DebugPanels d, DebugEntry e, Runnable arm) {
+        d.arming().begin(e, e.placer, e.placer.getUndo(), second(e.placer));
+        try {
+            arm.run();
+        } finally {
+            d.arming().end();
+        }
     }
 
     // ---------------------------------------------------------------- the API (Engine.devPlace)
@@ -445,7 +454,7 @@ final class DebugPlacements {
         return -1;
     }
 
-    private static PLACABLE second(PLACABLE first) {
+    static PLACABLE second(PLACABLE first) {
         int i = twoClick(first);
         return i < 0 ? null : (PLACABLE) get(TWO_NEXT[i], first);
     }

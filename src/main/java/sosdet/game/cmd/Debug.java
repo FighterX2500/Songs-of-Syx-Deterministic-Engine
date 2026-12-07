@@ -114,6 +114,9 @@ public final class Debug {
         }
         DebugPanels d = Hooks.debugPanels();
         if (d != null) {
+            if (p == DebugEntries.GENERAL) {
+                d.arming().clear(); // a new game's view: its tools are new
+            }
             d.keep(p, built);
         }
     }
@@ -233,23 +236,32 @@ public final class Debug {
     // ---------------------------------------------------------------- placements (DebugPlacements)
 
     /** Hook in {@code PlacableSimpleTool}: a pixel point. True when taken (sent or refused), false to place as vanilla. */
-    public static boolean placeSimple(PlacableSimple p, int x, int y) {
-        return DebugPlacements.simple(p, x, y);
+    public static boolean placeSimple(Object tool, PlacableSimple p, int x, int y) {
+        return DebugPlacements.simple(tool, p, x, y);
     }
 
     /** Hook in {@code PlacableSimpleTileTool}: a tile. True when taken, false to place as vanilla. */
-    public static boolean placeTile(PlacableSimpleTile p, int tx, int ty) {
-        return DebugPlacements.tile(p, tx, ty);
+    public static boolean placeTile(Object tool, PlacableSimpleTile p, int tx, int ty) {
+        return DebugPlacements.tile(tool, p, tx, ty);
     }
 
     /** Hook in {@code PlacableSingleTool}: the start tile of the flood. True when taken, false to place as vanilla. */
-    public static boolean placeSingle(PlacableSingle p, int tx, int ty) {
-        return DebugPlacements.single(p, tx, ty);
+    public static boolean placeSingle(Object tool, PlacableSingle p, int tx, int ty) {
+        return DebugPlacements.single(tool, p, tx, ty);
     }
 
     /** Hook in {@code PlacableFixedTool}: the tile clicked. True when taken, false to place as vanilla. */
-    public static boolean placeFixed(PlacableFixed p, int tx, int ty) {
-        return DebugPlacements.fixed(p, tx, ty);
+    public static boolean placeFixed(Object tool, PlacableFixed p, int tx, int ty) {
+        return DebugPlacements.fixed(tool, p, tx, ty);
+    }
+
+    /**
+     * Hook in each placement tool's {@code activate} (patches 93, 96-cmd-tools): the tool takes up {@code placer}. Only a
+     * tool a debug panel armed places as a debug command ({@link DebugArming}); the landing view's landing party, the
+     * same object as the city panel's, places as vanilla.
+     */
+    public static void toolActivated(Object tool, PLACABLE placer) {
+        DebugPlacements.activated(tool, placer);
     }
 
     // ---------------------------------------------------------------- a click (between steps, this PC)
@@ -270,7 +282,11 @@ public final class Debug {
             notice(e.key(), why);
             return DevEntry.REFUSED;
         }
-        if (cls == DebugEntries.LOCAL || cls == DebugEntries.PLACER) {
+        if (cls == DebugEntries.PLACER) {
+            DebugPlacements.arm(d, e, () -> e.run(value));
+            return DevEntry.RAN;
+        }
+        if (cls == DebugEntries.LOCAL) {
             e.run(value);
             return DevEntry.RAN;
         }
