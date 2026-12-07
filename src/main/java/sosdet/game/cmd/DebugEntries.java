@@ -8,7 +8,7 @@ import java.util.Map;
  * (plan 0024): how a click on it reaches the game. Plain Java, no game classes. An entry is named by its panel and its
  * key, the lowercased label the panel's map holds it under (vanilla's {@code put}: a second entry with an all-lowercase
  * label gets an {@code i} suffix; a mixed-case one replaces the first). The reasons for each class are in
- * docs/plan/0024-debug-panels.md.
+ * docs/archive/0024-debug-panels.md.
  *
  * <ul>
  * <li>{@link #WORLD}: a command applied in the step's world part, on every PC, as the human who clicked.</li>
