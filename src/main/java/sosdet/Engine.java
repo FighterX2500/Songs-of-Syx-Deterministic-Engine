@@ -2362,6 +2362,23 @@ public final class Engine {
         return sosdet.game.cmd.Debug.press(checkedPanel(panel), key);
     }
 
+    /**
+     * Places with the tool the placer entry {@code key} of the world or city panel arms, over the tiles {@code x1, y1}
+     * to {@code x1 + w - 1, y1 + h - 1} of that map, as a drag or click with the tool would, through the same path: an
+     * area tool drags over the whole rectangle (the first placer type it takes), a point tool clicks its first tile's
+     * centre, a single or fixed tool its first tile (the fixed tool at its rotation and size), a two-click placer its
+     * first tile, then its last. The placer's options go as its buttons show them. A world placer's placement is a world
+     * command, a city placer's a city command in this PC's own city. Returns {@link DevEntry#SENT},
+     * {@link DevEntry#REFUSED} (with a notice) or {@link DevEntry#UNKNOWN} (no such placer). Between steps.
+     */
+    public static int devPlace(int panel, String key, int x1, int y1, int w, int h) {
+        required();
+        if (panel != DevEntry.WORLD_PANEL && panel != DevEntry.CITY_PANEL) {
+            throw new IllegalArgumentException("SOSDET: placers are on the world and city panels, not panel " + panel);
+        }
+        return sosdet.game.cmd.Debug.place(panel, key, x1, y1, w, h);
+    }
+
     private static int checkedPanel(int panel) {
         if (panel < DevEntry.GENERAL || panel > DevEntry.CITY_PANEL) {
             throw new IllegalArgumentException("SOSDET: no debug panel " + panel);

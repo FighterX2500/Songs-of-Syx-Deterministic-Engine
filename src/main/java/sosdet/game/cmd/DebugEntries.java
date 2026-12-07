@@ -225,6 +225,17 @@ public final class DebugEntries {
         return OFF;
     }
 
+    /**
+     * The class of a placement with the tool a placer entry armed: a world map placer's a world command, a city placer's
+     * a city command; off when the entry is.
+     */
+    public static int placeClass(int panel, String key) {
+        if (classOf(panel, key, true) != PLACER) {
+            return OFF;
+        }
+        return panel == WORLD_PANEL ? WORLD : panel == CITY_PANEL ? CITY : OFF;
+    }
+
     /** The class's name, for notices and the rig. */
     public static String className(int cls) {
         switch (cls) {

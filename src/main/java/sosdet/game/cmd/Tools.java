@@ -103,7 +103,7 @@ public final class Tools {
         }
         int key = multiKey(tool);
         if (key == NOT_A_COMMAND) {
-            return false;
+            return DebugPlacements.multi(tool, type, area); // a debug panel placer's drag (plan 0024), or vanilla's
         }
         CmdWriter w = new CmdWriter(MULTI).i(key).i(typeIndex(type)).b(Job.overwrite)
                 .b(get(roadConvert(), SETT.JOBS().roads)).i(getInt(foodFilter(), SETT.JOBS().clearss.food.placer()));

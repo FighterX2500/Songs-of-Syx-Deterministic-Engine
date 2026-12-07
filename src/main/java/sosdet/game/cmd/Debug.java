@@ -29,6 +29,10 @@ import util.data.INT;
 import view.main.VIEW;
 import view.sett.IDebugPanelSett;
 import view.tool.PLACABLE;
+import view.tool.PlacableFixed;
+import view.tool.PlacableSimple;
+import view.tool.PlacableSimpleTile;
+import view.tool.PlacableSingle;
 import view.world.panel.IDebugPanelWorld;
 
 /**
@@ -39,7 +43,7 @@ import view.world.panel.IDebugPanelWorld;
  * runs at once. Refused with a notice: an OFF entry, any entry with developer tools off, and a command while this PC
  * only watches (a viewer stays watch-only, decision D4) or can't send one. The popup controls of three entries are
  * commands too: the event engine's Expire and its forcing of an event, the weather's sliders and the light test's
- * slider.
+ * slider; so is a placement with the tool a placer entry armed ({@link DebugPlacements}).
  *
  * <p>9100 is a world command, 9101 a city one; both carry a {@link DebugClick}. The applier finds the entry by panel
  * and key in the panels as this PC's game last built them, re-checks its class, and runs what vanilla's button ran.
@@ -226,6 +230,28 @@ public final class Debug {
         return boostValue instanceof DebugBoost;
     }
 
+    // ---------------------------------------------------------------- placements (DebugPlacements)
+
+    /** Hook in {@code PlacableSimpleTool}: a pixel point. True when taken (sent or refused), false to place as vanilla. */
+    public static boolean placeSimple(PlacableSimple p, int x, int y) {
+        return DebugPlacements.simple(p, x, y);
+    }
+
+    /** Hook in {@code PlacableSimpleTileTool}: a tile. True when taken, false to place as vanilla. */
+    public static boolean placeTile(PlacableSimpleTile p, int tx, int ty) {
+        return DebugPlacements.tile(p, tx, ty);
+    }
+
+    /** Hook in {@code PlacableSingleTool}: the start tile of the flood. True when taken, false to place as vanilla. */
+    public static boolean placeSingle(PlacableSingle p, int tx, int ty) {
+        return DebugPlacements.single(p, tx, ty);
+    }
+
+    /** Hook in {@code PlacableFixedTool}: the tile clicked. True when taken, false to place as vanilla. */
+    public static boolean placeFixed(PlacableFixed p, int tx, int ty) {
+        return DebugPlacements.fixed(p, tx, ty);
+    }
+
     // ---------------------------------------------------------------- a click (between steps, this PC)
 
     /**
@@ -311,7 +337,8 @@ public final class Debug {
         DebugPanels d = Hooks.debugPanels();
         DebugEntry e = d.entries(c.panel()).get(c.key());
         if (c.kind() == DebugClick.PLACE) {
-            return false; // the placements: the next stage
+            return e != null && e.isPlacer() && DebugEntries.placeClass(c.panel(), c.key()) == cls
+                    && DebugPlacements.apply(e, c.panel(), c.place());
         }
         if (e == null || DebugEntries.classOf(c.panel(), c.key(), e.isPlacer()) != cls
                 || e.isToggle() != (c.kind() == DebugClick.TOGGLE)) {
@@ -399,6 +426,11 @@ public final class Debug {
             e.box.selectedSet(value);
         }
         return click(e, value);
+    }
+
+    /** {@code Engine.devPlace}: a placement with a placer entry's tool, as {@link DebugPlacements#devPlace}. */
+    public static int place(int panel, String key, int x1, int y1, int w, int h) {
+        return DebugPlacements.devPlace(panel, key, x1, y1, w, h);
     }
 
     // ---------------------------------------------------------------- reflection

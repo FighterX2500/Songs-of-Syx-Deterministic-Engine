@@ -171,6 +171,66 @@ diff -ru -U2 a/view/sett/IDebugPanelSett.java b/view/sett/IDebugPanelSett.java
  	}
  	
  	private static void put(CharSequence key, CLICKABLE obj) {
+diff -ru -U2 a/view/tool/PlacableFixedTool.java b/view/tool/PlacableFixedTool.java
+--- a/view/tool/PlacableFixedTool.java	2025-09-12 16:12:40.000000000 +0500
++++ b/view/tool/PlacableFixedTool.java	2026-12-07 04:59:14.647795300 +0500
+@@ -165,6 +165,8 @@
+ 
+ 	@Override
+ 	void click(GameWindow window) {
++		if (sosdet.game.cmd.Debug.placeFixed(placable, window.tile().x(), window.tile().y())) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++			return;
+ 		
+ 		placable.init(window.tile().x(), window.tile().y());
+ 		
+diff -ru -U2 a/view/tool/PlacableSimpleTileTool.java b/view/tool/PlacableSimpleTileTool.java
+--- a/view/tool/PlacableSimpleTileTool.java	2025-09-12 16:12:40.000000000 +0500
++++ b/view/tool/PlacableSimpleTileTool.java	2026-12-07 04:59:14.647795300 +0500
+@@ -53,7 +53,8 @@
+ 		if (problem != null)
+ 			return;
+ 		
+-		placable.place(tx, ty);
++		if (!sosdet.game.cmd.Debug.placeTile(placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++			placable.place(tx, ty);
+ 		
+ 	}
+ 
+diff -ru -U2 a/view/tool/PlacableSimpleTool.java b/view/tool/PlacableSimpleTool.java
+--- a/view/tool/PlacableSimpleTool.java	2023-08-18 11:53:34.000000000 +0500
++++ b/view/tool/PlacableSimpleTool.java	2026-12-07 04:59:14.646798300 +0500
+@@ -21,7 +21,8 @@
+ 			cx = window.pixel().x();
+ 			cy = window.pixel().y();
+ 			if (placable.isPlacable(cx, cy) == null) {
+-				placable.place(cx, cy);
++				if (!sosdet.game.cmd.Debug.placeSimple(placable, cx, cy)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++					placable.place(cx, cy);
+ 			}
+ 			
+ 		}else {
+@@ -64,7 +65,8 @@
+ 		if (problem != null)
+ 			return;
+ 		
+-		placable.place(tx, ty);
++		if (!sosdet.game.cmd.Debug.placeSimple(placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++			placable.place(tx, ty);
+ 		clicked = true;
+ 		cx = tx;
+ 		cy = ty;
+diff -ru -U2 a/view/tool/PlacableSingleTool.java b/view/tool/PlacableSingleTool.java
+--- a/view/tool/PlacableSingleTool.java	2025-09-12 16:12:40.000000000 +0500
++++ b/view/tool/PlacableSingleTool.java	2026-12-07 04:59:14.647795300 +0500
+@@ -84,6 +84,8 @@
+ 		if (problem != null)
+ 			return;
+ 		
++		if (sosdet.game.cmd.Debug.placeSingle(placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++			return;
+ 		placable.placeFirst(tx, ty);
+ 		
+ 		
 diff -ru -U2 a/view/world/panel/IDebugPanelWorld.java b/view/world/panel/IDebugPanelWorld.java
 --- a/view/world/panel/IDebugPanelWorld.java	2024-02-28 15:03:58.000000000 +0500
 +++ b/view/world/panel/IDebugPanelWorld.java	2026-12-07 04:59:14.642808900 +0500
