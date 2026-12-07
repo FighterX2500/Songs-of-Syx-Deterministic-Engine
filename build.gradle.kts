@@ -173,7 +173,8 @@ fun applyPatchSet(patches: List<File>, dest: File, ownedElsewhere: Map<String, S
         }
     }
     for (patch in patches) {
-        val process = ProcessBuilder("git", "apply", "--whitespace=nowarn", patch.absolutePath)
+        // autocrlf off: patches apply byte for byte on every system, never helped by Git for Windows' default.
+        val process = ProcessBuilder("git", "-c", "core.autocrlf=false", "apply", "--whitespace=nowarn", patch.absolutePath)
             .directory(dest).redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().readText()
         if (process.waitFor() != 0) {
@@ -667,21 +668,32 @@ tasks.assemble {
 
 // ---------------------------------------------------------------- dev install and launch
 
-fun installedModDir(): File {
-    val appData = providers.environmentVariable("APPDATA").orNull ?: throw GradleException("SOSDET: APPDATA is not set")
-    return file(appData).resolve("songsofsyx/mods/SOSDET")
+fun isWindows(): Boolean = System.getProperty("os.name").uppercase().contains("WIN")
+
+/** The game's data folder, chosen the way the game chooses it (init/paths/Util.getLocal). */
+fun gameDataDir(): File {
+    val os = System.getProperty("os.name").uppercase()
+    val home = file(System.getProperty("user.home"))
+    return when {
+        os.contains("MAC") || os.contains("DARWIN") -> home.resolve("Library/Application Support/songsofsyx")
+        os.contains("WIN") -> file(providers.environmentVariable("APPDATA").orNull ?: throw GradleException("SOSDET: APPDATA is not set")).resolve("songsofsyx")
+        os.contains("NUX") -> home.resolve(".local/share/songsofsyx")
+        else -> throw GradleException("SOSDET: no game data folder known for ${System.getProperty("os.name")}")
+    }
 }
+
+fun installedModDir(): File = gameDataDir().resolve("mods/SOSDET")
 
 val installMod by tasks.registering(Sync::class) {
     group = "dev"
-    description = "Copies the mod to %APPDATA%\\songsofsyx\\mods\\SOSDET. Enable it in the game's launcher."
+    description = "Copies the mod to the game's mods folder (%APPDATA%\\songsofsyx\\mods\\SOSDET on Windows). Enable it in the game's launcher."
     from(assembleMod)
     into({ installedModDir() })
 }
 
 val uninstallMod by tasks.registering(Delete::class) {
     group = "dev"
-    description = "Removes the mod from %APPDATA%\\songsofsyx\\mods\\SOSDET."
+    description = "Removes the mod from the game's mods folder."
     delete({ installedModDir() })
 }
 
@@ -698,7 +710,7 @@ val runGame by tasks.registering(Exec::class) {
         val modJar = modDir.get().asFile.resolve("V71/script/SOSDET.jar")
         val classPath = (baseScripts + modJar + gameJar()).joinToString(File.pathSeparator) { it.absolutePath }
         workingDir(game)
-        executable(game.resolve("jre/bin/java.exe"))
+        executable(game.resolve(if (isWindows()) "jre/bin/java.exe" else "jre/bin/java"))
         args(jvmArgs + listOf("-cp", classPath, "init.MainProcess"))
     }
 }
