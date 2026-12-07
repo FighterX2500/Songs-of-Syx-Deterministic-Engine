@@ -33,6 +33,7 @@ dependencies {
 
 - **`sosdet.Engine` is the API.** It has about 150 static methods, and their Javadoc is the reference. [Requirements §3](requirements.md#3-what-the-mod-can-do-through-the-api) says what each group is for.
 - **Types it hands back:** `HumanStart`, `OwnBattle`, `LocalBattle`, `View`, `Assault`, `BattleOutcome`, `Notice`, `DesyncHold`, `Stats`, `Carved`, `Applied`, `ArmyOrder`, `DevEntry`, `sosdet.hash.Desync`.
+- **`sosdet.ext` is for other mods** that change the simulation and want to work in a session ([docs/modding.md](modding.md), [ADR 0006](decisions/0006-mod-api.md)): `Mods` registers a mod's commands, world sections, report values and city-to-world crossings by key, and `Humans` gives the human slots and the current human. A multiplayer mod needs none of it to drive the engine.
 - **`sosdet.Hooks` is for patches.** It is public because the patched game classes call it. Don't call it from a mod. The same goes for `sosdet.Cosmetic` and `sosdet.game`.
 
 Most `Engine` methods throw `IllegalStateException` with no session. `active()`, `locationProblem`, `buildWorld`, `bannerBytes`, `loadBanner`, `titleRaces` and `worldHash` work without one.
@@ -183,6 +184,7 @@ The one list of known limits. The README and the release notes repeat a short pa
 - In a session, Quick Load and the game's autosave are off, and each title is worth the base 0.5.
 - Other mods that change the same game classes or the simulation are untested. A city report from a PC whose game data differs is not read (`reportMismatch()`).
 - The scenario suite checks little: see [rig/README.md](../rig/README.md).
+- Another mod's extensions (`sosdet.ext`, [docs/modding.md](modding.md#limits)): sizes fixed at registration, at most 1,024 values per block; a split in a mod's section shows in the world hash's engine-sections part without its key; crossings count up only. Nothing compares the PCs' mods: a city report with other report values or crossings is a report mismatch (`what` is `mods`), anything else is the multiplayer mod's lobby's to check.
 - The army orders ring (`armyOrders`, SOS-249) makes one entry of a stop and another order of the same army at the same step, the order: the game's orders stop the army first, so a stop that really follows another order within one step is not recorded.
 
 **The world**

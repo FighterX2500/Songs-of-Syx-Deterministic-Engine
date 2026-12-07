@@ -116,6 +116,7 @@ A player's action never changes state on the PC where it was clicked. It becomes
 | 8100s | `HumanDeals` | deals between humans: propose 8100, answer 8101, cancel 8102, tariff 8103, war 8104 (SOS-72 to SOS-74, SOS-77) |
 | 9000s | `Events` | event choices, raiders |
 | 9100s | `Debug` | the game's developer debug panels in a test session with developer tools on: 9100 a world entry, 9101 a city entry or a popup control ([plan 0024](plan/0024-debug-panels.md), [commands.md](commands.md#the-developer-debug-panels-plan-0024)) |
+| 9200, 9201 | `sosdet.ext` | another mod's city and world command: the key, then its arguments ([ADR 0006](decisions/0006-mod-api.md), [modding.md](modding.md)) |
 
 [docs/commands.md](commands.md) lists every player entry point in the game and its status.
 
@@ -136,6 +137,7 @@ A player's action never changes state on the PC where it was clicked. It becomes
 | `sosdet/report/` | The city report the world part reads (`CityReport`, its fields and layout) |
 | `sosdet/game/deal/`, `sosdet/game/siege/` | Deals and tariffs between humans; sieges and the assault's terms |
 | `sosdet/game/cmd/` | Commands per area, room-plan records (`Plan*`) |
+| `sosdet/ext/` | The API for other mods ([ADR 0006](decisions/0006-mod-api.md), [modding.md](modding.md)): `Mods` and the handles a mod registers, `Humans`; `ModRegistry` (the process's registrations, in key order), `CrossingBook` (crossing totals), `SectionFrame`. `sosdet/game/GameMods` holds them in a game: the mods' save sections, the city's and the world's crossing totals |
 | `sosdet/hash/` | The hash log and the desync report |
 | `patches/` | The game files the engine changes, one patch per topic; [docs/hooks.md](hooks.md) has one row per hook with the reason |
 | `rig/` | The test rig: a second mod plus `rig.py`, which runs several game copies and compares them ([rig/README.md](../rig/README.md)); never shipped |
