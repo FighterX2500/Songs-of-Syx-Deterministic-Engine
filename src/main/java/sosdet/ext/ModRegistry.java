@@ -13,9 +13,11 @@ import sosdet.ai.CmdReader;
 import sosdet.hash.HashLog;
 
 /**
- * What the mods registered ({@link Mods}), and the engine's side of it: plain Java, no game. One per game process,
- * written while the mods' jars are scanned and closed when the first game is made ({@link #close}); from then on it only
- * answers, in key order, so nothing depends on the order the mods registered in.
+ * What the mods registered ({@link Mods}), and the engine's side of it: plain Java, no game. One per game process:
+ * configuration that lives as long as the process, like the engine's own command tables, never a session's state. New
+ * keys come while the mods' jars are scanned, until the first game is made ({@link #close}); from then on the layout is
+ * fixed, in key order, so nothing depends on the order the mods registered in. A script constructed again may register
+ * its keys again with the same shape; its newest objects replace the old.
  *
  * <p>Engine use only: a mod registers through {@link Mods}.
  */
@@ -47,8 +49,7 @@ public final class ModRegistry {
     // in key order, once closed
     private ModCommand[] commands = new ModCommand[0];
     private byte[][] commandKeys = new byte[0][];
-    private String[] sectionKeys = new String[0];
-    private ModSection[] sections = new ModSection[0];
+    private Section[] sections = new Section[0];
     private ModReportValues[] values = new ModReportValues[0];
     private ModCrossing[] crossings = new ModCrossing[0];
     private int reportSize;
@@ -56,29 +57,70 @@ public final class ModRegistry {
 
     // ------------------------------------------------------------ registration (Mods)
 
+    /*
+     * The game may construct a mod's script more than once in a process (a scan of the mods' jars makes new script
+     * objects, and a scan can run as a game is made). Registering a key again with the same kind and size therefore
+     * replaces the applier, source or section object and returns the same handle: the newest wins. Another kind or
+     * size for a key fails, and so does a new key once the first game was made.
+     */
+
     ModCommand command(String key, boolean world, ModCommand.Applier applier) {
-        ModCommand c = new ModCommand(checkKey(key), world, applier);
-        byKey.put(key, c);
+        Object o = existing(key);
+        if (o == null) {
+            ModCommand c = new ModCommand(newKey(key), world, applier);
+            byKey.put(key, c);
+            return c;
+        }
+        if (!(o instanceof ModCommand) || ((ModCommand) o).world() != world) {
+            throw changed(key, o, world ? "a world command" : "a city command");
+        }
+        ModCommand c = (ModCommand) o;
+        c.replace(applier);
         return c;
     }
 
     void section(String key, ModSection section) {
-        checkKey(key);
         if (section == null) {
             throw new IllegalArgumentException("SOSDET: section " + key + " is null");
         }
-        byKey.put(key, new Section(key, section));
+        Object o = existing(key);
+        if (o == null) {
+            byKey.put(newKey(key), new Section(key, section));
+            return;
+        }
+        if (!(o instanceof Section)) {
+            throw changed(key, o, "a section");
+        }
+        ((Section) o).section = section;
     }
 
     ModReportValues reportValues(String key, int size, ModReportValues.Source source) {
-        ModReportValues v = new ModReportValues(checkKey(key), size, source);
-        byKey.put(key, v);
+        Object o = existing(key);
+        if (o == null) {
+            ModReportValues v = new ModReportValues(newKey(key), size, source);
+            byKey.put(key, v);
+            return v;
+        }
+        if (!(o instanceof ModReportValues) || ((ModReportValues) o).size() != size) {
+            throw changed(key, o, "report values of size " + size);
+        }
+        ModReportValues v = (ModReportValues) o;
+        v.replace(source);
         return v;
     }
 
     ModCrossing crossing(String key, int size, ModCrossing.Applier applier) {
-        ModCrossing c = new ModCrossing(checkKey(key), size, applier);
-        byKey.put(key, c);
+        Object o = existing(key);
+        if (o == null) {
+            ModCrossing c = new ModCrossing(newKey(key), size, applier);
+            byKey.put(key, c);
+            return c;
+        }
+        if (!(o instanceof ModCrossing) || ((ModCrossing) o).size() != size) {
+            throw changed(key, o, "a crossing of size " + size);
+        }
+        ModCrossing c = (ModCrossing) o;
+        c.replace(applier);
         return c;
     }
 
@@ -86,29 +128,42 @@ public final class ModRegistry {
         return byKey.containsKey(key);
     }
 
-    private String checkKey(String key) {
-        if (closed) {
-            throw new IllegalStateException("SOSDET: " + key + " registered after the first game was made; register from"
-                    + " your script's constructor");
-        }
+    /** What {@code key} is registered as, or null; fails on a malformed key. */
+    private Object existing(String key) {
         if (key == null || key.length() > KEY_MAX || !KEY.matcher(key).matches()) {
             throw new IllegalArgumentException("SOSDET: mod key '" + key + "': the mod's name and the thing's name joined"
                     + " by a dot, letters, digits, '_' and '-', at most " + KEY_MAX + " characters");
         }
-        if (byKey.containsKey(key)) {
-            throw new IllegalArgumentException("SOSDET: mod key " + key + " is registered already");
+        return byKey.get(key);
+    }
+
+    private String newKey(String key) {
+        if (closed) {
+            throw new IllegalStateException("SOSDET: " + key + " registered after the first game was made; register from"
+                    + " your script's constructor");
         }
         return key;
+    }
+
+    private static IllegalArgumentException changed(String key, Object was, String now) {
+        return new IllegalArgumentException("SOSDET: mod key " + key + " is registered already as " + was
+                + ", not as " + now);
     }
 
     /** A mod's section, by key. */
     private static final class Section {
         final String key;
-        final ModSection section;
+        /** The mod's object; a script constructed again replaces it. */
+        ModSection section;
 
         Section(String key, ModSection section) {
             this.key = key;
             this.section = section;
+        }
+
+        @Override
+        public String toString() {
+            return "mod section " + key;
         }
     }
 
@@ -146,12 +201,7 @@ public final class ModRegistry {
         for (int i = 0; i < commands.length; i++) {
             commandKeys[i] = commands[i].key().getBytes(StandardCharsets.UTF_8);
         }
-        sectionKeys = new String[ss.size()];
-        sections = new ModSection[ss.size()];
-        for (int i = 0; i < ss.size(); i++) {
-            sectionKeys[i] = ss.get(i).key;
-            sections[i] = ss.get(i).section;
-        }
+        sections = ss.toArray(new Section[0]);
         values = vs.toArray(new ModReportValues[0]);
         crossings = xs.toArray(new ModCrossing[0]);
         long h = HashLog.start();
@@ -250,11 +300,12 @@ public final class ModRegistry {
     }
 
     public String sectionKey(int k) {
-        return sectionKeys[k];
+        return sections[k].key;
     }
 
+    /** The mod's newest object for the section at {@code k} in key order. */
     public ModSection section(int k) {
-        return sections[k];
+        return sections[k].section;
     }
 
     /** True for a world save section the mods add: a mod's section, or the applied crossing totals. */
@@ -267,15 +318,15 @@ public final class ModRegistry {
 
     /** Every section reset: a new game, or a load about to replace them. */
     public void resetSections() {
-        for (ModSection s : sections) {
-            s.reset();
+        for (Section s : sections) {
+            s.section.reset();
         }
     }
 
     /** Mixes every mod section into {@code h}, in key order; with none, {@code h}. No allocation. */
     public long hashSections(long h) {
-        for (ModSection s : sections) {
-            h = s.hash(h);
+        for (Section s : sections) {
+            h = s.section.hash(h);
         }
         return h;
     }
@@ -300,7 +351,7 @@ public final class ModRegistry {
         requireClosed();
         for (ModReportValues v : values) {
             double[] block = new double[v.size()];
-            v.source.fill(block);
+            v.source().fill(block);
             System.arraycopy(block, 0, out, v.offset, block.length);
         }
         for (ModCrossing c : crossings) {
@@ -328,7 +379,7 @@ public final class ModRegistry {
                 long done = applied.get(slot, c.place, i);
                 if (total > done) {
                     applied.set(slot, c.place, i, total);
-                    c.applier.apply(slot, i, total - done);
+                    c.applier().apply(slot, i, total - done);
                 }
             }
         }

@@ -105,7 +105,9 @@ public final class AiEntry {
 
     /** A command's id ({@link CmdReader#idOf}, which allocates nothing: the applied ring reads it in the step). */
     int commandId() {
-        return CmdReader.idOf(payload);
+        int id = CmdReader.idOf(payload);
+        // another mod's command: its own number on this PC, so the logs name it (engine ADR 0006); no allocation
+        return sosdet.ext.ModRegistry.modCommand(id) ? sosdet.ext.Mods.registry().logId(id, payload) : id;
     }
 
     void payloadTo(ByteBuffer to) {

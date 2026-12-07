@@ -44,7 +44,8 @@ public final class ModCommand {
 
     private final String key;
     private final boolean world;
-    final Applier applier;
+    /** The mod's newest object: a script constructed again replaces it. */
+    private Applier applier;
     /** The payload's start: the engine's command id and the key. */
     private final byte[] header;
 
@@ -111,11 +112,23 @@ public final class ModCommand {
 
     /** Applies one payload's arguments, after its key; false when the applier skipped it. */
     boolean apply(CmdReader args) {
-        if (!applier.apply(args)) {
+        if (!applier().apply(args)) {
             return false;
         }
         args.end();
         return true;
+    }
+
+    /** A script constructed again registered the same key and shape: its object replaces the old one. */
+    void replace(Applier applier) {
+        if (applier == null) {
+            throw new IllegalArgumentException("SOSDET: " + this + " has no applier");
+        }
+        this.applier = applier;
+    }
+
+    Applier applier() {
+        return applier;
     }
 
     @Override

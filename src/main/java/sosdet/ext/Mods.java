@@ -7,9 +7,13 @@ import sosdet.hash.HashLog;
  * lockstep engine carries its player actions, its world state, its city-to-world crossings and the city values its
  * world code reads, without patching the engine or calling {@code sosdet.Hooks}.
  *
- * <p>A mod registers everything once per game process, before the first game is made: from its script's constructor
- * ({@code script.SCRIPT}), which the game runs when it scans the mods' jars. Registration after the first game is
- * refused. Every key is the mod's own name and the thing's name, joined by a dot (such as {@code "regions.setRecipe"}),
+ * <p>A mod registers everything from its script's constructor ({@code script.SCRIPT}), which the game runs when it
+ * scans the mods' jars, before the first game is made; a new key after that is refused. The game may construct the
+ * script again (a later scan, as a game is made): registering the same key with the same kind and size again then
+ * replaces the applier, source or section object and returns the same handle, so the newest script's objects serve.
+ * Another kind or size for a key is refused.
+ *
+ * <p>Every key is the mod's own name and the thing's name, joined by a dot (such as {@code "regions.setRecipe"}),
  * unique over every kind; letters, digits, '_' and '-', at most 64 characters.
  *
  * <p>Nothing here depends on the order mods register in: commands cross the network by key, and sections, report
@@ -17,7 +21,11 @@ import sosdet.hash.HashLog;
  */
 public final class Mods {
 
-    /** The game process's registry: written while the mods' jars are scanned, read-only from the first game on. */
+    /**
+     * The game process's registry: process-lifetime configuration (this API's one static), written while the mods' jars
+     * are scanned; from the first game on its layout is fixed. Never a session's state: that lives in the game's
+     * sections and the session.
+     */
     private static final ModRegistry REGISTRY = new ModRegistry();
 
     private Mods() {

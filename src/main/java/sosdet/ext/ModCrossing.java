@@ -32,7 +32,8 @@ public final class ModCrossing {
 
     private final String key;
     private final int size;
-    final Applier applier;
+    /** The mod's newest object: a script constructed again replaces it. */
+    private Applier applier;
     /** Where the totals sit among the report's mod values; set when the registry closes. */
     int offset = -1;
     /** Its place in key order among the crossings; set when the registry closes. */
@@ -76,6 +77,18 @@ public final class ModCrossing {
             return;
         }
         Hooks.modCrossing(this, i, amount);
+    }
+
+    /** A script constructed again registered the same key and shape: its object replaces the old one. */
+    void replace(Applier applier) {
+        if (applier == null) {
+            throw new IllegalArgumentException("SOSDET: " + this + " has no applier");
+        }
+        this.applier = applier;
+    }
+
+    Applier applier() {
+        return applier;
     }
 
     @Override

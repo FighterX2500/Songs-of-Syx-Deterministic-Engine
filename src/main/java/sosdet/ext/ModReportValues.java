@@ -29,7 +29,8 @@ public final class ModReportValues {
 
     private final String key;
     private final int size;
-    final Source source;
+    /** The mod's newest object: a script constructed again replaces it. */
+    private Source source;
     /** Where the values sit among the report's mod values; set when the registry closes. */
     int offset = -1;
     /** The live values, outside a session's world part. */
@@ -71,13 +72,25 @@ public final class ModReportValues {
             return Hooks.modReport(slot, offset + i);
         }
         java.util.Arrays.fill(live, 0);
-        source.fill(live);
+        source().fill(live);
         return live[i];
     }
 
     /** {@link #get} as an int. */
     public int getI(int slot, int i) {
         return (int) get(slot, i);
+    }
+
+    /** A script constructed again registered the same key and shape: its object replaces the old one. */
+    void replace(Source source) {
+        if (source == null) {
+            throw new IllegalArgumentException("SOSDET: " + this + " has no source");
+        }
+        this.source = source;
+    }
+
+    Source source() {
+        return source;
     }
 
     @Override
