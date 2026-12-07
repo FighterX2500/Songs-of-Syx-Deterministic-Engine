@@ -1,4 +1,4 @@
-# Engine notes (updated 2026-12-07, main at PR #135)
+# Engine notes (updated 2026-12-07, main at PR #137)
 
 The project's handoff, for both repositories, is `C:\ClaudeFolder\SOS\docs\plan\HANDOFF.md`. Read that first. This file keeps the engine's own notes: what to read, where it stands, what is still open, the owner's decisions and how to work here.
 
@@ -17,7 +17,7 @@ Finished plans, notes and spikes are in [docs/archive/](../archive/): history, n
 - **Engine:** `C:\ClaudeFolder\SOSDET`, GitHub `FighterX2500/Songs-of-Syx-Deterministic-Engine` (public). The local folder and the launcher mod name are still SOSDET; `gh` needs `--repo FighterX2500/Songs-of-Syx-Deterministic-Engine`.
 - **Mod:** `C:\ClaudeFolder\SOS`, GitHub `FighterX2500/SOSGSGMP`. Its own handoff lists what is next.
 
-The phase is release (owner, 2026-11-01); the engine and the mod are published on the Steam Workshop (owner, 2026-12-04). Main is merged through PR #135 (2026-12-07: the developer debug panels in test sessions, [plan 0024](../archive/0024-debug-panels.md); before it #134, the build on Linux and macOS). The newest playtest pack is 2026-12-07. Open PRs: an outside contributor's #108 to #128 (with the mod's #133 to #149), under the owner's review; the mod's handoff says what they hold. What the engine does is in the [README](../../README.md), "Status"; what changed when is in `git log --first-parent main`.
+The phase is release (owner, 2026-11-01); the engine and the mod are published on the Steam Workshop (owner, 2026-12-04). Main is merged through PR #137 (2026-12-07: the API for other mods, below; before it #135, the developer debug panels in test sessions, [plan 0024](../archive/0024-debug-panels.md), and #134, the build on Linux and macOS). The newest playtest pack is 2026-12-07b. Open PRs: an outside contributor's #108 to #128 (with the mod's #133 to #149), under the owner's review; the mod's handoff says what they hold. What the engine does is in the [README](../../README.md), "Status"; what changed when is in `git log --first-parent main`.
 
 **The scenario suite.** The short suite's recordings (`field-short`, `assault-short` in `rig\golden`) are in AI log 8 and hash 9: recorded again on 2026-11-06 (SOS-154), their header moved to hash 9 in batch 15 (plan 0022: the world parts are extra lines, the hashes didn't change). The short suite on 2026-11-25: `field-short` and `ownworld-short` PASS, `assault-short` FAIL from step 300, the same on main: its recording was out of date before batch 15 and needs recording again (an owner's call). The full suite's `field`, `assault` and `mapbattle` recordings are from 2026-10-25, in AI log 4 and hash 6, so those scenarios say `RECORD` and the full suite's result is FAIL until they are recorded again (`python rig\suite.py --record`). The own-city world is checked by its copies only. No scenario has several humans, carving or freezing.
 
@@ -37,6 +37,7 @@ The phase is release (owner, 2026-11-01); the engine and the mod are published o
 - **SOS-259:** a full resync in plain city mode splits the copies about 20 to 133 steps later (the city report in force isn't in the resync), on main too.
 - **SOS-260:** the battle AI general's thread takes two thirds of a core with no battle (its offence planner).
 - **The debug panels in a test session** ([plan 0024](../archive/0024-debug-panels.md), owner 2026-12-07): a view that began during the world panel's sweep stalled both rig copies (DBG9, DBG10); not investigated, by the owner's choice. The mod's three-game runs with views during whole sweeps passed.
+- **The API for other mods** ([ADR 0006](../decisions/0006-mod-api.md), [docs/modding.md](../modding.md), merged 2026-12-07): its first user is SOS GSG MP's Region rework companion. Its limits are in modding.md (sizes fixed at registration; a split in a mod's section shows in hash part 7 without its key; crossings count up only). The same work fixed a world-only load after a whole load of another data layout (`GameWorldLoad.layoutLoaders`): a view or resync after loading a save made before another mod's data read garbage. Not run yet: a hot-join with a mod that uses crossings.
 - **Reflection with no build-time test:** about 30 reflected members in `sosdet.game.cmd.Rooms` and the 8 field handles of `PlanStores` resolve only at run time. A test that resolves them against the game jar would catch a game change at build time.
 
 From the release audit of 2026-11-01, still open on main (checked 2026-11-23):
