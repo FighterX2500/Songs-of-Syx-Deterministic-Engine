@@ -8,16 +8,12 @@ import java.util.TreeMap;
 
 import game.GAME;
 import game.event.engine.EVENT_HANDLER;
-import game.boosting.BOOSTABLES;
-import game.boosting.BOOSTABLE_O;
 import game.boosting.BSourceInfo;
 import game.boosting.BValue;
 import game.boosting.Boostable;
-import game.boosting.Booster;
-import game.boosting.BoosterValue;
 import game.event.engine.Event;
-import game.faction.FACTIONS;
-import init.sprite.UI.UI;
+import game.time.Light;
+import game.time.TIME;
 import settlement.main.SETT;
 import settlement.weather.WeatherThing;
 import snake2d.util.color.COLOR;
@@ -29,6 +25,7 @@ import sosdet.Hooks;
 import sosdet.ai.CmdReader;
 import sosdet.ai.CmdWriter;
 import util.data.BOOLEAN.BOOLEAN_MUTABLE;
+import util.data.INT;
 import view.main.VIEW;
 import view.sett.IDebugPanelSett;
 import view.tool.PLACABLE;
@@ -40,8 +37,9 @@ import view.world.panel.IDebugPanelWorld;
  * ({@link DebugEntries}): a WORLD entry is a command applied in the world part on every PC, as the human who clicked; a
  * CITY entry a command applied at the step's start where the clicker's city runs; a LOCAL entry or a placer's arming
  * runs at once. Refused with a notice: an OFF entry, any entry with developer tools off, and a command while this PC
- * only watches (a viewer stays watch-only, decision D4) or can't send one. The popup controls of two entries are
- * commands too: the event engine's Expire and its forcing of an event, and the weather's sliders.
+ * only watches (a viewer stays watch-only, decision D4) or can't send one. The popup controls of three entries are
+ * commands too: the event engine's Expire and its forcing of an event, the weather's sliders and the light test's
+ * slider.
  *
  * <p>9100 is a world command, 9101 a city one; both carry a {@link DebugClick}. The applier finds the entry by panel
  * and key in the panels as this PC's game last built them, re-checks its class, and runs what vanilla's button ran.
@@ -54,6 +52,11 @@ public final class Debug {
     private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
     /** The button's click action ({@code ClickableAbs.clickAction}, protected): where the panel's map holds the entry. */
     private static final Field CLICK_ACTION = field(CLICKABLE.ClickableAbs.class, "clickAction");
+    /** The light's source of its time of day ({@code Light.time}, package-private), which the light test replaces. */
+    private static final Field LIGHT_TIME = field(Light.class, "time");
+    /** The light test slider's range. */
+    private static final int LIGHT_MAX = 300;
+    private static final String GENERATE_PATHS = "generate paths";
 
     static final String OFF_NOTICE = "is off in multiplayer.";
     static final String NO_DEV_TOOLS_NOTICE = "needs developer tools, which this session doesn't have.";
@@ -113,20 +116,34 @@ public final class Debug {
 
     /** Hook in the event engine popup's Expire ({@code UIEventDebug}): true when the click is taken (sent or refused). */
     public static boolean eventExpire() {
-        return followUp(DebugEntries.GENERAL, DebugEntries.EVENT_ENGINE, DebugEntries.EXPIRE, "", 0, 0, false);
+        DebugPanels d = Hooks.debugPanels();
+        if (d == null) {
+            return false;
+        }
+        send(d, DebugEntries.GENERAL, DebugEntries.EVENT_ENGINE, DebugEntries.EXPIRE, "", 0, 0, d.nextClick());
+        return true;
     }
 
     /**
      * Hook in an event's row of the event engine popup: the event forced. True when the click is taken (sent or
-     * refused); the popup that lists what the event picked then stays shut, as the event starts at a later step.
+     * refused); {@code info}, the popup that lists what the event picked, opens on this PC when the command applies.
      */
-    public static boolean eventForce(Event e) {
-        return followUp(DebugEntries.GENERAL, DebugEntries.EVENT_ENGINE, DebugEntries.FORCE, e.key, e.allIndex, 0, false);
+    public static boolean eventForce(Event e, ACTION info) {
+        DebugPanels d = Hooks.debugPanels();
+        if (d == null) {
+            return false;
+        }
+        int click = d.nextClick();
+        if (send(d, DebugEntries.GENERAL, DebugEntries.EVENT_ENGINE, DebugEntries.FORCE, e.key, e.allIndex, 0, click)) {
+            d.eventInfo(click, info);
+        }
+        return true;
     }
 
     /** Hook in a slider of the weather panel ({@code UIWeather}): {@code value} 0 to 100. True when the move is taken. */
     public static boolean weather(WeatherThing thing, int value) {
-        if (Hooks.debugPanels() == null) {
+        DebugPanels d = Hooks.debugPanels();
+        if (d == null) {
             return false;
         }
         LIST<WeatherThing> all = SETT.WEATHER().all();
@@ -139,53 +156,65 @@ public final class Debug {
         if (index < 0) {
             throw new IllegalStateException("SOSDET: a weather slider for no weather of the city's (" + thing + ")");
         }
-        return followUp(DebugEntries.CITY_PANEL, DebugEntries.WEATHER, DebugEntries.SET, "", index, value, true);
+        // a slider sends each new value; its repeats of one value may be dropped, so it counts no clicks
+        send(d, DebugEntries.CITY_PANEL, DebugEntries.WEATHER, DebugEntries.SET, "", index, value, 0);
+        return true;
     }
 
     /**
-     * Hook in {@code Emissaries}' {@code diplomacy + 10000} (patch 98-world-fixes): its booster's value, 1 for the human
-     * {@code FACTIONS.player()} is (the one who clicked, in the world part) and 0 for every other faction.
+     * Hook in the light test's popup ({@code Light}, patch 40-cosmetic): without a session the game's own slider value,
+     * which becomes the light's time of day. In a session the slider shows the session's time of day and sends each
+     * move as a world command, which sets it on every PC (the city's AI reads night and day from it).
      */
-    public static BValue playerBoost() {
-        int human = FACTIONS.player().index();
+    public static INT.INTE lightTest(INT.IntImp vanilla) {
         DebugPanels d = Hooks.debugPanels();
-        if (d != null) {
-            d.diplomacyBoost(human);
+        if (d == null) {
+            return vanilla;
         }
-        return new DebugBoost(human);
+        return new INT.INTE() {
+            @Override
+            public int min() {
+                return 0;
+            }
+
+            @Override
+            public int max() {
+                return LIGHT_MAX;
+            }
+
+            @Override
+            public int get() {
+                return Math.max(0, d.light());
+            }
+
+            @Override
+            public void set(int v) {
+                send(d, DebugEntries.GENERAL, DebugEntries.LIGHT_TEST, DebugEntries.SET, "", 0, v, 0);
+            }
+        };
     }
 
     /**
-     * After a load (a battle's start or end, a view, a resync): the {@code diplomacy + 10000} boosters this session
-     * added and the load lost (no save holds a booster), put back, so every PC's world part reads them alike again.
+     * Hook in the debug entries that add a booster ({@code noble galore}, patch 96-cmd-names; {@code unlockrooms},
+     * 96-cmd-laws; {@code diplomacy + 10000}, 98-world-fixes): vanilla's {@code new BoosterValue(...).add(target)}
+     * without a session; in one, a booster worth 1 for the human who clicked ({@link DebugBoosts}).
+     */
+    public static void boost(BValue vanilla, BSourceInfo info, double from, double to, boolean mul, Boostable target) {
+        DebugBoosts.boost(vanilla, info, from, to, mul, target);
+    }
+
+    /**
+     * After a load (a battle's start or end, a view, a resync): the debug entries' world state that no save holds and
+     * the load lost, put back as every PC holds it (the boosters, the light's time of day).
      */
     public static void afterLoad() {
         DebugPanels d = Hooks.debugPanels();
         if (d == null) {
             return;
         }
-        Boostable diplomacy = BOOSTABLES.CIVICS().DIPLOMACY;
-        for (int h = 0; h < FACTIONS.MAX(); h++) {
-            int want = d.diplomacyBoosts(h);
-            if (want == 0) {
-                continue;
-            }
-            int human = h;
-            int[] have = {0};
-            BOOSTABLE_O count = v -> {
-                if (v instanceof DebugBoost && ((DebugBoost) v).human == human) {
-                    have[0]++;
-                }
-                return 0;
-            };
-            for (Booster b : diplomacy.all()) {
-                b.get(count);
-            }
-            for (int i = have[0]; i < want; i++) {
-                // as Emissaries' diplomacy + 10000 adds it
-                new BoosterValue(new DebugBoost(human), new BSourceInfo("cheat", UI.icons().s.admin), 0, 10000, false)
-                        .add(diplomacy);
-            }
+        DebugBoosts.afterLoad(d);
+        if (d.light() >= 0) {
+            setLight(d.light());
         }
     }
 
@@ -225,25 +254,21 @@ public final class Debug {
         return DevEntry.SENT;
     }
 
-    /** A follow-up control's click: false without a session (vanilla's), true when sent or refused. */
-    private static boolean followUp(int panel, String key, String control, String text, int a, int b, boolean slider) {
-        DebugPanels d = Hooks.debugPanels();
-        if (d == null) {
-            return false;
-        }
+    /** A follow-up control's click: sent (true), or refused with a notice (false). */
+    private static boolean send(DebugPanels d, int panel, String key, String control, String text, int a, int b,
+            int click) {
         int cls = DebugEntries.followUpClass(panel, key, control);
         String why = refusal(d, cls);
         if (why != null) {
             notice(key + ": " + control, why);
-            return true;
+            return false;
         }
-        // a slider sends each new value; its repeats of one value may be dropped, so it counts no clicks
-        capture(cls, DebugClick.followUp(panel, key, slider ? 0 : d.nextClick(), control, text, a, b));
+        capture(cls, DebugClick.followUp(panel, key, click, control, text, a, b));
         return true;
     }
 
     /** Why a click of this class can't go ahead on this PC now, or null. */
-    private static String refusal(DebugPanels d, int cls) {
+    static String refusal(DebugPanels d, int cls) {
         if (!d.devTools()) {
             return NO_DEV_TOOLS_NOTICE;
         }
@@ -262,12 +287,12 @@ public final class Debug {
         return null;
     }
 
-    private static void capture(int cls, DebugClick c) {
+    static void capture(int cls, DebugClick c) {
         Commands.capture(c.write(new CmdWriter(cls == DebugEntries.WORLD ? WORLD_ID : CITY_ID)));
     }
 
     /** On this PC only: the click's refusal. */
-    private static void notice(String what, String why) {
+    static void notice(String what, String why) {
         VIEW.inters().fullScreen.activate("SOSDET: the debug entry '" + what + "' " + why, COLOR.WHITE100, null);
     }
 
@@ -285,15 +310,29 @@ public final class Debug {
         }
         DebugPanels d = Hooks.debugPanels();
         DebugEntry e = d.entries(c.panel()).get(c.key());
+        if (c.kind() == DebugClick.PLACE) {
+            return false; // the placements: the next stage
+        }
         if (e == null || DebugEntries.classOf(c.panel(), c.key(), e.isPlacer()) != cls
                 || e.isToggle() != (c.kind() == DebugClick.TOGGLE)) {
             return false;
         }
         e.run(c.value());
+        if (c.panel() == DebugEntries.WORLD_PANEL && GENERATE_PATHS.equals(c.key())) {
+            sosdet.game.GameCarve.relinkAfterPathsGenerated(); // the carved city-states' links vanilla's generation drops
+        }
         return true;
     }
 
     private static boolean applyFollowUp(DebugClick c) {
+        if (DebugEntries.LIGHT_TEST.equals(c.key())) {
+            if (c.b() < 0 || c.b() > LIGHT_MAX) {
+                return false;
+            }
+            Hooks.debugPanels().light(c.b());
+            setLight(c.b());
+            return true;
+        }
         if (DebugEntries.WEATHER.equals(c.key())) {
             LIST<WeatherThing> all = SETT.WEATHER().all();
             if (c.a() < 0 || c.a() >= all.size() || c.b() < 0 || c.b() > 100) {
@@ -315,7 +354,22 @@ public final class Debug {
             return false;
         }
         h.set(e, false, false, true, true);
+        if (Hooks.issuedHere()) {
+            ACTION info = Hooks.debugPanels().takeEventInfo(c.click());
+            if (info != null) {
+                info.exe(); // the popup of what the event picked, on the clicker's PC only
+            }
+        }
         return true;
+    }
+
+    /** The light's time of day, as vanilla's light test sets it: a slider value of 0 to 300 over the day. */
+    private static void setLight(int value) {
+        try {
+            LIGHT_TIME.set(TIME.light(), new INT.IntImp(value, 0, LIGHT_MAX));
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("SOSDET: cannot set Light.time" + GAME_VERSION, e);
+        }
     }
 
     // ---------------------------------------------------------------- the API (Engine.devEntries, devPress)

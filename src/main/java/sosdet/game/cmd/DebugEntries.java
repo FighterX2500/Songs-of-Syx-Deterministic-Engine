@@ -40,6 +40,7 @@ public final class DebugEntries {
     static final String FORCE = "force";
     static final String WEATHER = "weather";
     static final String SET = "set";
+    static final String LIGHT_TEST = "light test";
 
     private static final Map<String, Integer> GENERAL_KEYS = Map.ofEntries(
             // the screen, the log, sound
@@ -69,8 +70,8 @@ public final class DebugEntries {
             Map.entry("steam achieve", OFF),
             Map.entry("steam achieve_all", OFF),
             Map.entry("steam achieve_clear", OFF),
-            // its slider moves the time of day the city's AI reads, on this PC only: no command can carry it
-            Map.entry("light test", OFF),
+            // opens a slider; its moves are a world command (every PC's time of day agrees)
+            Map.entry("light test", LOCAL),
             // the world: NPCs, trade, diplomacy, raiders
             Map.entry("factions prime", WORLD),
             Map.entry("total war", WORLD),
@@ -96,8 +97,8 @@ public final class DebugEntries {
             Map.entry("add credits+", CITY),
             Map.entry("add credits+i", CITY),
             Map.entry("increase level", CITY),
-            Map.entry("unlockrooms", CITY),
-            Map.entry("noble galore", CITY),
+            Map.entry("unlockrooms", WORLD),
+            Map.entry("noble galore", WORLD),
             Map.entry("spawn next event", CITY),
             Map.entry("checkdivisionspotorder", CITY));
 
@@ -111,8 +112,8 @@ public final class DebugEntries {
             Map.entry("path overlay", LOCAL),
             Map.entry("region visuals", LOCAL),
             Map.entry("rd check pop", LOCAL),
-            // rebuilds the world's path graph from slot 0's capital, under the carved city-states' roads
-            Map.entry("generate paths", OFF),
+            // rebuilds the world's path graph; the engine then puts the carved city-states' links back
+            Map.entry("generate paths", WORLD),
             // the owner's exclusions: the six world battle tests (placers)
             Map.entry("battle create", OFF),
             Map.entry("battle assist", OFF),
@@ -167,6 +168,8 @@ public final class DebugEntries {
             Map.entry("show roomjobs", LOCAL),
             // arms a two-click tool that only finds and draws a path between its two tiles
             Map.entry("path comp", LOCAL),
+            // developer only: arms tools that compare and draw paths
+            Map.entry("path compare astar", LOCAL),
             // the owner's exclusions
             Map.entry("regenerate settlement", OFF),
             Map.entry("place division", OFF),
@@ -215,6 +218,9 @@ public final class DebugEntries {
         }
         if (panel == CITY_PANEL && WEATHER.equals(key) && SET.equals(control)) {
             return CITY;
+        }
+        if (panel == GENERAL && LIGHT_TEST.equals(key) && SET.equals(control)) {
+            return WORLD; // the time of day every city's AI reads: every PC's alike
         }
         return OFF;
     }

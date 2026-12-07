@@ -89,7 +89,10 @@ class DebugEntriesTest {
                 DebugEntries.SET));
         assertEquals(DebugEntries.OFF, DebugEntries.followUpClass(DebugEntries.CITY_PANEL, DebugEntries.EVENT_ENGINE,
                 DebugEntries.EXPIRE));
-        assertEquals(DebugEntries.OFF, DebugEntries.followUpClass(DebugEntries.GENERAL, "light test", DebugEntries.SET));
+        // the light test's slider sets the time of day every city's AI reads: every PC's alike
+        assertEquals(DebugEntries.WORLD, DebugEntries.followUpClass(DebugEntries.GENERAL, DebugEntries.LIGHT_TEST,
+                DebugEntries.SET));
+        assertEquals(DebugEntries.LOCAL, DebugEntries.classOf(DebugEntries.GENERAL, DebugEntries.LIGHT_TEST, false));
         // the popups the entries open are this PC's screen only
         assertEquals(DebugEntries.LOCAL, DebugEntries.classOf(DebugEntries.GENERAL, DebugEntries.EVENT_ENGINE, false));
         assertEquals(DebugEntries.LOCAL, DebugEntries.classOf(DebugEntries.CITY_PANEL, DebugEntries.WEATHER, false));

@@ -58,6 +58,10 @@ public final class GameCarve {
     private static final Method MAKE_ROAD = method(WTRAV.class, "makeRoad", PathTile.class);
     private static final Field RD_INIT = field(RD.class, "init");
     private static final Method INFO_CLEAR = method(RegionInfo.class, "clear");
+    /** The world's path components ({@code WPATHING.comps}) and their builder ({@code Comps.generate}), package-private. */
+    private static final Field PATH_COMPS = field(world.map.pathing.WPATHING.class, "comps");
+    private static final Method COMPS_GENERATE = method(world.map.pathing.Comps.class, "generate",
+            snake2d.util.misc.ACTION.class, WDirMap.class);
     private static final Object FLOODER_USER = new Object();
 
     private GameCarve() {
@@ -663,6 +667,29 @@ public final class GameCarve {
             }
         }
         return -1;
+    }
+
+    // ------------------------------------------------------------ the world's paths generated again (plan 0024)
+
+    /**
+     * After the debug panel's {@code generate paths}, in the world part on every PC: vanilla's generation builds the path
+     * graph from the regions and roads, and drops the path steps the carved city-states' links added. They are put back
+     * from the carve book, so every carve stays linked and its undo stays true, and the components are built again.
+     */
+    public static void relinkAfterPathsGenerated() {
+        Bitsmap2D bits = bits();
+        for (CarveRecord c : book().all()) {
+            for (int tile : c.pathTiles()) {
+                int x = tile % WORLD.TWIDTH();
+                int y = tile / WORLD.TWIDTH();
+                bits.set(x, y, bits.get(x, y) | c.addedBits(tile));
+            }
+        }
+        try {
+            PATH_COMPS.set(WORLD.PATH(), COMPS_GENERATE.invoke(null, snake2d.util.misc.ACTION.NOP, WORLD.PATH().map));
+        } catch (IllegalAccessException | InvocationTargetException e) {
+            throw new IllegalStateException("SOSDET: cannot build the world's path components again" + GAME_VERSION, e);
+        }
     }
 
     // ------------------------------------------------------------ after a load, on every PC
