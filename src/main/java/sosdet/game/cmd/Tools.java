@@ -106,11 +106,14 @@ public final class Tools {
      * a tool a debug panel armed is a debug placement (plan 0024), refused with a notice when it can't be sent now.
      */
     public static boolean multiPlace(Object placeTool, PlacableMulti tool, PLACER_TYPE type, AREA area) {
-        if (!Commands.capturing() || area.area() <= 0) {
+        if (area.area() <= 0) {
             return false;
         }
         if (placeTool != null && DebugPlacements.multi(placeTool, tool, type, area)) {
             return true;
+        }
+        if (!Commands.capturing()) {
+            return false;
         }
         int key = multiKey(tool);
         if (key == NOT_A_COMMAND) {
