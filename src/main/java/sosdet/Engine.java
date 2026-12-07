@@ -2379,6 +2379,17 @@ public final class Engine {
         return sosdet.game.cmd.Debug.place(panel, key, x1, y1, w, h);
     }
 
+    /**
+     * Test tooling, never a player's (plan 0024): the placement tool armed in the active view's tool manager (else the
+     * other view's) clicks as if the mouse were on tile {@code tx, ty} of its map, through the tool's own click from the
+     * hooks on: a fixed tool (the landing party, a room item), a single tool, a tile tool, or a point tool at the tile's
+     * centre. An area tool, which drags, isn't clicked. Returns false when no such tool is armed. Between steps, with or
+     * without a session.
+     */
+    public static boolean toolClickAt(int tx, int ty) {
+        return sosdet.game.ToolClicks.clickAt(tx, ty);
+    }
+
     private static int checkedPanel(int panel) {
         if (panel < DevEntry.GENERAL || panel > DevEntry.CITY_PANEL) {
             throw new IllegalArgumentException("SOSDET: no debug panel " + panel);
