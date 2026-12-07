@@ -145,7 +145,9 @@ public final class DebugEntries {
             Map.entry("comp debug", CITY),
             Map.entry("find safety", CITY),
             Map.entry("unreserve everything", CITY),
-            Map.entry("path per test", CITY),
+            // developer only (SFINDERS makes it only with the launcher's Developer setting): 1,000 path searches with
+            // random ends, each reservation undone, and timing logs; run here, outside the step, it changes no state
+            Map.entry("path per test", LOCAL),
             Map.entry("cure insanity", CITY),
             Map.entry("disease: epidemic", CITY),
             Map.entry("disease: cure all", CITY),
