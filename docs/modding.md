@@ -51,7 +51,7 @@ MyWorld.setLevel(region, level); // single player: run it now
 ```
 
 - `Mods.worldCommand` acts on the world: every PC applies it at the start of the world part, with the issuing player's human current (`FACTIONS.player()` is that human). `Mods.cityCommand` acts on a city: it applies at the step's start wherever the issuer's city runs (its own PC, and a PC viewing that city).
-- `capture` returns true in a session, outside the step: the action is now a command, and your code must not run it. It returns false in single player, inside the step and while a game loads: run the action yourself. A player who only watches (viewing another city, eliminated) has it dropped, and it still returns true.
+- `capture` returns true in a session, outside the step: the action is now a command, and your code must not run it. It returns false in single player, inside the step and while a game loads: run the action yourself. A player who only watches (viewing another city, eliminated) has it dropped, and it still returns true. A command with the very same arguments as one of this PC's not yet applied is dropped too, as the engine's own are: send the value a choice is set to ("level 3"), not a change ("one more"), so a second click changes nothing it shouldn't.
 - The arguments: `i` (int), `l` (long), `b` (boolean), `d` (double), `s` (string), read back in the same order. Put everything the action reads from the clicking PC into them: a typed value, a rotation, the current draft. Game objects go as their index.
 - The applier returns false when its target is gone; the command is then skipped on every PC alike. Reading fewer or more arguments than were written fails.
 - Sounds, windows and camera moves: only where `ModCommand.issuedHere()` is true.

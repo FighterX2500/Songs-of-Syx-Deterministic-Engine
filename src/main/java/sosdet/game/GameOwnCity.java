@@ -109,6 +109,7 @@ public final class GameOwnCity {
                     + GAME_VERSION, e);
         }
         GameWorldLoad.clearCityParts();
+        GameHumans.get().mods().newCity(); // the loaded save's city sent other mods' crossings, this new one nothing
     }
 
     /** The NPCs' production boosts' multipliers, in order. */

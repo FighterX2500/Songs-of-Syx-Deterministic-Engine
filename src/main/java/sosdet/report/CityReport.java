@@ -91,6 +91,13 @@ public final class CityReport {
         return mods[i];
     }
 
+    /** Every mod value into {@code out} (the layout's mod size); a report with fewer (from before the mods) gives 0. */
+    public void modsInto(double[] out) {
+        int n = Math.min(mods.length, out.length);
+        System.arraycopy(mods, 0, out, 0, n);
+        java.util.Arrays.fill(out, n, out.length, 0);
+    }
+
     /** Every mod value, a copy. */
     public double[] mods() {
         return mods.clone();

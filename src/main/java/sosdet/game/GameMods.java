@@ -30,9 +30,12 @@ public final class GameMods {
     private final CrossingBook sent;
     /** The crossing totals the world applied, one row per faction slot; null with no crossing. */
     private final CrossingBook applied;
+    /** A report's mod values, read into this as each report applies, so the world part allocates nothing. */
+    private final double[] reportMods;
 
     GameMods() {
         registry.close();
+        reportMods = new double[registry.reportSize()];
         registry.resetSections(); // a new game, or a load about to read them: a save without one keeps this
         for (int k = 0; k < registry.sections(); k++) {
             world.add(new Section(registry, k));
@@ -77,7 +80,19 @@ public final class GameMods {
      */
     void applyReport(CityReport r) {
         if (applied != null) {
-            registry.applyReport(r.faction, r.mods(), applied);
+            r.modsInto(reportMods);
+            registry.applyReport(r.faction, reportMods, applied);
+        }
+    }
+
+    /**
+     * A new own city is made from the loaded save (setup, hot-join: {@link GameOwnCity#make}): the save's city sent its
+     * crossings, this one nothing yet, and the world's totals for its human start at none; keeping the save's would
+     * apply the host's deliveries again for the new human.
+     */
+    void newCity() {
+        if (sent != null) {
+            sent.clear();
         }
     }
 
