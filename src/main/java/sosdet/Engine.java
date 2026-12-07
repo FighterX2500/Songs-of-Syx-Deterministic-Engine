@@ -2324,6 +2324,79 @@ public final class Engine {
         s.ai().watchOnly(on || s.spectating());
     }
 
+    /**
+     * Developer tools for this session (plan 0024): the mod's test switch, set on every PC at the session's start. With
+     * it on, a click on an entry of the game's developer debug panels goes by the entry's class ({@link DevEntry}): a
+     * world entry becomes a command applied in the world part on every PC as the human who clicked, a city entry a
+     * command applied in that human's city (on its PC and a viewer's), a local entry or a tool's arming runs at once on
+     * this PC, and an entry that is off in multiplayer is refused with a notice. With it off (the default), every click
+     * in a session is refused with a notice; without a session the panels are vanilla. Any time, between steps.
+     */
+    public static void devTools(boolean on) {
+        required().debugPanels().devTools(on);
+    }
+
+    /** Whether this session has developer tools on ({@link #devTools(boolean)}). */
+    public static boolean devTools() {
+        return required().debugPanels().devTools();
+    }
+
+    /**
+     * The entries of a developer debug panel ({@link DevEntry#GENERAL}, {@link DevEntry#WORLD_PANEL} or
+     * {@link DevEntry#CITY_PANEL}) as this PC's game last built it, in key order, each with its kind and class: what a
+     * mod's test tooling presses with {@link #devPress}. Empty before the game built the panel. Between steps.
+     */
+    public static List<DevEntry> devEntries(int panel) {
+        required();
+        return sosdet.game.cmd.Debug.entries(checkedPanel(panel));
+    }
+
+    /**
+     * Presses the entry {@code key} of {@code panel} as a click on its button does, through the same path: sent as a
+     * command, run here, or refused with a notice; a checkbox flips from its value. A tool it arms is this PC's to use.
+     * Returns {@link DevEntry#SENT}, {@link DevEntry#RAN}, {@link DevEntry#REFUSED} or {@link DevEntry#UNKNOWN}.
+     * Between steps.
+     */
+    public static int devPress(int panel, String key) {
+        required();
+        return sosdet.game.cmd.Debug.press(checkedPanel(panel), key);
+    }
+
+    /**
+     * Places with the tool the placer entry {@code key} of the world or city panel arms, over the tiles {@code x1, y1}
+     * to {@code x1 + w - 1, y1 + h - 1} of that map, as a drag or click with the tool would, through the same path: an
+     * area tool drags over the whole rectangle (the first placer type it takes), a point tool clicks its first tile's
+     * centre, a single or fixed tool its first tile (the fixed tool at its rotation and size), a two-click placer its
+     * first tile, then its last. The placer's options go as its buttons show them. A world placer's placement is a world
+     * command, a city placer's a city command in this PC's own city. Returns {@link DevEntry#SENT},
+     * {@link DevEntry#REFUSED} (with a notice) or {@link DevEntry#UNKNOWN} (no such placer). Between steps.
+     */
+    public static int devPlace(int panel, String key, int x1, int y1, int w, int h) {
+        required();
+        if (panel != DevEntry.WORLD_PANEL && panel != DevEntry.CITY_PANEL) {
+            throw new IllegalArgumentException("SOSDET: placers are on the world and city panels, not panel " + panel);
+        }
+        return sosdet.game.cmd.Debug.place(panel, key, x1, y1, w, h);
+    }
+
+    /**
+     * Test tooling, never a player's (plan 0024): the placement tool armed in the active view's tool manager (else the
+     * other view's) clicks as if the mouse were on tile {@code tx, ty} of its map, through the tool's own click from the
+     * hooks on: a fixed tool (the landing party, a room item), a single tool, a tile tool, or a point tool at the tile's
+     * centre. An area tool, which drags, isn't clicked. Returns false when no such tool is armed. Between steps, with or
+     * without a session.
+     */
+    public static boolean toolClickAt(int tx, int ty) {
+        return sosdet.game.ToolClicks.clickAt(tx, ty);
+    }
+
+    private static int checkedPanel(int panel) {
+        if (panel < DevEntry.GENERAL || panel > DevEntry.CITY_PANEL) {
+            throw new IllegalArgumentException("SOSDET: no debug panel " + panel);
+        }
+        return panel;
+    }
+
     /** A battle division or artillery commanded by the host's AI general (SOS-15). */
     public static final int AI = AiEntry.AI;
 

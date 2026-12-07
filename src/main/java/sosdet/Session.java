@@ -11,6 +11,7 @@ import sosdet.game.GameTxns;
 import sosdet.game.StepParts;
 import sosdet.game.SpeedLine;
 import sosdet.game.cmd.BannerDraft;
+import sosdet.game.cmd.DebugPanels;
 import sosdet.game.cmd.PlanStash;
 import sosdet.game.siege.AssaultTerms;
 import sosdet.hash.Desync;
@@ -3492,6 +3493,16 @@ final class Session {
             plans = new PlanStash();
         }
         return plans;
+    }
+
+    /** The developer debug panels and the test switch (plan 0024), made at first use. */
+    private DebugPanels debugPanels;
+
+    DebugPanels debugPanels() {
+        if (debugPanels == null) {
+            debugPanels = new DebugPanels();
+        }
+        return debugPanels;
     }
 
     private GameInputs inputs;

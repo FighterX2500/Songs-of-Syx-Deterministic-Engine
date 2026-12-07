@@ -36,11 +36,12 @@ The phase is release (owner, 2026-11-01); the engine and the mod are published o
 - **A report split at step 30:** two rig copies of Mogus-72 at 25x now and then split at the first report step, in the report section only, under heavy load. Seen on stage 5, on stage 6 and on main before the plan (2026-12-02); not reproduced on demand.
 - **SOS-259:** a full resync in plain city mode splits the copies about 20 to 133 steps later (the city report in force isn't in the resync), on main too.
 - **SOS-260:** the battle AI general's thread takes two thirds of a core with no battle (its offence planner).
+- **The debug panels in a test session** ([plan 0024](0024-debug-panels.md), owner 2026-12-07): a view that began during the world panel's sweep stalled both rig copies (DBG9, DBG10); not investigated, by the owner's choice. The mod's three-game runs with views during whole sweeps passed.
 - **Reflection with no build-time test:** about 30 reflected members in `sosdet.game.cmd.Rooms` and the 8 field handles of `PlanStores` resolve only at run time. A test that resolves them against the game jar would catch a game change at build time.
 
 From the release audit of 2026-11-01, still open on main (checked 2026-11-23):
 - **Owner:** `Pacer.MIN_SPEED` is 0.25 against the mod spec's lowest speed of 0.5x (§4); `PacerTest` follows the code. One of the two must change.
-- **Owner:** debug mode and the developer tools stay open in multiplayer (mod spec §4). The engine ignores the developer flag in one simulation check only (`Hooks.developerFlag`).
+- **Owner:** debug mode and the developer tools stay open in multiplayer (mod spec §4) when the launcher's Developer setting is on; the mod's outside PR that turns them off is still open. Outside a test session (`Engine.devTools`) a debug panel click in a session is refused. The engine ignores the developer flag in one simulation check only (`Hooks.developerFlag`).
 - **Peer data:** `LocalTape`, `ViewCity`, `AiLog` and `CityReport` size arrays from lengths read off the network, so a bad length crashes the game instead of dropping that PC. Low risk between friends, since the lobby compares builds.
 - **A trade round twice:** `TradeManager.sosdetOtherHumans` skips slot 0 rather than the human `FACTIONS.player()` trades as, so once slot 0 is eliminated one human trades twice a round. It is deterministic.
 - **Null crash:** `GameInputs.applyGlobalEvent` throws when a data mod removes one of the two storm events (`Events.byKey` gives null for the twin).

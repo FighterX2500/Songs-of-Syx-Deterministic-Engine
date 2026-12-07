@@ -98,7 +98,21 @@ public final class Tools {
      * (the room placer's plan, the copier's selection, a tool another area hooks per tile) runs as before.
      */
     public static boolean multiPlace(PlacableMulti tool, PLACER_TYPE type, AREA area) {
-        if (!Commands.capturing() || area.area() <= 0) {
+        return multiPlace(null, tool, type, area);
+    }
+
+    /**
+     * As {@link #multiPlace(PlacableMulti, PLACER_TYPE, AREA)}, from the area tool {@code placeTool} itself: a drag with
+     * a tool a debug panel armed is a debug placement (plan 0024), refused with a notice when it can't be sent now.
+     */
+    public static boolean multiPlace(Object placeTool, PlacableMulti tool, PLACER_TYPE type, AREA area) {
+        if (area.area() <= 0) {
+            return false;
+        }
+        if (placeTool != null && DebugPlacements.multi(placeTool, tool, type, area)) {
+            return true;
+        }
+        if (!Commands.capturing()) {
             return false;
         }
         int key = multiKey(tool);

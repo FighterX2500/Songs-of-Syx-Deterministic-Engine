@@ -1,0 +1,390 @@
+diff -ru -U2 a/game/event/engine/UIEventDebug.java b/game/event/engine/UIEventDebug.java
+--- a/game/event/engine/UIEventDebug.java	2025-12-06 16:34:36.000000000 +0500
++++ b/game/event/engine/UIEventDebug.java	2026-12-07 07:40:51.643803800 +0500
+@@ -71,7 +71,8 @@
+ 		addDown(2, new GButt.ButtPanel("Expire") {
+ 			@Override
+ 			protected void clickA() {
+-				en.expire();
++				if (!sosdet.game.cmd.Debug.eventExpire()) // SOSDET: in a session a command (plan 0024)
++					en.expire();
+ 			}
+ 			
+ 			@Override
+@@ -137,7 +138,7 @@
+ 				
+ 				@Override
+ 				protected void clickA() {
+-					en.set(a, false, false, true, true);
++					ACTION sosdetInfo = () -> { // SOSDET: what the event picked, shown once it is set (plan 0024)
+ 					GuiSection pop = new GuiSection();
+ 					EContext c = en.context();
+ 					GText t = new GText(UI.FONT().S, "indu: ");
+@@ -203,6 +204,11 @@
+ 					pop.addDownC(8, t);
+ 					
+ 					VIEW.inters().popup2.show(pop, this);
++					};
++					if (sosdet.game.cmd.Debug.eventForce(a, sosdetInfo)) // SOSDET: in a session a command, its popup on this PC once it applies (plan 0024)
++						return;
++					en.set(a, false, false, true, true);
++					sosdetInfo.exe();
+ 				}
+ 				
+ 			};
+diff -ru -U2 a/settlement/weather/UIWeather.java b/settlement/weather/UIWeather.java
+--- a/settlement/weather/UIWeather.java	2023-03-20 14:04:40.000000000 +0500
++++ b/settlement/weather/UIWeather.java	2026-12-07 07:40:51.644810100 +0500
+@@ -49,7 +49,8 @@
+ 			
+ 			@Override
+ 			public void set(int ti) {
+-				t.setD(ti/100.0);
++				if (!sosdet.game.cmd.Debug.weather(t, ti)) // SOSDET: in a session a command (plan 0024)
++					t.setD(ti/100.0);
+ 			}
+ 		};
+ 		section.add(new GSliderInt(in, 120, 16, false), 220, section.getLastY1());
+diff -ru -U2 a/view/interrupter/IDebugPanel.java b/view/interrupter/IDebugPanel.java
+--- a/view/interrupter/IDebugPanel.java	2025-10-25 09:31:26.000000000 +0500
++++ b/view/interrupter/IDebugPanel.java	2026-12-07 07:40:51.644810100 +0500
+@@ -32,8 +32,7 @@
+ 		GButt.Checkbox c = new GButt.Checkbox(UI.FONT().S.getText(name)) {
+ 			@Override
+ 			protected void clickA() {
+-				selectedToggle();
+-				toggle.set(selectedIs());
++				selectedToggle(); // SOSDET: the click action sets the toggle (plan 0024)
+ 			}
+ 			@Override
+ 			protected void render(SPRITE_RENDERER r, float ds, boolean isActive, boolean isSelected,
+@@ -42,6 +41,7 @@
+ 				super.render(r, ds, isActive, isSelected, isHovered);
+ 			}
+ 		};
++		c.clickActionSet(sosdet.game.cmd.Debug.toggle(c, toggle)); // SOSDET: a click in a session goes by the entry's class (plan 0024)
+ 		return c;
+ 	}
+ 	
+@@ -52,7 +52,7 @@
+ 				VIEW.inters().debugpanel.hide();
+ 			}
+ 		};
+-		c.clickActionSet(action);
++		c.clickActionSet(sosdet.game.cmd.Debug.action(action)); // SOSDET: a click in a session goes by the entry's class (plan 0024)
+ 		return c;
+ 	}
+ 	
+diff -ru -U2 a/view/interrupter/IDebugPanelAbs.java b/view/interrupter/IDebugPanelAbs.java
+--- a/view/interrupter/IDebugPanelAbs.java	2025-09-12 16:12:40.000000000 +0500
++++ b/view/interrupter/IDebugPanelAbs.java	2026-12-07 07:40:51.644810100 +0500
+@@ -67,6 +67,7 @@
+ 		fc.body().moveX1Y1(bounds.x1(), bounds.y1()+20);
+ 		section.add(fc);
+ 		
++		sosdet.game.cmd.Debug.panelBuilt(this, hash); // SOSDET: the session keeps the panel's entries (plan 0024)
+ 		hash.clear();
+ 		current.init(0);
+ 		
+diff -ru -U2 a/view/sett/IDebugPanelSett.java b/view/sett/IDebugPanelSett.java
+--- a/view/sett/IDebugPanelSett.java	2023-09-13 14:54:22.000000000 +0500
++++ b/view/sett/IDebugPanelSett.java	2026-12-07 07:40:51.645799000 +0500
+@@ -32,8 +32,7 @@
+ 		GButt.Checkbox c = new GButt.Checkbox(UI.FONT().S.getText(name)) {
+ 			@Override
+ 			protected void clickA() {
+-				selectedToggle();
+-				toggle.set(selectedIs());
++				selectedToggle(); // SOSDET: the click action sets the toggle (plan 0024)
+ 			}
+ 			@Override
+ 			protected void render(SPRITE_RENDERER r, float ds, boolean isActive, boolean isSelected,
+@@ -42,6 +41,7 @@
+ 				super.render(r, ds, isActive, isSelected, isHovered);
+ 			}
+ 		};
++		c.clickActionSet(sosdet.game.cmd.Debug.toggle(c, toggle)); // SOSDET: a click in a session goes by the entry's class (plan 0024)
+ 		return c;
+ 	}
+ 	
+@@ -52,7 +52,7 @@
+ 				VIEW.s().debug.hide();
+ 			}
+ 		};
+-		c.clickActionSet(action);
++		c.clickActionSet(sosdet.game.cmd.Debug.action(action)); // SOSDET: a click in a session goes by the entry's class (plan 0024)
+ 		return c;
+ 	}
+ 	
+@@ -62,33 +62,33 @@
+ 	
+ 	public static void add(String name, PLACABLE...placables) {
+ 		for (PLACABLE p : placables) {
+-			put(name + ": " + p.name(), get(name + ": " + p.name(), new ACTION() {
++			put(name + ": " + p.name(), get(name + ": " + p.name(), sosdet.game.cmd.Debug.placer(p, new ACTION() { // SOSDET: an entry that arms a tool (plan 0024)
+ 				@Override
+ 				public void exe() {
+ 					VIEW.s().tools.place(p);
+ 				}
+-			}));
++			})));
+ 		}
+ 	}
+ 	
+ 	public static void add(String name, Iterable<PLACABLE> placables) {
+ 		for (PLACABLE p : placables) {
+-			put(name + ": " + p.name(), get(name + ": " + p.name(), new ACTION() {
++			put(name + ": " + p.name(), get(name + ": " + p.name(), sosdet.game.cmd.Debug.placer(p, new ACTION() { // SOSDET: an entry that arms a tool (plan 0024)
+ 				@Override
+ 				public void exe() {
+ 					VIEW.s().tools.place(p);
+ 				}
+-			}));
++			})));
+ 		}
+ 	}
+ 	
+ 	public static void add(PLACABLE placable) {
+-		put(placable.name(), get(placable.name(), new ACTION() {
++		put(placable.name(), get(placable.name(), sosdet.game.cmd.Debug.placer(placable, new ACTION() { // SOSDET: an entry that arms a tool (plan 0024)
+ 			@Override
+ 			public void exe() {
+ 				VIEW.s().tools.place(placable);
+ 			}
+-		}));
++		})));
+ 	}
+ 	
+ 	public static void add(String key, ACTION action) {
+@@ -96,12 +96,12 @@
+ 	}
+ 	
+ 	public static void add(String prefix, PLACABLE placable) {
+-		put(prefix + ": " +placable.name(), get(prefix + ": " + placable.name(), new ACTION() {
++		put(prefix + ": " +placable.name(), get(prefix + ": " + placable.name(), sosdet.game.cmd.Debug.placer(placable, new ACTION() { // SOSDET: an entry that arms a tool (plan 0024)
+ 			@Override
+ 			public void exe() {
+ 				VIEW.s().tools.place(placable);
+ 			}
+-		}));
++		})));
+ 	}
+ 	
+ 	private static void put(CharSequence key, CLICKABLE obj) {
+diff -ru -U2 a/view/tool/PlacableFixedTool.java b/view/tool/PlacableFixedTool.java
+--- a/view/tool/PlacableFixedTool.java	2025-09-12 16:12:40.000000000 +0500
++++ b/view/tool/PlacableFixedTool.java	2026-12-07 07:40:51.650785900 +0500
+@@ -165,15 +165,18 @@
+ 
+ 	@Override
+ 	void click(GameWindow window) {
+-		
+-		placable.init(window.tile().x(), window.tile().y());
++		sosdetClickAt(window.tile().x(), window.tile().y()); // SOSDET: the click at a point, also the test tooling's (Engine.toolClickAt, plan 0024)
++	}
++	
++	void sosdetClickAt(int sosdetX, int sosdetY) {
++		placable.init(sosdetX, sosdetY);
+ 		
+ 		
+ 		final int w = placable.width();
+ 		final int h = placable.height();
+ 		
+-		final int x1 = window.tile().x()-w/2;
+-		final int y1 = window.tile().y()-h/2;
++		final int x1 = sosdetX-w/2;
++		final int y1 = sosdetY-h/2;
+ 		
+ 		if (placable.placableWhole(x1, y1) != null)
+ 			return;
+@@ -185,6 +188,9 @@
+ 			}
+ 		}
+ 		
++		if (sosdet.game.cmd.Debug.placeFixed(this, placable, sosdetX, sosdetY)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++			return;
++		
+ 		for (int dy = 0; dy<h; dy++) {
+ 			for (int dx = 0; dx<w; dx++) {
+ 				placable.place(x1+dx, y1+dy, dx, dy);
+@@ -198,6 +204,7 @@
+ 	@Override
+ 	void activate(PLACABLE placer, GameWindow window) {
+ 		placable = (PlacableFixed) placer;
++		sosdet.game.cmd.Debug.toolActivated(this, placer); // SOSDET: a tool armed from a debug panel, or not (plan 0024)
+ 	}
+ 
+ 	@Override
+diff -ru -U2 a/view/tool/PlacableSimpleTileTool.java b/view/tool/PlacableSimpleTileTool.java
+--- a/view/tool/PlacableSimpleTileTool.java	2025-09-12 16:12:40.000000000 +0500
++++ b/view/tool/PlacableSimpleTileTool.java	2026-12-07 07:40:51.645799000 +0500
+@@ -46,20 +46,24 @@
+ 
+ 	@Override
+ 	void click(GameWindow window) {
+-		int tx = window.tile().x();
+-		int ty = window.tile().y();
++		sosdetClickAt(window.tile().x(), window.tile().y()); // SOSDET: the click at a point, also the test tooling's (Engine.toolClickAt, plan 0024)
++	}
++	
++	void sosdetClickAt(int tx, int ty) {
+ 		
+ 		CharSequence problem = placable.isPlacable(tx, ty);
+ 		if (problem != null)
+ 			return;
+ 		
+-		placable.place(tx, ty);
++		if (!sosdet.game.cmd.Debug.placeTile(this, placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++			placable.place(tx, ty);
+ 		
+ 	}
+ 
+ 	@Override
+ 	void activate(PLACABLE placer, GameWindow window) {
+ 		placable = (PlacableSimpleTile) placer;
++		sosdet.game.cmd.Debug.toolActivated(this, placer); // SOSDET: a tool armed from a debug panel, or not (plan 0024)
+ 	}
+ 
+ 	@Override
+diff -ru -U2 a/view/tool/PlacableSimpleTool.java b/view/tool/PlacableSimpleTool.java
+--- a/view/tool/PlacableSimpleTool.java	2023-08-18 11:53:34.000000000 +0500
++++ b/view/tool/PlacableSimpleTool.java	2026-12-07 07:40:51.649789000 +0500
+@@ -21,7 +21,8 @@
+ 			cx = window.pixel().x();
+ 			cy = window.pixel().y();
+ 			if (placable.isPlacable(cx, cy) == null) {
+-				placable.place(cx, cy);
++				if (!sosdet.game.cmd.Debug.placeSimpleDrag(this, placable, cx, cy)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++					placable.place(cx, cy);
+ 			}
+ 			
+ 		}else {
+@@ -57,14 +58,17 @@
+ 
+ 	@Override
+ 	void click(GameWindow window) {
+-		int tx = window.pixel().x();
+-		int ty = window.pixel().y();
++		sosdetClickAt(window.pixel().x(), window.pixel().y()); // SOSDET: the click at a point, also the test tooling's (Engine.toolClickAt, plan 0024)
++	}
++	
++	void sosdetClickAt(int tx, int ty) {
+ 		
+ 		CharSequence problem = placable.isPlacable(tx, ty);
+ 		if (problem != null)
+ 			return;
+ 		
+-		placable.place(tx, ty);
++		if (!sosdet.game.cmd.Debug.placeSimple(this, placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++			placable.place(tx, ty);
+ 		clicked = true;
+ 		cx = tx;
+ 		cy = ty;
+@@ -74,6 +78,7 @@
+ 	@Override
+ 	void activate(PLACABLE placer, GameWindow window) {
+ 		placable = (PlacableSimple) placer;
++		sosdet.game.cmd.Debug.toolActivated(this, placer); // SOSDET: a tool armed from a debug panel, or not (plan 0024)
+ 	}
+ 
+ 	@Override
+diff -ru -U2 a/view/tool/PlacableSingleTool.java b/view/tool/PlacableSingleTool.java
+--- a/view/tool/PlacableSingleTool.java	2025-09-12 16:12:40.000000000 +0500
++++ b/view/tool/PlacableSingleTool.java	2026-12-07 07:40:51.646794500 +0500
+@@ -77,13 +77,17 @@
+ 
+ 	@Override
+ 	void click(GameWindow window) {
+-		int tx = window.tile().x();
+-		int ty = window.tile().y();
++		sosdetClickAt(window.tile().x(), window.tile().y()); // SOSDET: the click at a point, also the test tooling's (Engine.toolClickAt, plan 0024)
++	}
++	
++	void sosdetClickAt(int tx, int ty) {
+ 		
+ 		CharSequence problem = placable.isPlacable(tx, ty);
+ 		if (problem != null)
+ 			return;
+ 		
++		if (sosdet.game.cmd.Debug.placeSingle(this, placable, tx, ty)) // SOSDET: a debug panel placer's placement is a command in a session (plan 0024)
++			return;
+ 		placable.placeFirst(tx, ty);
+ 		
+ 		
+@@ -110,6 +114,7 @@
+ 	@Override
+ 	void activate(PLACABLE placer, GameWindow window) {
+ 		placable = (PlacableSingle) placer;
++		sosdet.game.cmd.Debug.toolActivated(this, placer); // SOSDET: a tool armed from a debug panel, or not (plan 0024)
+ 	}
+ 
+ 	@Override
+diff -ru -U2 a/view/tool/ToolPlacer.java b/view/tool/ToolPlacer.java
+--- a/view/tool/ToolPlacer.java	2025-09-12 16:09:04.000000000 +0500
++++ b/view/tool/ToolPlacer.java	2026-12-07 07:40:51.649789000 +0500
+@@ -181,6 +181,7 @@
+ 	void activate(PLACABLE placer){
+ 
+ 		
++		sosdet.game.cmd.Debug.toolArming(); // SOSDET: a tool armed afresh, not swapped to its undo (plan 0024)
+ 		buttUndo.selectedSet(false);
+ 		
+ 		
+diff -ru -U2 a/view/world/panel/IDebugPanelWorld.java b/view/world/panel/IDebugPanelWorld.java
+--- a/view/world/panel/IDebugPanelWorld.java	2024-02-28 15:03:58.000000000 +0500
++++ b/view/world/panel/IDebugPanelWorld.java	2026-12-07 07:40:51.646794500 +0500
+@@ -36,8 +36,7 @@
+ 		GButt.Checkbox c = new GButt.Checkbox(UI.FONT().S.getText(name)) {
+ 			@Override
+ 			protected void clickA() {
+-				selectedToggle();
+-				toggle.set(selectedIs());
++				selectedToggle(); // SOSDET: the click action sets the toggle (plan 0024)
+ 			}
+ 			@Override
+ 			protected void render(SPRITE_RENDERER r, float ds, boolean isActive, boolean isSelected,
+@@ -46,6 +45,7 @@
+ 				super.render(r, ds, isActive, isSelected, isHovered);
+ 			}
+ 		};
++		c.clickActionSet(sosdet.game.cmd.Debug.toggle(c, toggle)); // SOSDET: a click in a session goes by the entry's class (plan 0024)
+ 		return c;
+ 	}
+ 	
+@@ -56,7 +56,7 @@
+ 				VIEW.world().debug.hide();
+ 			}
+ 		};
+-		c.clickActionSet(action);
++		c.clickActionSet(sosdet.game.cmd.Debug.action(action)); // SOSDET: a click in a session goes by the entry's class (plan 0024)
+ 		return c;
+ 	}
+ 	
+@@ -79,23 +79,23 @@
+ 
+ 	
+ 	public static void add(PLACABLE placable) {
+-		put(placable.name(), get(placable.name(), new ACTION() {
++		put(placable.name(), get(placable.name(), sosdet.game.cmd.Debug.placer(placable, new ACTION() { // SOSDET: an entry that arms a tool (plan 0024)
+ 			@Override
+ 			public void exe() {
+ 				
+ 				VIEW.world().tools.place(placable);
+ 			}
+-		}));
++		})));
+ 	}
+ 	
+ 	public static void add(PLACABLE placable, String prefix) {
+-		put(placable.name(), get(prefix + " " + placable.name(), new ACTION() {
++		put(placable.name(), get(prefix + " " + placable.name(), sosdet.game.cmd.Debug.placer(placable, new ACTION() { // SOSDET: an entry that arms a tool (plan 0024)
+ 			@Override
+ 			public void exe() {
+ 				
+ 				VIEW.world().tools.place(placable);
+ 			}
+-		}));
++		})));
+ 	}
+ 	
+ 	public static void add(MAP_PLACER placable, String name) {

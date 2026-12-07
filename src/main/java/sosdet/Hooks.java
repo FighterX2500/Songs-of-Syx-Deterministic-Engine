@@ -1742,7 +1742,9 @@ public final class Hooks {
         if (i >= 0) {
             return s.reports(human).current().get(Field.BOOST, i);
         }
-        s.reportMiss(v);
+        if (!sosdet.game.cmd.Debug.everyPc(v)) { // a debug booster is every PC's alike, read live (plan 0024)
+            s.reportMiss(v);
+        }
         return v.vGet((Player) FACTIONS.getByIndex(human));
     }
 
@@ -1756,7 +1758,9 @@ public final class Hooks {
         if (i >= 0) {
             return s.reports().current().get(Field.BOOST_CLP, i);
         }
-        s.reportMiss(v);
+        if (!sosdet.game.cmd.Debug.everyPc(v)) { // a debug booster is every PC's alike, read live (plan 0024)
+            s.reportMiss(v);
+        }
         return v.vGet(HCLASS_RACE.clP());
     }
 
@@ -4108,6 +4112,18 @@ public final class Hooks {
     public static boolean issuedHere() {
         Session s = Engine.session();
         return s != null && s.ai().issuedHere();
+    }
+
+    /** The session's developer debug panels (plan 0024): null without a session, and the panels are then vanilla. */
+    public static sosdet.game.cmd.DebugPanels debugPanels() {
+        Session s = Engine.session();
+        return s == null ? null : s.debugPanels();
+    }
+
+    /** True while this PC's player only watches (a viewer, a spectator): its commands would be dropped. */
+    public static boolean watchOnly() {
+        Session s = Engine.session();
+        return s != null && s.ai().watchOnly();
     }
 
     /** The folder the mod set for this session's working saves (SOS-155); null: the game's saves folder. */

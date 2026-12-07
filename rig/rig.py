@@ -1557,6 +1557,16 @@ def main():
         if skipped:
             summary.append("scripted actions skipped on copy 1 (target missing in this save): %d" % len(skipped))
             summary += ["  " + json.loads(l)["reason"] for l in skipped]
+    keys_missing = False  # plan 0024: the debugkeys action's check of the debug panels' keys against the engine's table
+    for c in copies:
+        if not c.events.exists():
+            continue
+        for l in c.events.read_text(encoding="utf-8").splitlines():
+            e = json.loads(l) if '"debugkeys"' in l else None
+            if e and e["event"] == "debugkeys":
+                summary.append("copy %d: debug panels general %d, world %d, city %d entries; keys missing from"
+                               " DebugEntries: %d %s" % (c.k, e["general"], e["world"], e["city"], e["unknown"], e["keys"]))
+                keys_missing = keys_missing or e["unknown"] > 0
     if args.trace_draws:
         summary_draws = first_draw_difference(run_dir)
         if summary_draws:
@@ -1581,7 +1591,8 @@ def main():
         summary.append("RESULT: " + verdict
                        + ("" if held is None else "; the copies held for the desync at step %d and %s"
                           % (held["desyncStep"], "resynced" if args.on_desync == "resync" else "saved and stopped"))
-                       + ("; engine hashes agree" if clean else "; ENGINE FOUND A DESYNC"))
+                       + ("; engine hashes agree" if clean else "; ENGINE FOUND A DESYNC")
+                       + ("; DEBUG PANEL KEYS MISSING FROM THE TABLE" if keys_missing else ""))
     (run_dir / "summary.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
     print("\n".join(summary))
     if not args.keep:
@@ -1592,7 +1603,7 @@ def main():
         shutil.copy2(INST / "relay-pc.log", run_dir / "relay-pc.log")
         subprocess.run(["scp"] + SSH[1:] + ["-q", "%s:%s/relay/relay.log" % (REMOTE, args.remote_root.replace("\\", "/")),
                                             str(run_dir / "relay-remote.log")], check=False)
-    sys.exit(0 if identical else 1)
+    sys.exit(0 if identical and not keys_missing else 1)
 
 
 if __name__ == "__main__":

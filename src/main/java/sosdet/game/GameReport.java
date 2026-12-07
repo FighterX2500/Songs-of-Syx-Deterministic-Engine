@@ -80,8 +80,10 @@ public final class GameReport implements CitySource {
         }
         // A booster hands its boost value to what it boosts; this one only notes it. Every booster in the game
         // reads its value this way (RDBuilding's one exception reads nothing)
+        // A debug panel's booster (plan 0024) has no slot: the world part reads it live, and its number on a PC depends on
+        // when that PC last loaded, so a slot for it would give PCs different layouts
         BOOSTABLE_O seen = v -> {
-            if (!boostIndex.containsKey(v)) {
+            if (!boostIndex.containsKey(v) && !sosdet.game.cmd.Debug.everyPc(v)) {
                 boostIndex.put(v, boosts.size());
                 boosts.add(v);
             }

@@ -81,6 +81,8 @@ public final class GameHumans extends Savable {
     private final GameBreaks breaks = new GameBreaks();
     private final GameStations stations = new GameStations();
     private final GameTitles titles = new GameTitles();
+    private final GameDebug debug = new GameDebug();
+    private final GameDebugCity debugCity = new GameDebugCity();
     private final GameStationedDivs stationedDivs = new GameStationedDivs();
     /** Setup by carving: NPC slots 1 to this - 1 wait for the humans ({@link #reserve}); 0 when none do. */
     private int reservedTo;
@@ -109,7 +111,9 @@ public final class GameHumans extends Savable {
         world(breaks); // who made the last stance change between each human and each NPC (SOS-227)
         world(stations); // the armies stationed at another human's capital (SOS-233)
         world(titles); // each human's titles' strength (mod spec §5 Titles)
+        world(debug); // the debug panels' boosters and light test (plan 0024)
         cityFirst(stationedDivs); // this city's divisions that hold a stationed ally's soldiers (SOS-234)
+        cityFirst(debugCity); // the city's debug flags (plan 0024)
     }
 
     /**
@@ -247,6 +251,11 @@ public final class GameHumans extends Savable {
     /** Each human's titles' strength (mod spec §5 Titles). */
     public GameTitles titles() {
         return titles;
+    }
+
+    /** This game's debug panels' world state (plan 0024). */
+    public GameDebug debug() {
+        return debug;
     }
 
     /** The frozen humans (SOS-193). */
