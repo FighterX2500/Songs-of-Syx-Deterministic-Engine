@@ -158,3 +158,18 @@ Open points:
 - A view during the world panel's sweep stalled in DBG9/DBG10; not investigated (owner, 2026-12-07). The mod's acceptance run before this round had views during full sweeps with no stall.
 - The city flags' view check (DBG9/DBG10's purpose) didn't run, for the stall: checked by the codec's round trip and reasoning only. So is a hot-join's load of `SOSDET_DEBUG`.
 
+## State on 2026-12-07, after the acceptance run and the second review
+
+- **Booster count after a view's end (the mod's acceptance run, `dpacc2.log`):** a PC whose view ended reported 7 boosts fewer than the host ("BOOSTS: 1439 here, 1432 on Local's PC"). The city report's layout counted every booster's value, the debug boosters' too, and a PC builds the layout when it loads: the viewer built it from its own city save, made before the host's presses, ahead of the world load that puts the boosters back. Fix: the layout leaves debug boosters out (`GameReport`); the world part reads them live anyway (`Debug.everyPc`). Every load path still ends with the same boosters: the world save's `SOSDET_DEBUG` is loaded at a view's start (the owner's full save) and end (the world the viewer ran, after its own city), a world resync, a hot-join, a resume and a battle's loads. Decided over re-applying a session list at every load's end: the world save is the one source every PC shares, and the layout was the only thing that saw the order.
+- **Second review (code review, high), each fixed:**
+  - E1: `devPlace` refuses a rectangle off the map (`UNKNOWN`); the appliers skip a placement off its map, every PC alike; the fixed tool's footprint must lie on the map.
+  - E2: a tool put away and armed afresh from other UI is no longer the panel's (`ToolPlacer.activate` marks a fresh arming, patch 93); `DebugArmingTest` covers undo, Esc, then the landing party in the same tool manager.
+  - E3: a two-click placement's applier puts this PC's own first point back after it places.
+  - E4: after the carve relink, vanilla's `validateInit` runs on the relinked graph, as after its own generation.
+  - E5: kept forced-event popups are dropped at every load, resync and view switch, and when the command is skipped anywhere in its applier.
+  - E6: `PlacableFixedTool` sends a debug placement only after its own checks pass (`init`, `placableWhole`, `placable`), as the other tools do.
+  - E7: a bad saved light time is an `IOException`, as the codec's other checks.
+  - E8: a refusal repeated every frame (a held slider, a drag) shows once (the same notice not again within 2 s); a point tool's drag sends a placement only when it reaches another tile.
+  - E9, E10: `GameHumans.debug()` below `titles()`; `devPlace` takes the send's result; `Hooks`' two debug-booster branches folded into the miss check.
+- Tests: `gradlew.bat test assemble` and `build` green, 508 unit tests, 0 failures. Rig DBGV5 (2 copies, 2 humans, 5,000 steps; copy 2 views copy 1's city from 960 to 2670 while copy 1 presses the general panel's world entries twice, at 2082 and 2248): `RESULT: all copies identical to step 5000; engine hashes agree`, 166 hashes compared, the report layout's boosts 1432 on both copies after the view's end, 0 report misses.
+
