@@ -115,7 +115,7 @@ A player's action never changes state on the PC where it was clicked. It becomes
 | 8000s | `Diplomacy` | deals, emissaries, an overlord's tribute (8005) |
 | 8100s | `HumanDeals` | deals between humans: propose 8100, answer 8101, cancel 8102, tariff 8103, war 8104 (SOS-72 to SOS-74, SOS-77) |
 | 9000s | `Events` | event choices, raiders |
-| 9100s | `Debug` | the game's developer debug panels in a test session with developer tools on: 9100 a world entry, 9101 a city entry or a popup control ([plan 0024](plan/0024-debug-panels.md), [commands.md](commands.md#the-developer-debug-panels-plan-0024)) |
+| 9100s | `Debug` | the game's developer debug panels in a test session with developer tools on: 9100 a world entry, 9101 a city entry or a popup control ([plan 0024](archive/0024-debug-panels.md), [commands.md](commands.md#the-developer-debug-panels-plan-0024)) |
 
 [docs/commands.md](commands.md) lists every player entry point in the game and its status.
 

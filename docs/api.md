@@ -100,7 +100,7 @@ A stationed army's soldiers stand in the host's city for as long as it is statio
 
 ## Developer tools (test sessions)
 
-The game's three developer debug panels (general, world map, city) for test sessions only ([plan 0024](plan/0024-debug-panels.md)); players never get them. Between steps, on the game thread:
+The game's three developer debug panels (general, world map, city) for test sessions only ([plan 0024](archive/0024-debug-panels.md)); players never get them. Between steps, on the game thread:
 
 - `devTools(boolean on)`: the session's test switch, off by default. Every PC sets it at the session's start, the same on every PC (SOSGSGMP's lobby carries the host's). With it off, a click on any entry in a session is refused with a notice; without a session the panels are vanilla. `devTools()` reads it.
 - With it on, a click goes by the entry's class (`DevEntry.cls`): `WORLD`, a command applied in the world part on every PC as the human who clicked; `CITY`, a command applied in that human's city, on its PC and a viewer's; `LOCAL`, run at once on this PC (the screen or the log); `ARMS_TOOL`, the entry arms a placement tool at once, and each placement with that tool is a command (a world map placer's a world command, a city placer's a city command); `OFF`, refused with a notice (only the owner's exclusions and keys the engine doesn't know). A command while this PC only watches (it views another player's city, or its human was eliminated) is refused with a notice too. The event engine popup's Expire and forced events and the weather panel's sliders are city commands; the light test's slider is a world command. [commands.md](commands.md#the-developer-debug-panels-plan-0024) lists every entry's class.
