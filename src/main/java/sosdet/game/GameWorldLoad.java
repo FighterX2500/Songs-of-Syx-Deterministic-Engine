@@ -141,6 +141,7 @@ public final class GameWorldLoad {
      */
     public static void load(Path save, Path scratch) {
         layoutSavers();
+        layoutLoaders();
         Player p = FACTIONS.player();
         FilePutter keep = new FilePutter(scratch, KEEP_BYTES);
         save(p.credits(), keep);
@@ -651,6 +652,32 @@ public final class GameWorldLoad {
             }
         } catch (IllegalAccessException | InvocationTargetException e) {
             throw new IllegalStateException("SOSDET: the game's layout savers could not be made" + VERSION, e);
+        }
+    }
+
+    /**
+     * Gives the game's layout headers ({@code DataO}, {@code RMAPS}) this game's own layout before a world-only load. A
+     * world save is always written by the running game ({@link #save}), so its data has this game's layout; but each
+     * header keeps the layout of the last whole save loaded, and a world save doesn't carry the headers. After loading a
+     * save of another layout (one made before another mod's data, such as a campaign save from before the Region rework
+     * compat), a world-only load would map this game's data through that old layout: garbage, or a crash. Each header is
+     * written and read back, so it reads its own layout. With the same layout it changes nothing.
+     */
+    private static void layoutLoaders() {
+        try {
+            @SuppressWarnings("unchecked") // GameSaver.before is an ArrayListGrower<Savable>
+            LIST<Savable> before = (LIST<Savable>) BEFORE.get(GAME.saver());
+            GameCodec codec = new GameCodec(1 << 22);
+            for (int i = 0; i < before.size(); i++) {
+                Savable s = before.get(i);
+                Class<?> owner = s.getClass().getEnclosingClass();
+                if (owner == DataO.class || owner == RMAPS.class) {
+                    SECTION_SAVE.invoke(s, codec.hashBegin());
+                    SECTION_LOAD.invoke(s, codec.reader(codec.written()));
+                }
+            }
+        } catch (IllegalAccessException | InvocationTargetException e) {
+            throw new IllegalStateException("SOSDET: the game's layout headers could not be read back" + VERSION, e);
         }
     }
 
