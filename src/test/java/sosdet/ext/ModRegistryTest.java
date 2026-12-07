@@ -174,7 +174,7 @@ class ModRegistryTest {
     }
 
     /** A section that counts its resets. */
-    static final class Counter implements ModSection {
+    static class Counter implements ModSection {
         int resets;
         long value;
 

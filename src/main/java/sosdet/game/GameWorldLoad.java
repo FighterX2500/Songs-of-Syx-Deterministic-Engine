@@ -73,6 +73,14 @@ public final class GameWorldLoad {
             GameCityDivs.KEY, GameRelations.KEY, GameEvents.KEY, GameDeals.KEY, GameTariffs.KEY, GameSieges.KEY,
             GameTraded.KEY, GamePassed.KEY, GameCarves.KEY, GameFrozen.KEY, GameBreaks.KEY, GameStations.KEY,
             GameTitles.KEY, GameDebug.KEY);
+    /**
+     * True for a section the world save carries: one of {@link #KEYS}, or a section other mods registered (engine ADR
+     * 0006), which a world load carries as the engine's own.
+     */
+    public static boolean worldKey(String key) {
+        return KEYS.contains(key) || sosdet.ext.Mods.registry().worldKey(key);
+    }
+
     /** Saved and loaded with only the world's events ({@link StepParts#worldEvent}): the city's are each PC's own. */
     private static final String EVENTS_KEY = "EVENTS";
 
@@ -206,14 +214,14 @@ public final class GameWorldLoad {
             InvocationTargetException {
         int am = 0;
         for (int i = 0; i < list.size(); i++) {
-            if (KEYS.contains(list.get(i).key)) {
+            if (worldKey(list.get(i).key)) {
                 am++;
             }
         }
         f.i(am);
         for (int i = 0; i < list.size(); i++) {
             Savable s = list.get(i);
-            if (!KEYS.contains(s.key)) {
+            if (!worldKey(s.key)) {
                 continue;
             }
             f.chars(s.key);
@@ -651,6 +659,7 @@ public final class GameWorldLoad {
             @SuppressWarnings("unchecked") // GameSaver.smap is a KeyMap<Savable>
             KeyMap<Savable> smap = (KeyMap<Savable>) SMAP.get(GAME.saver());
             FileGetter f = new FileGetter(save, true);
+            GameHumans.get().mods().beforeWorldLoad(); // other mods' sections: what the save lacks starts empty
             int spec = f.i();
             f.setPosition(f.getPosition() + spec); // GameSpec
             for (int list = 0; list < 2; list++) { // GameSaver's "before" list, then "all"
@@ -659,7 +668,7 @@ public final class GameWorldLoad {
                     String k = f.chars();
                     int le = f.i();
                     int end = f.getPosition() + le;
-                    if (!KEYS.contains(k)) {
+                    if (!worldKey(k)) {
                         f.setPosition(end);
                         continue;
                     }
