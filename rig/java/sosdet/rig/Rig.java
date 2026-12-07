@@ -136,6 +136,11 @@ import view.main.VIEW;
  */
 public final class Rig implements SCRIPT {
 
+    /** Made at each scan of the mods' jars: the rig's mod fixture registers with the engine's mod API (ADR 0006). */
+    public Rig() {
+        sosdet.rig.act.ModFixture.registerIfAsked();
+    }
+
     @Override
     public CharSequence name() {
         return "SOSDET rig";
@@ -410,6 +415,7 @@ public final class Rig implements SCRIPT {
             if (step == nudgeStep) {
                 nudge();
             }
+            sosdet.rig.act.ModFixture.cityStep(step); // the mod fixture's city sends (engine ADR 0006)
             try {
                 log.write(step + "," + Long.toHexString(stateHash()) + "," + men() + ","
                         + TIME.currentSecond() + "\n");
@@ -1833,7 +1839,7 @@ public final class Rig implements SCRIPT {
         private void playerAction(String[] a) {
             if (!(LawActions.run(a) || RoomActions.run(a) || EmploymentActions.run(a) || MilitaryActions.run(a)
                     || NameActions.run(a) || ToolActions.run(a) || CopyActions.run(a)
-                    || WorldActions.run(a) || sosdet.rig.act.DebugActions.run(a))) {
+                    || WorldActions.run(a) || sosdet.rig.act.DebugActions.run(a) || sosdet.rig.act.ModFixture.run(a))) {
                 throw new IllegalArgumentException("SOSDET rig: no player action " + a[0]);
             }
         }

@@ -1,0 +1,17 @@
+# Engine ADR 0006: the rig's mod fixture (--mod-fixture), a tiny outside mod on the engine's mod API. Each copy's
+# player gives through the mod's world command; each city sends through the crossing every 60 and 90 steps; the
+# crossing's applier reads the city's report value. modfixture notes the mod's world section on each copy: the same
+# numbers past the same step. Run with a world resync in the middle:
+#   --copies 2 --humans 2 --no-invade --world-resync 3000 --steps 7000 --mod-fixture --cmds @rig/cmds/modapi.txt
+1: modgive 5
+2: modgive 7
+wait 20
+1: modfixture
+2: modfixture
+wait 35
+# after the world resync: the section came back with the host's world, and the crossings go on
+1: modgive 3
+2: modgive 11
+wait 15
+1: modfixture
+2: modfixture
