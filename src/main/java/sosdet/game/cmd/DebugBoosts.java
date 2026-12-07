@@ -8,62 +8,65 @@ import game.boosting.Boostable;
 import game.boosting.Booster;
 import game.boosting.BoosterValue;
 import game.faction.FACTIONS;
+import init.sprite.UI.UI;
+import snake2d.util.sprite.SPRITE;
 import sosdet.Hooks;
+import sosdet.game.GameHumans;
 
 /**
  * The boosters the debug entries add (plan 0024): {@code diplomacy + 10000}, {@code noble galore} and
  * {@code unlockrooms}. Vanilla's values are worth something for any Player, which in a session is every human. In a
  * session each is worth 1 for the human who clicked only ({@link DebugBoost}); the entries are world commands, so every
- * PC adds the same booster at one step, and the world part may read them live ({@link Debug#everyPc}). No save holds a
- * booster, and a load builds a new game on the PCs that load (a viewer, a battle), so the session keeps the list and
- * puts back what a load lost.
+ * PC adds the same booster at one step, and the world part may read them live ({@link Debug#everyPc}). No game section
+ * holds a booster, so the game's {@link DebugBook} lists them, saved with the world ({@code GameDebug}), and a load puts
+ * back what the game doesn't hold: after a resume, a hot-join, a resync or a view every PC holds them alike.
  */
 final class DebugBoosts {
-
-    /** One booster added: its boostable's key, as vanilla built it, for the human in {@code human}'s slot. */
-    record Added(String boostable, BSourceInfo info, double from, double to, boolean mul, int human) {
-
-        /** The same booster but for its info, which each click makes anew. */
-        boolean sameAs(Added o) {
-            return boostable.equals(o.boostable) && from == o.from && to == o.to && mul == o.mul && human == o.human;
-        }
-    }
 
     private DebugBoosts() {
     }
 
+    /** This game's debug book. */
+    static DebugBook book() {
+        return GameHumans.get().debug().book();
+    }
+
     /** {@code new BoosterValue(vanilla, info, from, to, mul).add(target)}, as a session's booster for the current human. */
     static void boost(BValue vanilla, BSourceInfo info, double from, double to, boolean mul, Boostable target) {
-        DebugPanels d = Hooks.debugPanels();
-        if (d == null) {
+        if (Hooks.debugPanels() == null) {
             new BoosterValue(vanilla, info, from, to, mul).add(target);
             return;
         }
-        Added a = new Added(target.key, info, from, to, mul, FACTIONS.player().index());
-        add(a, target);
-        d.boostAdded(a);
+        DebugBook.Boost b = new DebugBook.Boost(target.key, FACTIONS.player().index(), from, to, mul,
+                info.name.toString(), icon(info.icon));
+        add(b, target);
+        book().add(b);
     }
 
-    private static void add(Added a, Boostable target) {
-        new BoosterValue(new DebugBoost(a.human()), a.info(), a.from(), a.to(), a.mul()).add(target);
-    }
-
-    /** After a load: each booster of the session's list that the game no longer holds, added again, in list order. */
-    static void afterLoad(DebugPanels d) {
-        java.util.List<Added> all = d.boosts();
-        for (int i = 0; i < all.size(); i++) {
-            Added a = all.get(i);
-            int want = 0;
-            for (int j = 0; j <= i; j++) {
-                if (all.get(j).sameAs(a)) {
-                    want++;
-                }
-            }
-            Boostable target = boostable(a.boostable());
-            if (count(target, a) < want) {
-                add(a, target);
+    /** After the book loaded: each of its boosters the game doesn't hold yet, added, in the book's order. */
+    static void apply(DebugBook book) {
+        for (int i = 0; i < book.boosts().size(); i++) {
+            DebugBook.Boost b = book.boosts().get(i);
+            Boostable target = boostable(b.boostable());
+            if (count(target, b) < book.sameUpTo(i)) {
+                add(b, target);
             }
         }
+    }
+
+    private static void add(DebugBook.Boost b, Boostable target) {
+        new BoosterValue(new DebugBoost(b.human()), new BSourceInfo(b.source(), sprite(b.icon())), b.from(), b.to(),
+                b.mul()).add(target);
+    }
+
+    private static int icon(SPRITE s) {
+        return s == UI.icons().s.cancel ? DebugBook.ICON_CANCEL : s == UI.icons().s.expand ? DebugBook.ICON_EXPAND
+                : DebugBook.ICON_ADMIN;
+    }
+
+    private static SPRITE sprite(int icon) {
+        return icon == DebugBook.ICON_CANCEL ? UI.icons().s.cancel : icon == DebugBook.ICON_EXPAND ? UI.icons().s.expand
+                : UI.icons().s.admin;
     }
 
     private static Boostable boostable(String key) {
@@ -75,22 +78,22 @@ final class DebugBoosts {
         throw new IllegalStateException("SOSDET: no boostable " + key + " for a debug booster after a load");
     }
 
-    /** How many of {@code a}'s boosters {@code target} holds. */
-    private static int count(Boostable target, Added a) {
+    /** How many of {@code b}'s boosters {@code target} holds. */
+    private static int count(Boostable target, DebugBook.Boost b) {
         int n = 0;
         int[] hits = {0};
         BOOSTABLE_O seen = v -> {
-            if (v instanceof DebugBoost && ((DebugBoost) v).human == a.human()) {
+            if (v instanceof DebugBoost && ((DebugBoost) v).human == b.human()) {
                 hits[0]++;
             }
             return 0;
         };
-        for (Booster b : target.all()) {
-            if (b.isMul != a.mul() || b.from() != a.from() || b.to() != a.to()) {
+        for (Booster x : target.all()) {
+            if (x.isMul != b.mul() || x.from() != b.from() || x.to() != b.to()) {
                 continue;
             }
             hits[0] = 0;
-            b.get(seen);
+            x.get(seen);
             n += hits[0];
         }
         return n;

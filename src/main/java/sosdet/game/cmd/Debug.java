@@ -191,7 +191,7 @@ public final class Debug {
 
             @Override
             public int get() {
-                return Math.max(0, d.light());
+                return Math.max(0, DebugBoosts.book().light());
             }
 
             @Override
@@ -211,17 +211,13 @@ public final class Debug {
     }
 
     /**
-     * After a load (a battle's start or end, a view, a resync): the debug entries' world state that no save holds and
-     * the load lost, put back as every PC holds it (the boosters, the light's time of day).
+     * The save section {@code SOSDET_DEBUG} was loaded (a game's load, a world resync, a view, a hot-join): the boosters
+     * and the light's time of day it holds, put into the game as every PC holds them ({@code GameDebug}).
      */
-    public static void afterLoad() {
-        DebugPanels d = Hooks.debugPanels();
-        if (d == null) {
-            return;
-        }
-        DebugBoosts.afterLoad(d);
-        if (d.light() >= 0) {
-            setLight(d.light());
+    public static void bookLoaded(DebugBook book) {
+        DebugBoosts.apply(book);
+        if (book.light() >= 0) {
+            setLight(book.light());
         }
     }
 
@@ -372,7 +368,7 @@ public final class Debug {
             if (c.b() < 0 || c.b() > LIGHT_MAX) {
                 return false;
             }
-            Hooks.debugPanels().light(c.b());
+            DebugBoosts.book().light(c.b());
             setLight(c.b());
             return true;
         }

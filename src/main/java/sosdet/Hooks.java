@@ -3194,7 +3194,6 @@ public final class Hooks {
         }
         if (s.plans().inGame()) {
             sosdet.game.GameWorldSetup.repairCapitalInfo(); // a campaign from before SOS-185: every PC, the same save
-            sosdet.game.cmd.Debug.afterLoad(); // the debug panels' boosters no save holds (plan 0024)
             // The world minimap's repaint that a load asks for, on the load screen instead of in the first step (about
             // 300 ms in a fresh process, every PC waiting on it; SyxSpeed plan, stage 5). It only draws.
             world.WORLD.MINIMAP().update();
