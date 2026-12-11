@@ -1,6 +1,6 @@
 diff -ru -U2 a/init/MainProcess.java b/init/MainProcess.java
---- a/init/MainProcess.java	2026-06-17 10:34:54.000000000 +0500
-+++ b/init/MainProcess.java	2026-11-01 16:20:05.990342000 +0500
+--- a/init/MainProcess.java	2026-12-11 06:30:48.931476500 +0500
++++ b/init/MainProcess.java	2026-12-11 06:30:48.931476500 +0500
 @@ -16,6 +16,8 @@
  
  	public static void main(String[] args) {

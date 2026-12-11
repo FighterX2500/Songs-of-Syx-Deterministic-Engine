@@ -27,6 +27,8 @@ repositories {
 
 /** SHA-256 of SongsOfSyx.jar, V71 build 71.94: the one game build SOSDET supports (requirements §2). */
 val pinnedGameJarSha256 = "6305987d9819fd8b9578193786ec124d910770a1c6d434252ab6f7a440b55cdd"
+/** The minor version of that build, as its source's `game/VERSION.java` gives it. */
+val pinnedGameMinor = "94"
 
 fun gameDir(): File {
     val path = providers.environmentVariable("SOS_GAME_DIR").orNull
@@ -68,6 +70,14 @@ val gameSources by tasks.registering(Sync::class) {
     })
     include("**/*.java")
     into(gameSourcesDir)
+    doLast {
+        // Steam's sources jar can lag the game (71.79 sources beside the 71.94 jar): the source must be the pinned build's too
+        val version = gameSourcesDir.get().asFile.resolve("game/VERSION.java").readText()
+        val minor = Regex("VERSION_MINOR\\s*=\\s*(\\d+)").find(version)?.groupValues?.get(1)
+        if (minor != pinnedGameMinor) {
+            throw GradleException("SOSDET: the game source is build 71.$minor, not 71.$pinnedGameMinor; unpack the game's own sources into info/SongsOfSyx-sources")
+        }
+    }
 }
 
 // ---------------------------------------------------------------- ECJ
@@ -269,6 +279,59 @@ val verifyUntouched by tasks.registering {
     }
 }
 
+/**
+ * A copy of class file [bytes] with ACC_FINAL cleared in each InnerClasses entry of a JDK class (java/...). Game 71.94's
+ * jar records `ConcurrentHashMap.KeySetView` as final (the author's compiler read a newer JDK's library), and
+ * `--release 16` reads JDK 16's, where it isn't; the flag only describes the JDK's class. Nothing else is changed.
+ */
+fun jdkInnerFinalMasked(bytes: ByteArray): ByteArray {
+    val out = bytes.copyOf()
+    val b = ByteBuffer.wrap(out)
+    b.position(8)
+    val count = b.getShort().toInt() and 0xFFFF
+    val tags = IntArray(count)
+    val utf = arrayOfNulls<String>(count)
+    val ref1 = IntArray(count)
+    var i = 1
+    while (i < count) {
+        val tag = b.get().toInt()
+        tags[i] = tag
+        when (tag) {
+            1 -> { val n = b.getShort().toInt() and 0xFFFF; val s = ByteArray(n); b.get(s); utf[i] = String(s, Charsets.UTF_8) }
+            3, 4 -> b.getInt()
+            5, 6 -> { b.getLong(); i++ }
+            7, 8, 16, 19, 20 -> ref1[i] = b.getShort().toInt() and 0xFFFF
+            9, 10, 11, 12, 17, 18 -> b.getInt()
+            15 -> { b.get(); b.getShort() }
+            else -> throw GradleException("SOSDET: unknown constant pool tag $tag")
+        }
+        i++
+    }
+    b.getShort(); b.getShort(); b.getShort()
+    repeat(b.getShort().toInt() and 0xFFFF) { b.getShort() }
+    fun skipAttributes() = repeat(b.getShort().toInt() and 0xFFFF) { b.getShort(); val n = b.getInt(); b.position(b.position() + n) }
+    repeat(2) { // fields, then methods
+        repeat(b.getShort().toInt() and 0xFFFF) { b.getShort(); b.getShort(); b.getShort(); skipAttributes() }
+    }
+    repeat(b.getShort().toInt() and 0xFFFF) {
+        val name = utf[b.getShort().toInt() and 0xFFFF]
+        val length = b.getInt()
+        val end = b.position() + length
+        if (name == "InnerClasses") {
+            repeat(b.getShort().toInt() and 0xFFFF) {
+                val inner = utf[ref1[b.getShort().toInt() and 0xFFFF]] ?: ""
+                b.getShort(); b.getShort()
+                val at = b.position()
+                val flags = b.getShort().toInt() and 0xFFFF
+                if (inner.startsWith("java/"))
+                    b.putShort(at, (flags and 0x0010.inv()).toShort())
+            }
+        }
+        b.position(end)
+    }
+    return out
+}
+
 val fullRebuildCheck by tasks.registering {
     group = "verification"
     description = "Rebuilds the whole untouched game source with ECJ and checks it is byte-identical to the shipped jar."
@@ -293,22 +356,32 @@ val fullRebuildCheck by tasks.registering {
 
         val rebuilt = classesUnder(out)
         val problems = mutableListOf<String>()
+        val jdkFlagsOnly = mutableListOf<String>()
         ZipFile(gameJar()).use { jar ->
             val shipped = jar.entries().asSequence().map { it.name }
                 .filter { it.endsWith(".class") && it.substringBefore('/') in sourcePackages }.toSet()
             for (name in shipped.sorted()) {
                 val file = rebuilt[name]
-                when {
-                    file == null -> problems += "missing: $name"
-                    !jar.getInputStream(jar.getEntry(name)).use { it.readBytes() }.contentEquals(file.readBytes()) -> problems += "differs: $name"
+                if (file == null) {
+                    problems += "missing: $name"
+                    continue
                 }
+                val theirs = jar.getInputStream(jar.getEntry(name)).use { it.readBytes() }
+                val ours = file.readBytes()
+                if (theirs.contentEquals(ours))
+                    continue
+                if (jdkInnerFinalMasked(theirs).contentEquals(jdkInnerFinalMasked(ours)))
+                    jdkFlagsOnly += name
+                else
+                    problems += "differs: $name"
             }
             (rebuilt.keys - shipped).sorted().forEach { problems += "extra: $it" }
         }
         if (problems.isNotEmpty()) {
             throw GradleException("SOSDET: the rebuild of the untouched source doesn't match the shipped jar:\n" + problems.joinToString("\n"))
         }
-        marker.get().asFile.writeText("${rebuilt.size} classes byte-identical to the shipped jar\n")
+        marker.get().asFile.writeText("${rebuilt.size - jdkFlagsOnly.size} classes byte-identical to the shipped jar" +
+            (if (jdkFlagsOnly.isEmpty()) "" else "; ${jdkFlagsOnly.size} differ only in a JDK class's final flag: $jdkFlagsOnly") + "\n")
     }
 }
 

@@ -1,6 +1,6 @@
 diff -ru -U2 a/game/battle/state/BattleState.java b/game/battle/state/BattleState.java
---- a/game/battle/state/BattleState.java	2026-01-31 08:38:56.000000000 +0500
-+++ b/game/battle/state/BattleState.java	2026-11-19 22:28:50.819316200 +0500
+--- a/game/battle/state/BattleState.java	2026-12-11 06:30:48.992701500 +0500
++++ b/game/battle/state/BattleState.java	2026-12-11 06:30:48.993700700 +0500
 @@ -54,9 +54,9 @@
  	public static void setGenerate(BattleStateExiter resolve, BattleStateSpec spec) {
  		
@@ -73,8 +73,8 @@ diff -ru -U2 a/game/battle/state/BattleState.java b/game/battle/state/BattleStat
  		LIST<ENTITY> es = SETT.ENTITIES().fillTiles(THRONE.coo().x()-4, THRONE.coo().y()-4, 8, 8);
  		
  		double tt = throneTimer - ds;
-@@ -230,11 +247,18 @@
- 		ILiveConclude(CharSequence title, boolean retreat, boolean win){
+@@ -231,11 +248,18 @@
+ 			super("LIVE_BATTLE_RESULT");
  			pin();
  			persistantSet();
 +			// SOSDET: opened inside the step on every PC; its Close is a command, which runs this (SOS-32)
@@ -93,7 +93,7 @@ diff -ru -U2 a/game/battle/state/BattleState.java b/game/battle/state/BattleStat
  					hide();
  					liveResolve(retreat, win);
  				}
-@@ -273,7 +297,8 @@
+@@ -274,7 +298,8 @@
  
  		@Override
  		protected boolean update(float ds) {
@@ -104,8 +104,8 @@ diff -ru -U2 a/game/battle/state/BattleState.java b/game/battle/state/BattleStat
  //			
  //			if (timer >= 10) {
 diff -ru -U2 a/game/battle/state/BattleStateExiter.java b/game/battle/state/BattleStateExiter.java
---- a/game/battle/state/BattleStateExiter.java	2025-08-29 11:08:26.000000000 +0500
-+++ b/game/battle/state/BattleStateExiter.java	2026-11-19 22:28:50.816322100 +0500
+--- a/game/battle/state/BattleStateExiter.java	2026-12-11 06:30:48.994698100 +0500
++++ b/game/battle/state/BattleStateExiter.java	2026-12-11 06:30:48.995694400 +0500
 @@ -10,12 +10,15 @@
  	
  	public void exit(BATTLE_RESULT res, int plosses, int elosses) {
@@ -125,8 +125,8 @@ diff -ru -U2 a/game/battle/state/BattleStateExiter.java b/game/battle/state/Batt
  			}
  			
 diff -ru -U2 a/game/battle/state/BattleStateResult.java b/game/battle/state/BattleStateResult.java
---- a/game/battle/state/BattleStateResult.java	2026-06-17 10:48:06.000000000 +0500
-+++ b/game/battle/state/BattleStateResult.java	2026-11-19 22:28:50.816322100 +0500
+--- a/game/battle/state/BattleStateResult.java	2026-12-11 06:30:48.996652600 +0500
++++ b/game/battle/state/BattleStateResult.java	2026-12-11 06:30:48.996652600 +0500
 @@ -24,6 +24,33 @@
  	public final BATTLE_RESULT result;
  	public final int playerLosses;
@@ -204,8 +204,8 @@ diff -ru -U2 a/game/battle/state/BattleStateResult.java b/game/battle/state/Batt
  	}
  	
 diff -ru -U2 a/view/battle/IDeploy.java b/view/battle/IDeploy.java
---- a/view/battle/IDeploy.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/view/battle/IDeploy.java	2026-11-19 22:28:50.816322100 +0500
+--- a/view/battle/IDeploy.java	2026-12-11 06:30:48.997690500 +0500
++++ b/view/battle/IDeploy.java	2026-12-11 06:30:48.998687400 +0500
 @@ -17,10 +17,13 @@
  	private final GButt.ButtPanel butt = new GButt.ButtPanel(Dic.¤¤Start) {
  		@Override
@@ -221,8 +221,8 @@ diff -ru -U2 a/view/battle/IDeploy.java b/view/battle/IDeploy.java
 +	private String sosdetLabel; // SOSDET: the button's text as last set, Ready or Waiting (owner, 2026-11-19)
  	
  	public IDeploy(InterManager m) {
- 		butt.pad(50, 5);
-@@ -55,6 +58,19 @@
+ 		super("LIVE_BATTLE_DEPLOY_FINISH");
+@@ -56,6 +59,19 @@
  
  	@Override
  	protected boolean update(float ds) {

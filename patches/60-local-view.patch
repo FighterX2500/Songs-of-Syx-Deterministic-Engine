@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/entity/humanoid/ai/crime/SerialKiller.java b/settlement/entity/humanoid/ai/crime/SerialKiller.java
---- a/settlement/entity/humanoid/ai/crime/SerialKiller.java	2026-10-22 16:10:17.606115900 +0500
-+++ b/settlement/entity/humanoid/ai/crime/SerialKiller.java	2026-10-22 16:10:17.634629800 +0500
+--- a/settlement/entity/humanoid/ai/crime/SerialKiller.java	2026-12-11 06:30:46.906012800 +0500
++++ b/settlement/entity/humanoid/ai/crime/SerialKiller.java	2026-12-11 06:30:46.907013400 +0500
 @@ -122,7 +122,7 @@
  			if (!isVictim(d.otherEntity()))
  				return null;
@@ -11,9 +11,9 @@ diff -ru -U2 a/settlement/entity/humanoid/ai/crime/SerialKiller.java b/settlemen
  			
  			Humanoid v = d.otherEntity();
 diff -ru -U2 a/settlement/tilemap/terrain/TWater.java b/settlement/tilemap/terrain/TWater.java
---- a/settlement/tilemap/terrain/TWater.java	2026-10-22 16:10:17.465510700 +0500
-+++ b/settlement/tilemap/terrain/TWater.java	2026-10-22 16:10:17.495046500 +0500
-@@ -349,7 +349,7 @@
+--- a/settlement/tilemap/terrain/TWater.java	2026-12-11 06:30:46.908009500 +0500
++++ b/settlement/tilemap/terrain/TWater.java	2026-12-11 06:30:46.909006900 +0500
+@@ -350,7 +350,7 @@
  
  	void update(double ds) {
  		sprites.update(ds);

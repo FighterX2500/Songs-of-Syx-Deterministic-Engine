@@ -1,7 +1,7 @@
 diff -ru -U2 a/settlement/room/main/employment/RoomEmployment.java b/settlement/room/main/employment/RoomEmployment.java
---- a/settlement/room/main/employment/RoomEmployment.java	2026-06-20 10:20:06.000000000 +0500
-+++ b/settlement/room/main/employment/RoomEmployment.java	2026-10-28 22:57:54.146501900 +0500
-@@ -184,6 +184,8 @@
+--- a/settlement/room/main/employment/RoomEmployment.java	2026-12-11 06:30:47.768530700 +0500
++++ b/settlement/room/main/employment/RoomEmployment.java	2026-12-11 06:30:47.769528000 +0500
+@@ -185,6 +185,8 @@
  
  		@Override
  		public void set(int i) {
@@ -11,9 +11,9 @@ diff -ru -U2 a/settlement/room/main/employment/RoomEmployment.java b/settlement/
  			if (prio != i) {
  				prio = i;
 diff -ru -U2 a/settlement/room/main/employment/RoomEmployments.java b/settlement/room/main/employment/RoomEmployments.java
---- a/settlement/room/main/employment/RoomEmployments.java	2026-06-20 09:00:50.000000000 +0500
-+++ b/settlement/room/main/employment/RoomEmployments.java	2026-10-28 22:57:54.146501900 +0500
-@@ -126,6 +126,8 @@
+--- a/settlement/room/main/employment/RoomEmployments.java	2026-12-11 06:30:47.770529500 +0500
++++ b/settlement/room/main/employment/RoomEmployments.java	2026-12-11 06:30:47.771525200 +0500
+@@ -128,6 +128,8 @@
  	}
  	
  	public void setTargets() {
@@ -23,9 +23,9 @@ diff -ru -U2 a/settlement/room/main/employment/RoomEmployments.java b/settlement
  	}
  	
 diff -ru -U2 a/util/gui/slider/GSliderInt.java b/util/gui/slider/GSliderInt.java
---- a/util/gui/slider/GSliderInt.java	2025-11-25 08:18:46.000000000 +0500
-+++ b/util/gui/slider/GSliderInt.java	2026-10-28 22:57:54.153106400 +0500
-@@ -74,7 +74,8 @@
+--- a/util/gui/slider/GSliderInt.java	2026-12-11 06:30:47.772070700 +0500
++++ b/util/gui/slider/GSliderInt.java	2026-12-11 06:30:47.773110800 +0500
+@@ -77,7 +77,8 @@
  						clickSpeed1 += ds;
  						if (clickSpeed1 > 10)
  							clickSpeed1 = 10;
@@ -35,7 +35,7 @@ diff -ru -U2 a/util/gui/slider/GSliderInt.java b/util/gui/slider/GSliderInt.java
  						
  					}else {
  						clickSpeed1 = 0;
-@@ -112,7 +113,8 @@
+@@ -121,7 +122,8 @@
  						clickSpeed2 += ds*2;
  						if (clickSpeed2 > 10)
  							clickSpeed2 = 10;
@@ -46,8 +46,8 @@ diff -ru -U2 a/util/gui/slider/GSliderInt.java b/util/gui/slider/GSliderInt.java
  					}else {
  						clickSpeed2 = 0;
 diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/ModuleEmployment.java
---- a/view/sett/ui/room/ModuleEmployment.java	2026-06-18 19:47:24.000000000 +0500
-+++ b/view/sett/ui/room/ModuleEmployment.java	2026-10-28 22:57:54.146501900 +0500
+--- a/view/sett/ui/room/ModuleEmployment.java	2026-12-11 06:30:47.774106800 +0500
++++ b/view/sett/ui/room/ModuleEmployment.java	2026-12-11 06:30:47.775105900 +0500
 @@ -202,42 +202,48 @@
  				
  				@Override
@@ -175,9 +175,88 @@ diff -ru -U2 a/view/sett/ui/room/ModuleEmployment.java b/view/sett/ui/room/Modul
  					}
  					@Override
  					protected void renAction() {
+diff -ru -U2 a/view/sett/ui/room/priority/Row.java b/view/sett/ui/room/priority/Row.java
+--- a/view/sett/ui/room/priority/Row.java	2026-12-11 06:30:47.779084200 +0500
++++ b/view/sett/ui/room/priority/Row.java	2026-12-11 06:30:47.780086700 +0500
+@@ -90,7 +90,8 @@
+ 			protected void clickA() {
+ 				for (Card c : cards) {
+ 					if (groupFilter.active(c.g)) {
+-						emp.priorities.inc(c.e, 1);
++						if (!sosdet.game.cmd.Employment.groupPriorityInc(emp, c.e, 1)) // SOSDET: a work group's priority is a command (ADR 0002)
++							emp.priorities.inc(c.e, 1);
+ 					}
+ 				}
+ 				super.clickA();
+@@ -108,7 +109,8 @@
+ 			protected void clickA() {
+ 				for (Card c : cards) {
+ 					if (groupFilter.active(c.g)) {
+-						emp.priorities.inc(c.e, -1);
++						if (!sosdet.game.cmd.Employment.groupPriorityInc(emp, c.e, -1)) // SOSDET: a work group's priority is a command (ADR 0002)
++							emp.priorities.inc(c.e, -1);
+ 					}
+ 				}
+ 				super.clickA();
+@@ -136,7 +138,8 @@
+ 		if (dragging != null) {
+ 			if (!MButt.LEFT.isDown()) {
+ 				if (draggingTo != null) {
+-					emp.priorities.set(dragging.e, draggingTo.prio);
++					if (!sosdet.game.cmd.Employment.groupPriority(emp, dragging.e, draggingTo.prio)) // SOSDET: a work group's priority is a command (ADR 0002)
++						emp.priorities.set(dragging.e, draggingTo.prio);
+ 					SETT.ROOMS().employment.setTargets();
+ 				}
+ 				dragging = null;
+diff -ru -U2 a/view/sett/ui/room/priority/Table.java b/view/sett/ui/room/priority/Table.java
+--- a/view/sett/ui/room/priority/Table.java	2026-12-11 06:30:47.781080400 +0500
++++ b/view/sett/ui/room/priority/Table.java	2026-12-11 06:30:47.781080400 +0500
+@@ -66,7 +66,8 @@
+ 							if (fRoom.active(e)) {
+ 								for (FilterEntry<WGROUP> g : filterGroup.all) {
+ 									if (filterGroup.active(g) && e.o.priorities.get(g.o) == prio)
+-										e.o.priorities.inc(g.o, 1);
++										if (!sosdet.game.cmd.Employment.groupPriorityInc(e.o, g.o, 1)) // SOSDET: a work group's priority is a command (ADR 0002)
++											e.o.priorities.inc(g.o, 1);
+ 								}
+ 							}
+ 						}
+@@ -88,7 +89,8 @@
+ 							if (fRoom.active(e)) {
+ 								for (FilterEntry<WGROUP> g : filterGroup.all) {
+ 									if (filterGroup.active(g) && e.o.priorities.get(g.o) == prio)
+-										e.o.priorities.inc(g.o, -1);
++										if (!sosdet.game.cmd.Employment.groupPriorityInc(e.o, g.o, -1)) // SOSDET: a work group's priority is a command (ADR 0002)
++											e.o.priorities.inc(g.o, -1);
+ 								}
+ 							}
+ 						}
+diff -ru -U2 a/view/sett/ui/room/priority/UIWorkPrio.java b/view/sett/ui/room/priority/UIWorkPrio.java
+--- a/view/sett/ui/room/priority/UIWorkPrio.java	2026-12-11 06:30:47.782076700 +0500
++++ b/view/sett/ui/room/priority/UIWorkPrio.java	2026-12-11 06:30:47.783073600 +0500
+@@ -112,7 +112,8 @@
+ 						if (fRoom.active(e)) {
+ 							for (FilterEntry<WGROUP> g : filterGroup.all) {
+ 								if (filterGroup.active(g)) {
+-									e.o.setPrioOnSkill(g.o);
++									if (!sosdet.game.cmd.Employment.prioOnSkill(e.o, g.o)) // SOSDET: priorities from skill are a command (ADR 0002)
++										e.o.setPrioOnSkill(g.o);
+ 								}
+ 							}
+ 						}
+@@ -129,7 +130,8 @@
+ 						if (fRoom.active(e)) {
+ 							for (FilterEntry<WGROUP> g : filterGroup.all) {
+ 								if (filterGroup.active(g)) {
+-									e.o.setPrioOnFullfillment(g.o);
++									if (!sosdet.game.cmd.Employment.prioOnFulfillment(e.o, g.o)) // SOSDET: priorities from fulfillment are a command (ADR 0002)
++										e.o.setPrioOnFullfillment(g.o);
+ 								}
+ 							}
+ 						}
 diff -ru -U2 a/view/sett/ui/room/UIPanelWorkTools.java b/view/sett/ui/room/UIPanelWorkTools.java
---- a/view/sett/ui/room/UIPanelWorkTools.java	2026-02-05 16:12:22.000000000 +0500
-+++ b/view/sett/ui/room/UIPanelWorkTools.java	2026-10-28 22:57:54.147498700 +0500
+--- a/view/sett/ui/room/UIPanelWorkTools.java	2026-12-11 06:30:47.776063100 +0500
++++ b/view/sett/ui/room/UIPanelWorkTools.java	2026-12-11 06:30:47.776063100 +0500
 @@ -79,7 +79,7 @@
  					}
  				});
@@ -208,8 +287,8 @@ diff -ru -U2 a/view/sett/ui/room/UIPanelWorkTools.java b/view/sett/ui/room/UIPan
  							}
  						}
 diff -ru -U2 a/view/sett/ui/room/UIRoomTable.java b/view/sett/ui/room/UIRoomTable.java
---- a/view/sett/ui/room/UIRoomTable.java	2026-01-31 09:04:10.000000000 +0500
-+++ b/view/sett/ui/room/UIRoomTable.java	2026-10-28 22:57:54.147498700 +0500
+--- a/view/sett/ui/room/UIRoomTable.java	2026-12-11 06:30:47.778057700 +0500
++++ b/view/sett/ui/room/UIRoomTable.java	2026-12-11 06:30:47.778057700 +0500
 @@ -346,7 +346,7 @@
  					
  					s.add(e.resource.icon(), 0, 0);
@@ -219,82 +298,3 @@ diff -ru -U2 a/view/sett/ui/room/UIRoomTable.java b/view/sett/ui/room/UIRoomTabl
  					s.pad(8, 4);
  					equip.addGrid(s, i++, 3, 0, 0);
  					
-diff -ru -U2 a/view/sett/ui/room/priority/Row.java b/view/sett/ui/room/priority/Row.java
---- a/view/sett/ui/room/priority/Row.java	2026-06-20 10:30:04.000000000 +0500
-+++ b/view/sett/ui/room/priority/Row.java	2026-10-28 22:57:54.148495800 +0500
-@@ -123,7 +123,8 @@
- 			protected void clickA() {
- 				for (Card c : cardsSmall) {
- 					if (groupFilter.active(c.g)) {
--						emp.priorities.inc(c.e, 1);
-+						if (!sosdet.game.cmd.Employment.groupPriorityInc(emp, c.e, 1)) // SOSDET: a work group's priority is a command (ADR 0002)
-+							emp.priorities.inc(c.e, 1);
- 					}
- 				}
- 				super.clickA();
-@@ -141,7 +142,8 @@
- 			protected void clickA() {
- 				for (Card c : cardsSmall) {
- 					if (groupFilter.active(c.g)) {
--						emp.priorities.inc(c.e, -1);
-+						if (!sosdet.game.cmd.Employment.groupPriorityInc(emp, c.e, -1)) // SOSDET: a work group's priority is a command (ADR 0002)
-+							emp.priorities.inc(c.e, -1);
- 					}
- 				}
- 				super.clickA();
-@@ -179,7 +181,8 @@
- 		if (dragging != null) {
- 			if (!MButt.LEFT.isDown()) {
- 				if (draggingTo != null) {
--					emp.priorities.set(dragging.e, draggingTo.prio);
-+					if (!sosdet.game.cmd.Employment.groupPriority(emp, dragging.e, draggingTo.prio)) // SOSDET: a work group's priority is a command (ADR 0002)
-+						emp.priorities.set(dragging.e, draggingTo.prio);
- 					SETT.ROOMS().employment.setTargets();
- 				}
- 				dragging = null;
-diff -ru -U2 a/view/sett/ui/room/priority/Table.java b/view/sett/ui/room/priority/Table.java
---- a/view/sett/ui/room/priority/Table.java	2026-05-20 09:41:50.000000000 +0500
-+++ b/view/sett/ui/room/priority/Table.java	2026-10-28 22:57:54.148495800 +0500
-@@ -66,7 +66,8 @@
- 							if (fRoom.active(e)) {
- 								for (FilterEntry<WGROUP> g : filterGroup.all) {
- 									if (filterGroup.active(g) && e.o.priorities.get(g.o) == prio)
--										e.o.priorities.inc(g.o, 1);
-+										if (!sosdet.game.cmd.Employment.groupPriorityInc(e.o, g.o, 1)) // SOSDET: a work group's priority is a command (ADR 0002)
-+											e.o.priorities.inc(g.o, 1);
- 								}
- 							}
- 						}
-@@ -88,7 +89,8 @@
- 							if (fRoom.active(e)) {
- 								for (FilterEntry<WGROUP> g : filterGroup.all) {
- 									if (filterGroup.active(g) && e.o.priorities.get(g.o) == prio)
--										e.o.priorities.inc(g.o, -1);
-+										if (!sosdet.game.cmd.Employment.groupPriorityInc(e.o, g.o, -1)) // SOSDET: a work group's priority is a command (ADR 0002)
-+											e.o.priorities.inc(g.o, -1);
- 								}
- 							}
- 						}
-diff -ru -U2 a/view/sett/ui/room/priority/UIWorkPrio.java b/view/sett/ui/room/priority/UIWorkPrio.java
---- a/view/sett/ui/room/priority/UIWorkPrio.java	2026-05-17 09:15:54.000000000 +0500
-+++ b/view/sett/ui/room/priority/UIWorkPrio.java	2026-10-28 22:57:54.148495800 +0500
-@@ -112,7 +112,8 @@
- 						if (fRoom.active(e)) {
- 							for (FilterEntry<WGROUP> g : filterGroup.all) {
- 								if (filterGroup.active(g)) {
--									e.o.setPrioOnSkill(g.o);
-+									if (!sosdet.game.cmd.Employment.prioOnSkill(e.o, g.o)) // SOSDET: priorities from skill are a command (ADR 0002)
-+										e.o.setPrioOnSkill(g.o);
- 								}
- 							}
- 						}
-@@ -129,7 +130,8 @@
- 						if (fRoom.active(e)) {
- 							for (FilterEntry<WGROUP> g : filterGroup.all) {
- 								if (filterGroup.active(g)) {
--									e.o.setPrioOnFullfillment(g.o);
-+									if (!sosdet.game.cmd.Employment.prioOnFulfillment(e.o, g.o)) // SOSDET: priorities from fulfillment are a command (ADR 0002)
-+										e.o.setPrioOnFullfillment(g.o);
- 								}
- 							}
- 						}

@@ -1,6 +1,6 @@
 diff -ru -U2 a/game/battle/Army.java b/game/battle/Army.java
---- a/game/battle/Army.java	2025-11-29 17:20:30.000000000 +0500
-+++ b/game/battle/Army.java	2026-11-18 14:40:21.877689900 +0500
+--- a/game/battle/Army.java	2026-12-11 06:30:47.978474800 +0500
++++ b/game/battle/Army.java	2026-12-11 06:30:47.978474800 +0500
 @@ -63,6 +63,8 @@
  	}
  	
@@ -11,9 +11,9 @@ diff -ru -U2 a/game/battle/Army.java b/game/battle/Army.java
  			throw new RuntimeException();
  		int oi = ordered.indexOf(toBeReplaced);
 diff -ru -U2 a/game/battle/div/DivInfo.java b/game/battle/div/DivInfo.java
---- a/game/battle/div/DivInfo.java	2025-11-22 08:36:34.000000000 +0500
-+++ b/game/battle/div/DivInfo.java	2026-11-18 14:40:21.878686100 +0500
-@@ -52,6 +52,8 @@
+--- a/game/battle/div/DivInfo.java	2026-12-11 06:30:47.979470500 +0500
++++ b/game/battle/div/DivInfo.java	2026-12-11 06:30:47.980470500 +0500
+@@ -53,6 +53,8 @@
  	
  	@Override
  	public void menSet(int am) {
@@ -22,16 +22,16 @@ diff -ru -U2 a/game/battle/div/DivInfo.java b/game/battle/div/DivInfo.java
  		if (div.army() == GAME.ARMIES().player()) {
  			SETT.BATTLE().info.clearTargets();
  			
-@@ -76,6 +78,8 @@
+@@ -77,6 +79,8 @@
  	
  	@Override
  	public void trainingSet(StatTraining e, double d) {
 +		if (sosdet.game.cmd.Military.trainingSet(div, e, d)) // SOSDET: the player's division training is a command (ADR 0002)
 +			return;
- 		trains[e.room.INDEX_TRAINING].setD(d);
+ 		trains[e.room.INDEX_TRAINING] = d;
  	}
  	
-@@ -100,6 +104,8 @@
+@@ -101,6 +105,8 @@
  	
  	@Override
  	public void raceSet(Race race) {
@@ -40,7 +40,7 @@ diff -ru -U2 a/game/battle/div/DivInfo.java b/game/battle/div/DivInfo.java
  		int men = men();
  		menSet(0);
  		raceI = race.index;
-@@ -194,6 +200,8 @@
+@@ -201,6 +207,8 @@
  
  	@Override
  	public void bannerISet(int bannerI) {
@@ -50,8 +50,8 @@ diff -ru -U2 a/game/battle/div/DivInfo.java b/game/battle/div/DivInfo.java
  	}
  
 diff -ru -U2 a/settlement/battle/ArmyTrainingInfo.java b/settlement/battle/ArmyTrainingInfo.java
---- a/settlement/battle/ArmyTrainingInfo.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/battle/ArmyTrainingInfo.java	2026-11-18 14:40:21.882676800 +0500
+--- a/settlement/battle/ArmyTrainingInfo.java	2026-12-11 06:30:47.981468300 +0500
++++ b/settlement/battle/ArmyTrainingInfo.java	2026-12-11 06:30:47.982467200 +0500
 @@ -138,6 +138,8 @@
  	}
  	
@@ -80,8 +80,8 @@ diff -ru -U2 a/settlement/battle/ArmyTrainingInfo.java b/settlement/battle/ArmyT
  					if (am > 0)
  						return div;
 diff -ru -U2 a/settlement/room/military/artillery/ArtilleryInstance.java b/settlement/room/military/artillery/ArtilleryInstance.java
---- a/settlement/room/military/artillery/ArtilleryInstance.java	2025-09-29 07:49:40.000000000 +0500
-+++ b/settlement/room/military/artillery/ArtilleryInstance.java	2026-11-18 14:40:21.878686100 +0500
+--- a/settlement/room/military/artillery/ArtilleryInstance.java	2026-12-11 06:30:47.983464400 +0500
++++ b/settlement/room/military/artillery/ArtilleryInstance.java	2026-12-11 06:30:47.984459900 +0500
 @@ -227,11 +227,15 @@
  	}
  
@@ -99,8 +99,8 @@ diff -ru -U2 a/settlement/room/military/artillery/ArtilleryInstance.java b/settl
  		dTarget = div.index();
  	}
 diff -ru -U2 a/settlement/stats/equip/EquipBattle.java b/settlement/stats/equip/EquipBattle.java
---- a/settlement/stats/equip/EquipBattle.java	2026-04-06 08:51:54.000000000 +0500
-+++ b/settlement/stats/equip/EquipBattle.java	2026-11-18 14:40:21.879683100 +0500
+--- a/settlement/stats/equip/EquipBattle.java	2026-12-11 06:30:47.985456700 +0500
++++ b/settlement/stats/equip/EquipBattle.java	2026-12-11 06:30:47.986457600 +0500
 @@ -117,6 +117,8 @@
  	}
  

@@ -1,6 +1,6 @@
 diff -ru -U2 a/snake2d/util/rnd/RND.java b/snake2d/util/rnd/RND.java
---- a/snake2d/util/rnd/RND.java	2026-10-22 16:10:14.197246800 +0500
-+++ b/snake2d/util/rnd/RND.java	2026-10-22 16:10:14.226245800 +0500
+--- a/snake2d/util/rnd/RND.java	2026-12-11 06:30:46.185272100 +0500
++++ b/snake2d/util/rnd/RND.java	2026-12-11 06:30:46.186269400 +0500
 @@ -20,26 +20,31 @@
  		//seed stuff
  	}

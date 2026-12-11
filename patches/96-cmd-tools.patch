@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/room/main/placement/PlacerItemSingle.java b/settlement/room/main/placement/PlacerItemSingle.java
---- a/settlement/room/main/placement/PlacerItemSingle.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/room/main/placement/PlacerItemSingle.java	2026-12-07 06:37:11.446969800 +0500
+--- a/settlement/room/main/placement/PlacerItemSingle.java	2026-12-11 06:30:48.299907500 +0500
++++ b/settlement/room/main/placement/PlacerItemSingle.java	2026-12-11 06:30:48.300908300 +0500
 @@ -108,6 +108,8 @@
  		FurnisherItem it = group.item(size(), rot());
  		
@@ -11,8 +11,8 @@ diff -ru -U2 a/settlement/room/main/placement/PlacerItemSingle.java b/settlement
  			TBuilding s = blueprint.constructor().mustBeIndoors() ? embryo.structure.get() : null;
  			
 diff -ru -U2 a/settlement/room/main/throne/Placer.java b/settlement/room/main/throne/Placer.java
---- a/settlement/room/main/throne/Placer.java	2025-09-12 16:09:02.000000000 +0500
-+++ b/settlement/room/main/throne/Placer.java	2026-12-07 06:37:11.446969800 +0500
+--- a/settlement/room/main/throne/Placer.java	2026-12-11 06:30:48.301873300 +0500
++++ b/settlement/room/main/throne/Placer.java	2026-12-11 06:30:48.302901100 +0500
 @@ -29,6 +29,8 @@
  	@Override
  	public void place(int tx, int ty, int rx, int ry) {
@@ -23,8 +23,8 @@ diff -ru -U2 a/settlement/room/main/throne/Placer.java b/settlement/room/main/th
  			py = ty;
  			new InstanceConstruction(tx, ty, rot());
 diff -ru -U2 a/view/sett/ui/bottom/Options.java b/view/sett/ui/bottom/Options.java
---- a/view/sett/ui/bottom/Options.java	2026-02-04 10:17:44.000000000 +0500
-+++ b/view/sett/ui/bottom/Options.java	2026-12-07 06:37:11.447968300 +0500
+--- a/view/sett/ui/bottom/Options.java	2026-12-11 06:30:48.303898300 +0500
++++ b/view/sett/ui/bottom/Options.java	2026-12-11 06:30:48.332113700 +0500
 @@ -79,7 +79,8 @@
  				
  				@Override
@@ -36,8 +36,8 @@ diff -ru -U2 a/view/sett/ui/bottom/Options.java b/view/sett/ui/bottom/Options.ja
  			};
  			
 diff -ru -U2 a/view/sett/ui/home/UIHomeAssign.java b/view/sett/ui/home/UIHomeAssign.java
---- a/view/sett/ui/home/UIHomeAssign.java	2026-06-09 11:00:04.000000000 +0500
-+++ b/view/sett/ui/home/UIHomeAssign.java	2026-12-07 06:37:11.447968300 +0500
+--- a/view/sett/ui/home/UIHomeAssign.java	2026-12-11 06:30:48.333109600 +0500
++++ b/view/sett/ui/home/UIHomeAssign.java	2026-12-11 06:30:48.334106900 +0500
 @@ -134,6 +134,8 @@
  
  	@Override
@@ -48,8 +48,8 @@ diff -ru -U2 a/view/sett/ui/home/UIHomeAssign.java b/view/sett/ui/home/UIHomeAss
  	}
  	
 diff -ru -U2 a/view/sett/ui/home/UIHomeOdd.java b/view/sett/ui/home/UIHomeOdd.java
---- a/view/sett/ui/home/UIHomeOdd.java	2026-06-17 10:59:30.000000000 +0500
-+++ b/view/sett/ui/home/UIHomeOdd.java	2026-12-07 06:37:11.447968300 +0500
+--- a/view/sett/ui/home/UIHomeOdd.java	2026-12-11 06:30:48.335104200 +0500
++++ b/view/sett/ui/home/UIHomeOdd.java	2026-12-11 06:30:48.335104200 +0500
 @@ -126,6 +126,8 @@
  			return;
  		
@@ -60,8 +60,8 @@ diff -ru -U2 a/view/sett/ui/home/UIHomeOdd.java b/view/sett/ui/home/UIHomeOdd.ja
  			if (t != null && h.occupants() < h.occupantsMax()) {
  				ENTITY[] ee = SETT.ENTITIES().getAllEnts();
 diff -ru -U2 a/view/sett/ui/room/priority/UIRoomRaceAssign.java b/view/sett/ui/room/priority/UIRoomRaceAssign.java
---- a/view/sett/ui/room/priority/UIRoomRaceAssign.java	2026-06-18 14:39:08.000000000 +0500
-+++ b/view/sett/ui/room/priority/UIRoomRaceAssign.java	2026-12-07 06:37:11.448964100 +0500
+--- a/view/sett/ui/room/priority/UIRoomRaceAssign.java	2026-12-11 06:30:48.337098800 +0500
++++ b/view/sett/ui/room/priority/UIRoomRaceAssign.java	2026-12-11 06:30:48.337098800 +0500
 @@ -139,6 +139,8 @@
  
  	@Override
@@ -72,9 +72,9 @@ diff -ru -U2 a/view/sett/ui/room/priority/UIRoomRaceAssign.java b/view/sett/ui/r
  		if (ins != null && ins.blueprintI().employment() != null) {
  			ins.employees().prefferedSet(data);
 diff -ru -U2 a/view/tool/PlacableMultiTool.java b/view/tool/PlacableMultiTool.java
---- a/view/tool/PlacableMultiTool.java	2025-12-18 09:37:58.000000000 +0500
-+++ b/view/tool/PlacableMultiTool.java	2026-12-07 06:37:11.451927200 +0500
-@@ -280,6 +280,7 @@
+--- a/view/tool/PlacableMultiTool.java	2026-12-11 06:30:48.338092200 +0500
++++ b/view/tool/PlacableMultiTool.java	2026-12-11 06:30:48.339088800 +0500
+@@ -295,6 +295,7 @@
  	void activate(PLACABLE placer, GameWindow window) {
  		hTile.set(window.tile());
  		placable = (PlacableMulti) placer;
@@ -82,12 +82,14 @@ diff -ru -U2 a/view/tool/PlacableMultiTool.java b/view/tool/PlacableMultiTool.ja
  		if (placable.previous != null) {
  			type = placable.previous;
  		}else {
-@@ -310,6 +311,8 @@
+@@ -325,6 +326,10 @@
  	}
  	
- 	private void place() {
-+		if (sosdet.game.cmd.Tools.multiPlace(this, placable, type, a)) // SOSDET: a drag with an area tool is one command, its area included (ADR 0002)
+ 	private void place(boolean isUndo) {
++		if (sosdet.game.cmd.Tools.multiPlace(this, placable, type, a)) { // SOSDET: a drag with an area tool is one command, its area included (ADR 0002)
++			GSound.g().placablePlace.play(true); // SOSDET: the issuer's feedback; the command places, or not, at its step
 +			return;
++		}
  		
  		placable.finishChecking(a);
  		

@@ -1,6 +1,6 @@
 diff -ru -U2 a/view/battle/BattlePanel.java b/view/battle/BattlePanel.java
---- a/view/battle/BattlePanel.java	2026-01-07 09:44:06.000000000 +0500
-+++ b/view/battle/BattlePanel.java	2026-11-19 22:29:38.743896900 +0500
+--- a/view/battle/BattlePanel.java	2026-12-11 06:30:47.707654900 +0500
++++ b/view/battle/BattlePanel.java	2026-12-11 06:30:47.707654900 +0500
 @@ -78,15 +78,22 @@
  		b = new UIPanelTop.Butt(SPRITES.icons().m.sword, 8) {
  			@Override
@@ -102,9 +102,9 @@ diff -ru -U2 a/view/battle/BattlePanel.java b/view/battle/BattlePanel.java
  			if (S.get().developer) {
  				
 diff -ru -U2 a/view/battle/BattlePlacerAttack.java b/view/battle/BattlePlacerAttack.java
---- a/view/battle/BattlePlacerAttack.java	2026-04-15 11:52:00.000000000 +0500
-+++ b/view/battle/BattlePlacerAttack.java	2026-11-19 22:29:38.738909400 +0500
-@@ -168,7 +168,7 @@
+--- a/view/battle/BattlePlacerAttack.java	2026-12-11 06:30:47.708683800 +0500
++++ b/view/battle/BattlePlacerAttack.java	2026-12-11 06:30:47.709679000 +0500
+@@ -173,7 +173,7 @@
  			ENTITY e = ENTITIES().getArroundPoint(w.pixel().x(), w.pixel().y());
  			if (e instanceof Humanoid) {
  				Div d = ((Humanoid) e).division();
@@ -113,7 +113,7 @@ diff -ru -U2 a/view/battle/BattlePlacerAttack.java b/view/battle/BattlePlacerAtt
  					target = d;
  					s.hover(target);
  				}
-@@ -324,7 +324,7 @@
+@@ -337,7 +337,7 @@
  			if (artillery) {
  				for (ArtilleryInstance ins : s.artillery.selection()) {
  					if (ins.testTarget(cx, cy, traj, false) == null)
@@ -122,7 +122,7 @@ diff -ru -U2 a/view/battle/BattlePlacerAttack.java b/view/battle/BattlePlacerAtt
  				}
  			}
  			
-@@ -372,7 +372,7 @@
+@@ -385,7 +385,7 @@
  		boolean set() {
  
  			if (melees || archers || artillery) {
@@ -131,7 +131,7 @@ diff -ru -U2 a/view/battle/BattlePlacerAttack.java b/view/battle/BattlePlacerAtt
  					cx = w.tile().x()*C.TILE_SIZE + C.TILE_SIZEH;
  					cy = w.tile().y()*C.TILE_SIZE + C.TILE_SIZEH;
  					return true;
-@@ -406,7 +406,7 @@
+@@ -419,7 +419,7 @@
  			if (artillery) {
  				for (ArtilleryInstance ins : s.artillery.selection()) {
  					if (ins.testTarget(cx, cy, traj, false) == null)
@@ -140,7 +140,7 @@ diff -ru -U2 a/view/battle/BattlePlacerAttack.java b/view/battle/BattlePlacerAtt
  				}
  			}
  			
-@@ -537,7 +537,7 @@
+@@ -550,7 +550,7 @@
  		void click() {
  			for (ArtilleryInstance ins : s.artillery.selection()) {
  				if (ins.testTarget(w.pixel().x(), w.pixel().y(), traj, false) == null)
@@ -150,10 +150,10 @@ diff -ru -U2 a/view/battle/BattlePlacerAttack.java b/view/battle/BattlePlacerAtt
  		}
  
 diff -ru -U2 a/view/battle/BattlePlacerPlace.java b/view/battle/BattlePlacerPlace.java
---- a/view/battle/BattlePlacerPlace.java	2025-11-24 10:07:00.000000000 +0500
-+++ b/view/battle/BattlePlacerPlace.java	2026-11-19 22:29:38.739906700 +0500
-@@ -48,7 +48,7 @@
- 			GAME.ARMIES().placer.deploy(s.selection(), a.start.x(), w.pixel().x(), a.start.y(), w.pixel().y());
+--- a/view/battle/BattlePlacerPlace.java	2026-12-11 06:30:47.710680700 +0500
++++ b/view/battle/BattlePlacerPlace.java	2026-12-11 06:30:47.711643300 +0500
+@@ -50,7 +50,7 @@
+ 			soundPlace.play(true);
  			if (VIEW.b().state() != null && VIEW.b().state().deploying()) {
  			
 -				GAME.ARMIES().initAndTeleport(s.selection());
@@ -162,8 +162,8 @@ diff -ru -U2 a/view/battle/BattlePlacerPlace.java b/view/battle/BattlePlacerPlac
  
  			}
 diff -ru -U2 a/view/battle/BattlePlacerSpin.java b/view/battle/BattlePlacerSpin.java
---- a/view/battle/BattlePlacerSpin.java	2025-11-19 14:20:18.000000000 +0500
-+++ b/view/battle/BattlePlacerSpin.java	2026-11-19 22:29:38.739906700 +0500
+--- a/view/battle/BattlePlacerSpin.java	2026-12-11 06:30:47.712675600 +0500
++++ b/view/battle/BattlePlacerSpin.java	2026-12-11 06:30:47.712675600 +0500
 @@ -67,7 +67,7 @@
  			}
  			if (VIEW.b().state() != null && VIEW.b().state().deploying()) {
@@ -183,9 +183,9 @@ diff -ru -U2 a/view/battle/BattlePlacerSpin.java b/view/battle/BattlePlacerSpin.
  				else
  					GCOLOR.MAP().BATTLE_OK.bind();
 diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
---- a/view/battle/UISelection.java	2026-06-22 09:50:20.000000000 +0500
-+++ b/view/battle/UISelection.java	2026-11-19 22:29:38.739906700 +0500
-@@ -262,28 +262,28 @@
+--- a/view/battle/UISelection.java	2026-12-11 06:30:47.713670500 +0500
++++ b/view/battle/UISelection.java	2026-12-11 06:30:47.714665800 +0500
+@@ -263,28 +263,28 @@
  	
  	private void loose() {
  		for (Div d : selection.selection())
@@ -219,7 +219,7 @@ diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
  		}
  		
  		
-@@ -404,7 +404,7 @@
+@@ -405,7 +405,7 @@
  				boolean shouldMuster = iMopping < selection.selection().size();
  				for (Div d : selection.selection())
  					if (d.menNrOf() > 0 && d.position().deployed() > 0)
@@ -228,7 +228,7 @@ diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
  			};
  			
  			@Override
-@@ -445,10 +445,10 @@
+@@ -446,10 +446,10 @@
  				
  				boolean charge = ifiresAtWill == 0;
  				for (Div d : selection.selection()) {
@@ -241,7 +241,7 @@ diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
  				}
  			};
  			
-@@ -475,7 +475,7 @@
+@@ -476,7 +476,7 @@
  				
  				boolean charge = ifiresWait == 0;
  				for (Div d : selection.selection()) {
@@ -250,7 +250,7 @@ diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
  				}
  			};
  			
-@@ -497,7 +497,7 @@
+@@ -498,7 +498,7 @@
  					protected void clickA() {
  						for (Div d : selection.selection()) {
  							if (a.stat().div().get(d) > 0)
@@ -259,7 +259,7 @@ diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
  						}
  						VIEW.inters().popup.close();
  					};
-@@ -643,11 +643,11 @@
+@@ -644,11 +644,11 @@
  						boolean shouldMuster = iMustered < selection.allSelected();
  						for (Div d : selection.selection())
  							if (shouldMuster && d.menNrOf() > 0 && d.position().deployed() > 0)
@@ -274,7 +274,7 @@ diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
  						}
  					};
  					
-@@ -660,6 +660,8 @@
+@@ -661,6 +661,8 @@
  						}else {
  							activeSet(true);
  						}
@@ -283,7 +283,7 @@ diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
  					}
  					
  					@Override
-@@ -694,6 +696,32 @@
+@@ -695,6 +697,32 @@
  				
  				});
  			}
@@ -317,8 +317,8 @@ diff -ru -U2 a/view/battle/UISelection.java b/view/battle/UISelection.java
  		}
  		
 diff -ru -U2 a/view/ui/div/UIDivCardBattle.java b/view/ui/div/UIDivCardBattle.java
---- a/view/ui/div/UIDivCardBattle.java	2025-12-09 11:08:06.000000000 +0500
-+++ b/view/ui/div/UIDivCardBattle.java	2026-11-19 22:29:38.740904000 +0500
+--- a/view/ui/div/UIDivCardBattle.java	2026-12-11 06:30:47.715664300 +0500
++++ b/view/ui/div/UIDivCardBattle.java	2026-12-11 06:30:47.715664300 +0500
 @@ -150,6 +150,7 @@
  		OPACITY.unbind();
  		
@@ -349,8 +349,8 @@ diff -ru -U2 a/view/ui/div/UIDivCardBattle.java b/view/ui/div/UIDivCardBattle.ja
  		}
  
 diff -ru -U2 a/view/ui/div/UIDivCardSett.java b/view/ui/div/UIDivCardSett.java
---- a/view/ui/div/UIDivCardSett.java	2026-06-17 10:48:06.000000000 +0500
-+++ b/view/ui/div/UIDivCardSett.java	2026-11-19 22:29:38.740904000 +0500
+--- a/view/ui/div/UIDivCardSett.java	2026-12-11 06:30:47.716660600 +0500
++++ b/view/ui/div/UIDivCardSett.java	2026-12-11 06:30:47.717660600 +0500
 @@ -218,6 +218,7 @@
  		
  		GCOLOR.UI().border().renderFrame(r, body, 0, 1);
