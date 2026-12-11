@@ -324,8 +324,8 @@ diff -ru -U2 a/view/ui/wiki/WIKI.java b/view/ui/wiki/WIKI.java
  	}
  	
 diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
---- a/view/world/ui/army/Army.java	2026-12-11 06:39:21.087714700 +0500
-+++ b/view/world/ui/army/Army.java	2026-12-11 06:39:21.088707900 +0500
+--- a/view/world/ui/army/Army.java	2026-12-11 07:03:19.851978800 +0500
++++ b/view/world/ui/army/Army.java	2026-12-11 07:03:19.971230900 +0500
 @@ -68,6 +68,8 @@
  		@Override
  		public void bannerISet(int bi) {
@@ -344,7 +344,16 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  			army.name.clear().add(text());
  		};
  	};
-@@ -476,6 +480,11 @@
+@@ -222,6 +226,8 @@
+ 					
+ 					@Override
+ 					protected void clickA() {
++						if (!sosdet.Hooks.developerFlag(true)) // SOSDET: a developer shortcut that kills divisions from the UI: none in a session
++							return;
+ 						for (int di = 0; di < army.divs().size(); di++) {
+ 							WDIV div = army.divs().get(di);
+ 							div.resolve(0);
+@@ -476,6 +482,11 @@
  					
  					@Override
  					protected void pick(WArmy a) {
@@ -356,7 +365,7 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  						int off = 0;
  						for (int i = 0; i < selected.length && i < army.divs().size(); i++) {
  							if (selected[i]) {
-@@ -522,6 +531,12 @@
+@@ -522,6 +533,12 @@
  					
  					@Override
  					public void exe() {
@@ -369,7 +378,7 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  						int off = 0;
  						for (int i = 0; i < selected.length; i++) {
  							if (selected[i]) {
-@@ -637,6 +652,12 @@
+@@ -637,6 +654,12 @@
  			GCOLOR.UI().border().render(r, body);
  			ADDiv d = army.divs().get(ii);
  			VIEW.UI().div.world.render(r, body().x1(), body().y1(), 1, d, d.men() > 0, isSelected, isHovered);
@@ -382,7 +391,7 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  			
  			if (dragging && isHovered && clicked != null && clicked != this && !KEYS.MAIN().UNDO.isPressed() && !KEYS.MAIN().MOD.isPressed()) {
  				COLOR.GREEN100.render(r, body().x1()-2, body().x1()+2, body().y1(), body().y2());
-@@ -658,6 +679,10 @@
+@@ -658,6 +681,10 @@
  			GBox b = (GBox) text;
  			ADDiv d = army.divs().get(ii);
  			VIEW.UI().div.world.hover(d, b);
