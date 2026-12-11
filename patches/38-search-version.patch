@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/path/components/FindableData.java b/settlement/path/components/FindableData.java
---- a/settlement/path/components/FindableData.java	2026-02-01 08:24:56.000000000 +0500
-+++ b/settlement/path/components/FindableData.java	2026-12-02 09:13:17.488527000 +0500
+--- a/settlement/path/components/FindableData.java	2026-12-11 06:30:46.509209400 +0500
++++ b/settlement/path/components/FindableData.java	2026-12-11 06:30:46.510202800 +0500
 @@ -20,6 +20,9 @@
  	public final CharSequence name;
  	final INT_OE<SComponent> data;
@@ -100,8 +100,8 @@ diff -ru -U2 a/settlement/path/components/FindableData.java b/settlement/path/co
  				
  				n.checked = true;
 diff -ru -U2 a/settlement/path/components/SCOMPONENTS.java b/settlement/path/components/SCOMPONENTS.java
---- a/settlement/path/components/SCOMPONENTS.java	2025-09-12 10:40:30.000000000 +0500
-+++ b/settlement/path/components/SCOMPONENTS.java	2026-12-02 09:13:17.485539200 +0500
+--- a/settlement/path/components/SCOMPONENTS.java	2026-12-11 06:30:46.511202400 +0500
++++ b/settlement/path/components/SCOMPONENTS.java	2026-12-11 06:30:46.512201000 +0500
 @@ -27,6 +27,9 @@
  	public final SCompFinder pather;
  	
@@ -135,8 +135,8 @@ diff -ru -U2 a/settlement/path/components/SCOMPONENTS.java b/settlement/path/com
  			
  		}
  		
-+		// SOSDET (SyxSpeed plan, stage 2): a pending change to the graph moves its version, before and after
-+		boolean sosdetChange = debug || zero.uping();
++		// SOSDET (SyxSpeed plan, stage 2): a pending change to the graph, on any level, moves its version, before and after
++		boolean sosdetChange = willUpdate();
 +		if (sosdetChange)
 +			sosdetVersion++;
  		for (SComponentLevel l : all)
@@ -145,4 +145,4 @@ diff -ru -U2 a/settlement/path/components/SCOMPONENTS.java b/settlement/path/com
 +			sosdetVersion++;
  	}
  	
- //	public void check() {
+ 	public boolean willUpdate() {

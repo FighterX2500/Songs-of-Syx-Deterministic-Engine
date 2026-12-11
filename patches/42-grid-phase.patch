@@ -1,15 +1,15 @@
 diff -ru -U2 a/settlement/entity/ENTETIES.java b/settlement/entity/ENTETIES.java
---- a/settlement/entity/ENTETIES.java	2026-06-17 18:21:56.000000000 +0500
-+++ b/settlement/entity/ENTETIES.java	2026-12-02 11:20:32.820404200 +0500
-@@ -352,6 +352,7 @@
- 		int s = k == 0 ? 0 : eLastIndex/2;
- 		int l = k == 0 ? eLastIndex : eLastIndex/2;
+--- a/settlement/entity/ENTETIES.java	2026-12-11 06:30:46.738007700 +0500
++++ b/settlement/entity/ENTETIES.java	2026-12-11 06:30:46.739005200 +0500
+@@ -361,6 +361,7 @@
+ 		final int s = k == 0 ?  eLastIndex/2: 0;
+ 		final int l = k == 0 ? eLastIndex : eLastIndex/2;
  		
 +		boolean sosdetPhase = sosdet.Hooks.gridPhase(); // SOSDET (SyxSpeed stage 6b, engine ADR 0005)
  		for (int i = s; i <= l; i++){
  			
  			ENTITY e = ents[i];
-@@ -361,8 +362,13 @@
+@@ -370,8 +371,13 @@
  			if (e.handlerId == -1) {
  				continue;
  			}
@@ -24,7 +24,7 @@ diff -ru -U2 a/settlement/entity/ENTETIES.java b/settlement/entity/ENTETIES.java
  
  	}
  
-@@ -371,6 +377,11 @@
+@@ -380,6 +386,11 @@
  		grid.move(e);
  	}
  	
@@ -37,21 +37,11 @@ diff -ru -U2 a/settlement/entity/ENTETIES.java b/settlement/entity/ENTETIES.java
  		return getAtPoint(coo.x(), coo.y());
  	}
 diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
---- a/settlement/entity/Grid.java	2026-06-17 13:19:18.000000000 +0500
-+++ b/settlement/entity/Grid.java	2026-12-02 11:20:32.823696900 +0500
-@@ -53,7 +53,8 @@
- 		e.gy = (short) ty;
- 		ents[ty][tx] = e;
- 		
--		PATH().finders.entity.report(e, 1);
-+		if (!sosdetQuiet) // SOSDET (stage 6b): the grid phase reports this one
-+			PATH().finders.entity.report(e, 1);
- 	}
+--- a/settlement/entity/Grid.java	2026-12-11 06:30:46.740002500 +0500
++++ b/settlement/entity/Grid.java	2026-12-11 06:30:46.740999900 +0500
+@@ -73,6 +73,164 @@
  	
- 	public void addRaw(ENTITY e) {
-@@ -97,6 +98,157 @@
- 		
- 	}
+ 
  	
 +	// SOSDET (SyxSpeed stage 6b, engine ADR 0005): the grid's phase of the entity loop. In a session the loop moves
 +	// each entity between tile lists as vanilla's move does, but leaves its collision scan: after the loop the step
@@ -69,6 +59,8 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
 +	private settlement.path.components.FindableDataSingle[] sosdetData = new settlement.path.components.FindableDataSingle[1024];
 +	private int[] sosdetFx = new int[1024];
 +	private int[] sosdetFy = new int[1024];
++	/** Per moved entity: it stayed on its tile, so it resolves only its first overlap, as vanilla's move since 71.94. */
++	private boolean[] sosdetStay = new boolean[1024];
 +	/** Per moved entity, from the workers: the five components around the tile it left, then around its new one. */
 +	private settlement.path.components.SComponent[] sosdetComps = new settlement.path.components.SComponent[1024*10];
 +	/** Per entity slot (ENTETIES' order bits of a handler id): 1 + its index in sosdetMoved while reports are held. */
@@ -90,9 +82,11 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
 +			sosdetData = java.util.Arrays.copyOf(sosdetData, sosdetN*2);
 +			sosdetFx = java.util.Arrays.copyOf(sosdetFx, sosdetN*2);
 +			sosdetFy = java.util.Arrays.copyOf(sosdetFy, sosdetN*2);
++			sosdetStay = java.util.Arrays.copyOf(sosdetStay, sosdetN*2);
 +			sosdetComps = java.util.Arrays.copyOf(sosdetComps, sosdetN*2*10);
 +		}
-+		if (e.tc().x() != e.gx || e.tc().y() != e.gy) {
++		sosdetStay[sosdetN] = e.tc().x() == e.gx && e.tc().y() == e.gy;
++		if (!sosdetStay[sosdetN]) {
 +			int fx = e.gx;
 +			int fy = e.gy;
 +			sosdetQuiet = true;
@@ -146,14 +140,17 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
 +			sosdetMoved[i] = null;
 +			ENTITY[] hits = sosdetHits[i % shares];
 +			int end = sosdetFrom[i] + sosdetCount[i];
++			boolean done = false;
 +			for (int k = sosdetFrom[i]; k < end; k++) {
 +				ENTITY c = hits[k];
 +				hits[k] = null;
 +				// a resolution runs both entities' handlers, which can remove or move an entity: checked again here
-+				if (e.isRemoved() || c.isRemoved())
++				if (done || e.isRemoved() || c.isRemoved())
 +					continue;
-+				if (e.body().x1() < c.body().x2() && e.body().x2() > c.body().x1() && e.body().y1() < c.body().y2() && e.body().y2() > c.body().y1())
++				if (e.body().x1() < c.body().x2() && e.body().x2() > c.body().x1() && e.body().y1() < c.body().y2() && e.body().y2() > c.body().y1()) {
 +					resolver.resolveCollision(c, e);
++					done = sosdetStay[i]; // vanilla 71.94's collide returns after the first resolution while the entity is on the grid
++				}
 +			}
 +		}
 +		sosdetN = 0;
@@ -182,7 +179,7 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
 +				int death = 1000;
 +				for (int y = ty1; y <= ty2; y++) {
 +					for (int x = tx1; x <= tx2; x++) {
-+						for (ENTITY c = ents[y][x]; c != null; c = c.next) {
++						for (ENTITY c = ents[y*TWIDTH + x]; c != null; c = c.next) {
 +							if (c != e && x1 < c.body().x2() && x2 > c.body().x1() && y1 < c.body().y2() && y2 > c.body().y1()) {
 +								if (hits == null || h == hits.length)
 +									hits = sosdetHits[share] = hits == null ? new ENTITY[256] : java.util.Arrays.copyOf(hits, h*2);
@@ -204,18 +201,28 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
 +		}
 +	};
 +	
- 	private void collide(ENTITY e) {
- 		int tx = e.tc().x();
- 		int ty = e.tc().y();
-@@ -150,6 +302,7 @@
+ 	private void addInternal(ENTITY e, int tx, int ty, boolean collide) {
+ 		if (collide)
+ 			collide(e, tx, ty);
+@@ -88,7 +246,8 @@
+ 		e.gy = (short) ty;
+ 		ents[id] = e;
+ 		
+-		PATH().finders.entity.report(e, 1);
++		if (!sosdetQuiet) // SOSDET (stage 6b): the grid phase reports this one
++			PATH().finders.entity.report(e, 1);
  	}
+ 
+ 
+@@ -153,6 +312,7 @@
+ 
  	
  	void remove(ENTITY e){
 +		sosdetFlush(e); // SOSDET (stage 6b): the reports the grid phase holds for it come first
  
  		int ty = e.gy;
  		int tx = e.gx;
-@@ -158,7 +311,8 @@
+@@ -163,7 +323,8 @@
  			return;
  		}
  		
@@ -226,8 +233,8 @@ diff -ru -U2 a/settlement/entity/Grid.java b/settlement/entity/Grid.java
  		if (e.next != null) {
  			e.next.prev = e.prev;
 diff -ru -U2 a/settlement/path/finders/SFinderEntity.java b/settlement/path/finders/SFinderEntity.java
---- a/settlement/path/finders/SFinderEntity.java	2025-02-15 12:32:08.000000000 +0500
-+++ b/settlement/path/finders/SFinderEntity.java	2026-12-02 11:20:32.820404200 +0500
+--- a/settlement/path/finders/SFinderEntity.java	2026-12-11 06:30:46.741997200 +0500
++++ b/settlement/path/finders/SFinderEntity.java	2026-12-11 06:30:46.742994500 +0500
 @@ -48,22 +48,28 @@
  	private FindableDataSingle enemies;
  	
