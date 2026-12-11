@@ -12,6 +12,7 @@ import game.faction.diplomacy.deal.DealRegs.DealReg;
 import game.faction.npc.FactionNPC;
 import game.faction.player.Player;
 import game.faction.player.emmi.EmiType;
+import game.faction.player.emmi.Emissaries;
 import game.faction.player.emmi.EmiTypeReg;
 import game.faction.player.emmi.EmiTypeRoy;
 import game.faction.royalty.Royalty;
@@ -39,6 +40,7 @@ public final class Diplomacy {
     static final int EMISSARIES = 8004;
     static final int TRIBUTE_ACCEPT = 8005;
     static final int NPC_STANCE_FOR_TEST = 8006;
+    static final int EMISSARY_AUTO = 8007;
 
     /** The only {@code UIDipMessAction} in V71.44: a vassal asking for its freedom. */
     private static final String VASSAL_REQUEST = "game.events.faction.player.WarMessages$VassalRequest";
@@ -144,6 +146,18 @@ public final class Diplomacy {
                     s.set(f); // as the NPC's court cancels a treaty (Stance.messDown) or an NPC proposes one
                 }
                 return true;
+            }),
+            new Command(EMISSARY_AUTO, "emissaryAuto", r -> {
+                FactionNPC f = Args.npc(r);
+                boolean trust = r.b();
+                boolean on = r.b();
+                if (f == null) {
+                    return false;
+                }
+                Emissaries e = FACTIONS.player().emissaries; // the issuer's own, as each Player saves them
+                (trust ? e.autoTrust : e.autoOpinion).set(f.index(), on);
+                e.setAuto(f); // Court's toggle: the flatterers the new setting needs, placed at once
+                return true;
             }));
 
     private Diplomacy() {
@@ -232,6 +246,18 @@ public final class Diplomacy {
             w.i(factions[i]).i(iterations[i]).i(credits[i]).b(taken[i]);
         }
         Commands.capture(w);
+        return true;
+    }
+
+    /**
+     * Hook in {@code Court}'s auto-emissary toggles (game 71.94): keep a faction's opinion, or its trust, up with
+     * flatterers. The toggle writes world state and places emissaries, so it is a command; the hover's count is read-only.
+     */
+    public static boolean emissaryAuto(FactionNPC f, boolean trust, boolean on) {
+        if (!Commands.capturing()) {
+            return false;
+        }
+        Commands.capture(Args.faction(new CmdWriter(EMISSARY_AUTO), f).b(trust).b(on));
         return true;
     }
 

@@ -67,12 +67,12 @@ public final class GameWorldLoad {
      * The sections the world is in: the map's resources, every faction, the raiders (the world-load spike); the
      * calendar, which the world's events and wars count by; the temporary boosts of regions and factions; and the
      * world's events, without the city's ({@link #EVENTS_KEY}) (SOS-32); and the engine's stores, relations and event
-     * timers of every human but slot 0 (SOS-52); the sieges of the humans' capitals, with vanilla's sieges in WORLD (SOS-92). The market trade between humans (SOS-137: it was missing, so a view's thaw and every resync dropped it). The carved city-states' undo log (SOS-186). The armies stationed at another human's capital (SOS-233). Each human's titles' strength (mod spec §5 Titles). Not the human slots: they are set once, and a resync checks they match.
+     * timers of every human but slot 0; the sieges of the humans' capitals, with vanilla's sieges in WORLD. The market trade between humans (it was missing, so a view's thaw and every resync dropped it). The carved city-states' undo log. The armies stationed at another human's capital. Each human's titles' strength (mod spec §5 Titles). The regional divisions' reserved conscripts (game 71.94). Not the human slots: they are set once, and a resync checks they match.
      */
     public static final List<String> KEYS = Arrays.asList("TIME", "WORLD", "FACTIONS", "RAIDING", "TEMP_EVENTS", "EVENTS",
             GameCityDivs.KEY, GameRelations.KEY, GameEvents.KEY, GameDeals.KEY, GameTariffs.KEY, GameSieges.KEY,
             GameTraded.KEY, GamePassed.KEY, GameCarves.KEY, GameFrozen.KEY, GameBreaks.KEY, GameStations.KEY,
-            GameTitles.KEY, GameDebug.KEY);
+            GameTitles.KEY, GameDebug.KEY, GameReserved.KEY);
     /**
      * True for a section the world save carries: one of {@link #KEYS}, or a section other mods registered (engine ADR
      * 0006), which a world load carries as the engine's own.

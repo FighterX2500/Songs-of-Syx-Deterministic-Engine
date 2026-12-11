@@ -324,6 +324,7 @@ public final class GameReport implements CitySource {
         v[l.slot(Field.TRAINER_UNLOCKED, 0)] = bool(trainerUnlocked(player));
         v[l.slot(Field.PROXIMITY_TOLL, 0)] = RD.DIST().bProximityToll.get(HCLASSES.CITIZEN().get(null));
         v[l.slot(Field.CAPITAL_WALLS, 0)] = capitalWalls();
+        v[l.slot(Field.GUARD_POWER, 0)] = SETT.ROOMS().GUARD.power.get();
         for (int i = 0; i < values.size(); i++) {
             v[l.slot(Field.VALUE, i)] = values.get(i).d.getD(player);
         }

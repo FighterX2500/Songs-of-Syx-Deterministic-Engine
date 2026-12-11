@@ -114,6 +114,7 @@ public final class GameHumans extends Savable {
         world(stations); // the armies stationed at another human's capital (SOS-233)
         world(titles); // each human's titles' strength (mod spec §5 Titles)
         world(debug); // the debug panels' boosters and light test (plan 0024)
+        world(new GameReserved()); // the regional divisions' reserved conscripts (game 71.94)
         cityFirst(stationedDivs); // this city's divisions that hold a stationed ally's soldiers (SOS-234)
         cityFirst(debugCity); // the city's debug flags (plan 0024)
         mods = new GameMods(); // other mods' sections, after the engine's own (engine ADR 0006)

@@ -122,10 +122,16 @@ public enum Field {
     /**
      * The capital's walls on the world map, 0 to 1 in hundredths: its fortification tiles over four times the city's
      * width, as vanilla's {@code RDBuildings.levelWall} counts its own player's (owner, 2026-11-19, batch 13 item 16).
-     * Every PC draws every human's capital from it, its own included. A field of one value at the end: a report saved
-     * before it (a frozen human's) reads 0 ({@link CityReport#fromBytes}).
+     * Every PC draws every human's capital from it, its own included. The first of the trailing one-value fields: a
+     * report saved before it (a frozen human's) reads 0 ({@link CityReport#fromBytes}).
      */
-    CAPITAL_WALLS(Shape.ONE);
+    CAPITAL_WALLS(Shape.ONE),
+    /**
+     * The city guards' power ({@code ROOMS().GUARD.power}), which game 71.94 takes off the capital's share of the
+     * player's offensive power ({@code Player.offensivePower}). A field of one value at the end: a report saved before
+     * it reads 0.
+     */
+    GUARD_POWER(Shape.ONE);
 
     public final Shape shape;
 

@@ -424,7 +424,7 @@ public final class Hooks {
     }
 
     /**
-     * Patch 37, in a verified search: kind 0 find, 1 room find, 2 find to a destination, 3 exists, 4 the nearest cache, 5 the fill cache, 6 a first leg's answer (patch 41); {@code same} when
+     * Patch 37, in a verified search: kind 0 find, 1 room find, 2 find to a destination, 3 exists, 4 the nearest cache, 5 the fill cache (6, a first leg's answer, went with patch 41 and game 71.94); {@code same} when
      * the dense search gave what vanilla's did (component, values, path and components visited).
      */
     public static void compVerified(int kind, boolean same) {
@@ -1985,6 +1985,45 @@ public final class Hooks {
     }
 
     /**
+     * {@code UIProfileBonus}, game 71.94's difficulty editor: true with a session, where the editor neither applies its
+     * changes (a click would change this PC's bonuses only, with no command) nor previews them (the preview flips the
+     * bonuses' switch from the UI). A session's difficulty is set in the lobby (owner, 2026-12-11).
+     */
+    public static boolean bonusEditorLocked() {
+        return Engine.session() != null;
+    }
+
+    /**
+     * {@code PBonusSetting.load}: whether a save's difficulty mode must add its boosts again. Game 71.44 kept the mode's
+     * boosts out of the saved list and re-applied the mode at every load; 71.94 saves them and re-applies nothing, so a
+     * 71.44 campaign would load with the mode's name and without its difficulty (owner, 2026-12-11). True for a mode with
+     * no saved boosts, and for any mode in a save from before 71.45. The save's own values: the same on every PC.
+     */
+    public static boolean oldDifficultyMode(int savedBoosts, String mode) {
+        return oldDifficultyMode(savedBoosts, mode, game.GAME.version());
+    }
+
+    static boolean oldDifficultyMode(int savedBoosts, String mode, int saveVersion) {
+        if (mode.isEmpty()) {
+            return false;
+        }
+        return savedBoosts == 0 || saveVersion < game.VERSION.version(71, 45);
+    }
+
+    /**
+     * {@code WArmyTreaty}, game 71.94's route cost and warning: true when an army of {@code mover} crossing the land of
+     * {@code land} counts as trespassing. Never another human's land (players at peace pass freely, the mod's spec
+     * section 6, Passage; at war it is no trespass either), nor a faction whose stance gives passage ({@link
+     * #noTrespass}). The army's own stances, whichever human is current: the same on every PC.
+     */
+    public static boolean trespasses(game.faction.Faction mover, game.faction.Faction land) {
+        if (land instanceof game.faction.player.Player) {
+            return false;
+        }
+        return !noTrespass(game.faction.diplomacy.DIP.get(mover, land));
+    }
+
+    /**
      * {@code OpsStance.setNewStance}, after it sets the stance: the change between {@code FACTIONS.player()} (the current
      * human in the world part) and {@code npc} is the human's own, so it is no break by the NPC (SOS-227).
      */
@@ -3091,15 +3130,6 @@ public final class Hooks {
     /** True with a session: a path is never handed to the game's own path thread, which answers at no fixed step. */
     public static boolean pathsNow() {
         return Engine.session() != null;
-    }
-
-    /**
-     * Patch 41, a path request with a known destination: true on the simulation thread of a session, where the request
-     * answers from the start's top component and its first leg becomes a path job (SyxSpeed stage 6a, ADR 0005).
-     */
-    public static boolean firstLegLater() {
-        Session s = Engine.session();
-        return s != null && s.streams.isSimulationThread();
     }
 
     /**
