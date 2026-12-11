@@ -641,7 +641,7 @@ diff -ru -U2 a/game/faction/player/PBonusSetting.java b/game/faction/player/PBon
 -		boostsAll.clear();
 -		boostsAdd.clear();
 -		boostsMul.clear();
-+		ArrayListGrower<ParseValue> loaded = new ArrayListGrower<>(); // SOSDET: read first, compared below (SOS-69)
++		ArrayListGrower<ParseValue> loaded = new ArrayListGrower<>(); // SOSDET: read first, compared below
  		int am = file.i();
  		
 -		for (int i = 0; i < am; i++) {
