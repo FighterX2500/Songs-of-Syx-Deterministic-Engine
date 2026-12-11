@@ -75,13 +75,13 @@ public final class GameInputs implements Consumer<CityReport> {
             addSoldier = WDivStoredAll.class.getMethod("add", Induvidual.class, Div.class);
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException("SOSDET: no WDivStoredAll.add(Induvidual, Div): patch 96-cmd-world is not"
-                    + " applied to this game (SOSDET supports Songs of Syx V71, build 71.44)", e);
+                    + " applied to this game (SOSDET supports Songs of Syx V71, build 71.94)", e);
         }
         try {
             tell = Invador.class.getMethod("tell", int.class, int.class, int.class, int.class);
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException("SOSDET: no Invador.tell(int, int, int, int): patch 14-report-reads is not"
-                    + " applied to this game (SOSDET supports Songs of Syx V71, build 71.44)", e);
+                    + " applied to this game (SOSDET supports Songs of Syx V71, build 71.94)", e);
         }
     }
 

@@ -217,9 +217,9 @@ final class RigHumans {
                 if (d < 6 || d > 15) {
                     continue;
                 }
-                snake2d.PathTile route = WORLD.PATH().path(xs[i], ys[i], xs[j], ys[j]);
+                snake2d.pathing.PathTile route = WORLD.PATH().path(xs[i], ys[i], xs[j], ys[j]);
                 double walked = 0;
-                for (snake2d.PathTile p = route; p != null && p.getParent() != null; p = p.getParent()) {
+                for (snake2d.pathing.PathTile p = route; p != null && p.getParent() != null; p = p.getParent()) {
                     walked += Math.hypot(p.x() - p.getParent().x(), p.y() - p.getParent().y());
                 }
                 b.append(first ? "" : ",").append(String.format(Locale.ROOT,

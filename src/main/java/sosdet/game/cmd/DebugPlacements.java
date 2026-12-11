@@ -40,7 +40,7 @@ import world.WORLD;
  */
 final class DebugPlacements {
 
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     /** A button's own click and its per-frame state refresh ({@code ClickableAbs}, protected): the option buttons. */
     private static final Method CLICK_A = method(CLICKABLE.ClickableAbs.class, "clickA");
     private static final Method REN_ACTION = method(CLICKABLE.ClickableAbs.class, "renAction");

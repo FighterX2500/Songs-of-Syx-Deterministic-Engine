@@ -382,7 +382,7 @@ public final class Events {
         try {
             return Class.forName(name, false, Events.class.getClassLoader());
         } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("SOSDET: no game class " + name + " (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no game class " + name + " (V71.94 expected)", e);
         }
     }
 
@@ -413,7 +413,7 @@ public final class Events {
             f.setAccessible(true);
             return f;
         } catch (NoSuchFieldException e) {
-            throw new IllegalStateException("SOSDET: no field " + c.getName() + "." + name + " (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no field " + c.getName() + "." + name + " (V71.94 expected)", e);
         }
     }
 
@@ -423,7 +423,7 @@ public final class Events {
             m.setAccessible(true);
             return m;
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("SOSDET: no method " + c.getName() + "." + name + " (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no method " + c.getName() + "." + name + " (V71.94 expected)", e);
         }
     }
 
@@ -433,7 +433,7 @@ public final class Events {
                 return o;
             }
         }
-        throw new IllegalStateException("SOSDET: no constant " + c.getName() + "." + name + " (V71.44 expected)");
+        throw new IllegalStateException("SOSDET: no constant " + c.getName() + "." + name + " (V71.94 expected)");
     }
 
     private static Constructor<?> constructor(Class<?> c, Class<?>... params) {
@@ -442,7 +442,7 @@ public final class Events {
             k.setAccessible(true);
             return k;
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("SOSDET: no constructor of " + c.getName() + " (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no constructor of " + c.getName() + " (V71.94 expected)", e);
         }
     }
 

@@ -26,7 +26,7 @@ import util.keymap.RMAPS;
  */
 final class GameSoldiers {
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Method STATS_COUNT = method(STATS.class, "count");
     private static final Field DATA_SAVER = field(DataO.class, "saver");
     private static final Field DATA_LOADER = field(DataO.class, "loader");

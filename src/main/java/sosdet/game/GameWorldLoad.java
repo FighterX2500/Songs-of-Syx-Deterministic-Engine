@@ -84,7 +84,7 @@ public final class GameWorldLoad {
     /** Saved and loaded with only the world's events ({@link StepParts#worldEvent}): the city's are each PC's own. */
     private static final String EVENTS_KEY = "EVENTS";
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Field SMAP = field(GameSaver.class, "smap");
     private static final Method SECTION_LOAD = method(Savable.class, "load", FileGetter.class);
     private static final Method SECTION_SAVE = method(Savable.class, "save", FilePutter.class);

@@ -109,7 +109,7 @@ public final class WorldActions {
                 int x = -1;
                 int y = -1;
                 double best = Double.MAX_VALUE;
-                for (snake2d.PathTile p = world.WORLD.PATH().path(w.ctx(), w.cty(), to.cx(), to.cy()); p != null; p = p.getParent()) {
+                for (snake2d.pathing.PathTile p = world.WORLD.PATH().path(w.ctx(), w.cty(), to.cx(), to.cy()); p != null; p = p.getParent()) {
                     double d = Math.hypot(p.x() - to.cx(), p.y() - to.cy());
                     if (d >= 2 && d < best) {
                         best = d;
@@ -1823,7 +1823,7 @@ public final class WorldActions {
             int before = RD.DIST().capitolDist(f);
             capitol.setShort(f.realm(), (short) other.index());
             int moved = RD.DIST().capitolDist(f);
-            snake2d.PathTile path = WORLD.PATH().path(FACTIONS.player().cx(), FACTIONS.player().cy(), f.cx(), f.cy(),
+            snake2d.pathing.PathTile path = WORLD.PATH().path(FACTIONS.player().cx(), FACTIONS.player().cy(), f.cx(), f.cy(),
                     world.map.pathing.WRegFinder.Treaty.DUMMY);
             int truth = path == null ? 0 : (int) path.getValue();
             capitol.setShort(f.realm(), real);
@@ -1944,7 +1944,7 @@ public final class WorldActions {
                 }
                 s.append(" || ").append(FACTIONS.getByIndex(hs[i]).name).append(" to ").append(FACTIONS.getByIndex(hs[j]).name)
                         .append(String.format(java.util.Locale.ROOT, ": %.1f tiles", Math.hypot(a.cx() - b.cx(), a.cy() - b.cy())));
-                snake2d.PathTile t = world.WORLD.PATH().path(a.cx(), a.cy(), b.cx(), b.cy(),
+                snake2d.pathing.PathTile t = world.WORLD.PATH().path(a.cx(), a.cy(), b.cx(), b.cy(),
                         world.map.pathing.WRegFinder.Treaty.DUMMY);
                 if (t == null) {
                     s.append(", no path");
@@ -1955,7 +1955,7 @@ public final class WorldActions {
                 StringBuilder land = new StringBuilder();
                 String last = "";
                 int n = 0;
-                for (snake2d.PathTile p = t; p != null; p = p.getParent()) {
+                for (snake2d.pathing.PathTile p = t; p != null; p = p.getParent()) {
                     if (n++ % 5 == 0) {
                         way.append(' ').append(p.x()).append(',').append(p.y());
                     }
@@ -2152,9 +2152,9 @@ public final class WorldActions {
             b.append(c).append(" | ").append(sosdet.game.GameCarve.describe(reg));
             for (int i : c.linkedRegions()) {
                 Region o = WORLD.REGIONS().getByIndex(i);
-                snake2d.PathTile t = WORLD.PATH().path(o.cx(), o.cy(), reg.cx(), reg.cy());
+                snake2d.pathing.PathTile t = WORLD.PATH().path(o.cx(), o.cy(), reg.cx(), reg.cy());
                 int steps = 0;
-                for (snake2d.PathTile p = t; p != null; p = p.getParent()) {
+                for (snake2d.pathing.PathTile p = t; p != null; p = p.getParent()) {
                     steps++;
                 }
                 b.append(" | from region ").append(i).append(" (").append(o.cx()).append(',').append(o.cy()).append("): ")

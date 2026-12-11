@@ -8,8 +8,8 @@ import game.faction.FACTIONS;
 import game.faction.Faction;
 import game.faction.npc.FactionNPC;
 import game.faction.player.Player;
-import snake2d.PathTile;
-import snake2d.PathUtilOnline.Flooder;
+import snake2d.pathing.PathTile;
+import snake2d.pathing.PathUtilOnline.Flooder;
 import snake2d.util.datatypes.DIR;
 import snake2d.util.datatypes.Rec;
 import snake2d.util.sets.Bitsmap2D;
@@ -52,7 +52,7 @@ public final class GameCarve {
      */
     static final double TOWN_GAP = 6;
 
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Field DIR_BITS = field(WDirMap.class, "m");
     private static final Method DIR_ADD = method(WDirMap.class, "add", int.class, int.class, DIR.class);
     private static final Method MAKE_ROAD = method(WTRAV.class, "makeRoad", PathTile.class);

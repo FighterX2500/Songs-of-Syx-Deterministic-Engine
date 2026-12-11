@@ -28,7 +28,7 @@ import world.entity.army.WArmy;
  */
 public final class GameAssault {
 
-    private static final String VERSION = " (patch 15; V71, build 71.44)";
+    private static final String VERSION = " (patch 15; V71, build 71.94)";
 
     private GameAssault() {
     }

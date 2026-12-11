@@ -104,8 +104,11 @@ public enum Field {
     BOOST_CLP(Shape.BOOST),
     /** {@code RAID_SECURITY} on the city's population class, as raiders' ransom reads it. */
     RAID_SECURITY(Shape.ONE),
-    /** Whether the city may build barracks ({@code BARRACKS.reqs.passes}): a raider takes interest only then. */
-    BARRACKS_UNLOCKED(Shape.ONE),
+    /**
+     * Whether the city may build any military training room ({@code ROOM_M_TRAINER.ALL()}'s {@code reqs.passes}): a
+     * raider takes interest only then. Before game 71.94 it was the barracks alone; the slot and shape are the same.
+     */
+    TRAINER_UNLOCKED(Shape.ONE),
     /** The proximity toll boost on the city's citizens, as the toll on the player's trade reads it. */
     PROXIMITY_TOLL(Shape.ONE),
     // A8: data-driven values

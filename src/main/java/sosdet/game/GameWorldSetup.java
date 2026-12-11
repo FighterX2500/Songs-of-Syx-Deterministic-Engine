@@ -30,7 +30,7 @@ import world.map.road.WTRAV;
  */
 public final class GameWorldSetup {
 
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Field HUMANS_X = field(world.WorldGen.class, "sosdetX");
     private static final Field HUMANS_Y = field(world.WorldGen.class, "sosdetY");
     private static final Method BANNER_SAVE = method(FBanner.class, "save", FilePutter.class);
@@ -411,7 +411,7 @@ public final class GameWorldSetup {
         WORLD.RD().saver().clear();
         WORLD.GEN().playerX = tx;
         WORLD.GEN().playerY = ty;
-        WORLD.OVERLAY().regNames.active.set(false);
+        WORLD.OVERLAY().regSymbols.active.set(false);
         WORLD.BUILDINGS().saver().generate(NO_PRINT);
         WORLD.REGIONS().saver().generate(NO_PRINT);
         WORLD.ROADS().saver().generate(NO_PRINT);
@@ -420,7 +420,7 @@ public final class GameWorldSetup {
         WORLD.RD().saver().generate(NO_PRINT);
         WORLD.MINIMAP().repaint();
         WORLD.initBeforePlay();
-        WORLD.OVERLAY().regNames.active.set(true);
+        WORLD.OVERLAY().regSymbols.active.set(true);
     }
 
     /** {@code StageFinish}'s start: the NPCs primed, the armies, the host's city at its capital. */

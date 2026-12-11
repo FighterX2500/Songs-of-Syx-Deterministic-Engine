@@ -41,7 +41,7 @@ public final class GameHumans extends Savable {
     static final String KEY = "SOSDET_HUMANS";
     /** 2: each slot's retired flag (SOS-66). A version 1 section is read too: none of its humans is retired. */
     private static final int VERSION = 3;
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
 
     private static final Field SELF = field(FACTIONS.class, "self");
     private static final Field HUMANS = field(FACTIONS.class, "sosdetHumans");

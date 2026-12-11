@@ -104,7 +104,7 @@ public final class CopyActions {
             k.setAccessible(true);
             print = k.newInstance(room, room.mX(), room.mY());
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("SOSDET rig: no SavedPrint(Room, int, int) (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET rig: no SavedPrint(Room, int, int) (V71.94 expected)", e);
         }
         SETT.ROOMS().copy.savedPlacer.place(print);
         PlacableFixed p = current("printplace " + key);
@@ -141,7 +141,7 @@ public final class CopyActions {
             f.setAccessible(true);
             second = (PlacableFixed) f.get(ui);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("SOSDET rig: no UICopier.second (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET rig: no UICopier.second (V71.94 expected)", e);
         }
         second.rotSet(rot);
         COORDINATE c = centre(room, b, rot);

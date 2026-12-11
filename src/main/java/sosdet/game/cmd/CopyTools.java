@@ -336,7 +336,7 @@ public final class CopyTools {
         try {
             return Class.forName(JSON_VALUE_CLASS, false, Json.class.getClassLoader());
         } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("SOSDET: no class " + JSON_VALUE_CLASS + " (game V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no class " + JSON_VALUE_CLASS + " (game V71.94 expected)", e);
         }
     }
 
@@ -347,7 +347,7 @@ public final class CopyTools {
             k.setAccessible(true);
             return k;
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("SOSDET: no constructor of " + c.getName() + " (game V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no constructor of " + c.getName() + " (game V71.94 expected)", e);
         }
     }
 

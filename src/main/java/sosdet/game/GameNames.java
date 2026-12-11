@@ -18,7 +18,7 @@ import world.region.pop.RDRace;
  */
 public final class GameNames {
 
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Field CURSOR = field("i");
     private static final Field ALL = field("all");
 

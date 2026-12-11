@@ -937,7 +937,7 @@ public final class HumanDeals {
         try {
             return (Boolean) TRADE_REACHES.invoke(RD.DIST(), human(slot));
         } catch (IllegalAccessException e) {
-            throw new IllegalStateException("SOSDET: cannot call RDDistance.sosdetTradeReaches (V71, build 71.44)", e);
+            throw new IllegalStateException("SOSDET: cannot call RDDistance.sosdetTradeReaches (V71, build 71.94)", e);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("SOSDET: RDDistance.sosdetTradeReaches failed", e.getCause());
         }
@@ -947,7 +947,7 @@ public final class HumanDeals {
         try {
             return RDDistance.class.getMethod("sosdetTradeReaches", Faction.class);
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("SOSDET: no method RDDistance.sosdetTradeReaches in this game build (patch 98; V71, build 71.44)", e);
+            throw new IllegalStateException("SOSDET: no method RDDistance.sosdetTradeReaches in this game build (patch 98; V71, build 71.94)", e);
         }
     }
 }

@@ -52,7 +52,7 @@ public final class Debug {
     static final int WORLD_ID = 9100;
     static final int CITY_ID = 9101;
 
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     /** The button's click action ({@code ClickableAbs.clickAction}, protected): where the panel's map holds the entry. */
     private static final Field CLICK_ACTION = field(CLICKABLE.ClickableAbs.class, "clickAction");
     /** The light's source of its time of day ({@code Light.time}, package-private), which the light test replaces. */

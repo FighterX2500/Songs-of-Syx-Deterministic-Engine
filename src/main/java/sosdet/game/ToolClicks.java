@@ -17,7 +17,7 @@ import view.tool.ToolPlacer;
  */
 public final class ToolClicks {
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Field MANAGER_CURRENT = field(ToolManager.class, "current");
     private static final Field PLACER_CURRENT = field(ToolPlacer.class, "current");
     /** The point tools, and whether each takes a pixel (the simple tool) or a tile. */

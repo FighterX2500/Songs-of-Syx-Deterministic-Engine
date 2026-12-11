@@ -23,7 +23,7 @@ import sosdet.game.cmd.DebugBook;
 public final class GameDebugCity extends Savable {
 
     static final String KEY = "SOSDET_DEBUG_CITY";
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Field COMP_DEBUG = field(SCOMPONENTS.class, "debug");
     private static final Field CRIMINAL = field(AIModules.class, "criminal");
     private static final Field CRIME_DEBUG = field(AIModule_Crime.class, "debug");

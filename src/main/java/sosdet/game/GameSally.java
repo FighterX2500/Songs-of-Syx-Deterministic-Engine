@@ -10,7 +10,7 @@ import game.faction.diplomacy.DIP;
 import game.faction.player.Player;
 import init.trade.TR;
 import init.trade.TRADE_TYPE;
-import snake2d.PathTile;
+import snake2d.pathing.PathTile;
 import snake2d.util.datatypes.DIR;
 import sosdet.game.cmd.Args;
 import sosdet.game.station.StationBook;
@@ -29,7 +29,7 @@ import world.region.RD;
 public final class GameSally {
 
     private static final String ATTACK = "settlement.battle.invasion.Attack";
-    private static final String BUILD = " (patch 99; V71, build 71.44)";
+    private static final String BUILD = " (patch 99; V71, build 71.94)";
 
     private GameSally() {
     }

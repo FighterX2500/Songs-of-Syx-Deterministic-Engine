@@ -406,7 +406,7 @@ public final class Sieges {
         try {
             SALLY_OUT.invoke(WORLD.BATTLES(), f.capitolRegion());
         } catch (IllegalAccessException e) {
-            throw new IllegalStateException("SOSDET: cannot call WBattles.sosdetSally (V71, build 71.44)", e);
+            throw new IllegalStateException("SOSDET: cannot call WBattles.sosdetSally (V71, build 71.94)", e);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("SOSDET: WBattles.sosdetSally failed", e.getCause());
         }
@@ -417,7 +417,7 @@ public final class Sieges {
         try {
             return WBattles.class.getMethod("sosdetSally", Region.class);
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("SOSDET: no method WBattles.sosdetSally in this game build (patch 15; V71, build 71.44)", e);
+            throw new IllegalStateException("SOSDET: no method WBattles.sosdetSally in this game build (patch 15; V71, build 71.94)", e);
         }
     }
 
