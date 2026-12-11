@@ -103,6 +103,8 @@ Status: **done** (hooked, with its command id), **to do**, or why it needs no co
 | diplomacy | `game.faction.player.emmi.EmiType` `set(Object, int)` | D | done: 8004 emissaries |
 | diplomacy | `game.faction.diplomacy.UpVassal$MOverlord` Accept | D | done: 8005 tributeAccept, patch 15-humans (SOS-46: the click paid at once, outside the step) |
 | diplomacy | `game.faction.npc.NPCRequest` `expire()` | D | done: 8002 requestExpire |
+| diplomacy | `view.world.ui.faction.Court` auto-emissary toggles (game 71.94: `Emissaries.autoOpinion`, `autoTrust`, `setAuto`) | D | done: 8007 emissaryAuto, patch 96-cmd-world; the hover's needed count sets and restores the flatterers through the raw slot (98-world-fixes), so it sends nothing |
+| profile | `view.ui.profile.UIProfileBonus` apply (game 71.94: the in-game difficulty editor) | none | not a command: locked in a session (`Hooks.bonusEditorLocked`, patch 67-read-only-ui); a session's difficulty is the lobby's |
 | events | `game.events.killer.EventKiller` `setSuspect(int)` | D | done: 9003 killerSuspect, at the call site in Messenger (EventKiller is not menu-safe) |
 | events | `RaidingCurrent` `setAllyFight()` | D | done: 9002 raiderAllyHelp, at the call site in MessAlly |
 

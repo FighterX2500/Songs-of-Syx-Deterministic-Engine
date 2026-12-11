@@ -1,39 +1,18 @@
 diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/path/components/finder/SCompFinder.java
---- a/settlement/path/components/finder/SCompFinder.java	2026-06-27 10:02:42.000000000 +0500
-+++ b/settlement/path/components/finder/SCompFinder.java	2026-12-02 07:24:27.317103200 +0500
-@@ -48,6 +48,22 @@
+--- a/settlement/path/components/finder/SCompFinder.java	2026-12-11 06:30:46.447212800 +0500
++++ b/settlement/path/components/finder/SCompFinder.java	2026-12-11 06:30:46.448209000 +0500
+@@ -48,6 +48,10 @@
  		}
  	};
- 	private final PathUtilOnline p;
-+	// SOSDET (SyxSpeed plan, stage 1): the component searches run on flat arrays (sosdet.game.CompHeap), halby's dense
-+	// search from SyxSpeed. They visit the same components in the same order, with the same values, as the flooder's
-+	// searches below, which stay as they were: a search the dense way can't do (a component with no index, a retired
-+	// component met) runs the vanilla way from its start. The last level's result is a dense node or a flooder tile.
-+	private final sosdet.game.CompHeap dense = new sosdet.game.CompHeap();
-+	private PathTile lastTile;
-+	private int lastDense = -1;
-+	// the rig's verify switch (Hooks.compVerify): every 8th search runs both ways and the results are compared
-+	private int verifyTick;
-+	private int vPolled;
-+	private int dPolled;
-+	private SComponent[] snap = new SComponent[64];
-+	private float snapVal, snapVal2;
-+	// SOSDET (SyxSpeed plan, stage 2): halby's search caches, exact (sosdet.game.NearestCache, FillCache)
+ 	private final Pathing1D f;
++	// SOSDET (SyxSpeed plan, stage 2): halby's search caches, exact (sosdet.game.NearestCache, FillCache), on vanilla's
++	// own component search since game 71.94
 +	private final sosdet.game.NearestCache nearest = new sosdet.game.NearestCache();
 +	private final sosdet.game.FillCache fillCache = new sosdet.game.FillCache();
  	
- 	public SCompFinder(PathUtilOnline p){
- 		this(SETT.PATH().comps, p);
-@@ -120,7 +136,7 @@
- 		}
- 
- 		while(f.hasMore()) {
--			PathTile t = f.pollSmallest();
-+			PathTile t = f.pollSmallest(); vPolled++; // SOSDET: counted for the verify switch
- 			SComponent c = l.get(t);
- 
- 			if (fi.isInComponent(c, t.getValue2())) {
-@@ -146,7 +162,39 @@
+ 	public SCompFinder(SCOMPONENTS comps, PathUtilOnline bla){
+ 		this.comps = comps;
+@@ -142,7 +146,39 @@
  	}
  	
  	public SCompPath fill(int startX, int startY, int maxDistance) {
@@ -74,45 +53,7 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  	}
  	
  	public SCompPath fill(ArrayCooShort starts, int maxDistance) {
-@@ -182,7 +230,7 @@
- 		
- 		for (int i = ss.level().level()-1; i >= 0; i--) {
- 			f.init(comps.all.get(i));
--			if (!exists(startX, startY, f, maxDistance, comps.all.get(i)))
-+			if (!lvExists(startX, startY, f, maxDistance, comps.all.get(i)))
- 				return false;
- 		}
- 		return true;
-@@ -199,7 +247,7 @@
- 		f.pushSloppy(start.centreX(), start.centreY(), 0);
- 		
- 		while(f.hasMore()) {
--			PathTile t = f.pollSmallest();
-+			PathTile t = f.pollSmallest(); vPolled++; // SOSDET: counted for the verify switch
- 			SComponent c = l.get(t);
- 
- 			if (fi.isInComponent(c, t.getValue2())) {
-@@ -228,7 +276,7 @@
- 	
- 	public SCompPath find(int startX, int startY, SCompPatherFinder f, int maxDistance) {
- 		
--		PathTile t = null;
-+		boolean found = false;
- 		
- 		SComponent ss = comps.zero.get(startX, startY);
- 		
-@@ -237,38 +285,70 @@
- 		}
- 		
- 		if (ss.superComp() == null) {
--			t = find(startX, startY, f, maxDistance, comps.zero, checkers[1], checkers[0]);
--			if (t == null) {
-+			found = lvFind(startX, startY, f, maxDistance, comps.zero, checkers[1], checkers[0]);
-+			if (!found) {
- 				return null;
- 			}
--			res.set(t, comps.zero, checker);
-+			setRes();
+@@ -240,20 +276,52 @@
  			return res;
  		}
  		
@@ -133,10 +74,10 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
 +				nc.replay(f, checkers[1]);
 +				if (hit == 2)
 +					return null;
-+				found = lvFind(startX, startY, f, maxDistance, comps.zero, checkers[1], checkers[0]);
-+				if (!found)
++				t = find(startX, startY, f, maxDistance, comps.zero, checkers[1], checkers[0]);
++				if (t == null)
 +					return null;
-+				setRes();
++				res.set(t, comps.zero, checker);
 +				return res;
 +			}
 +			nc.startUpper(verify);
@@ -154,164 +95,19 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		checkers[(ss.level().level())&1].isSetAndSet(ss);
  		
  		for (int i = ss.level().level()-1; i >= 0; i--) {
--			t = find(startX, startY, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
--			if (t == null) {
--				
 +			if (nc != null && i == 1)
 +				nc.beginRecord(checkers[1]);
-+			found = lvFind(startX, startY, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
+ 			t = find(startX, startY, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
 +			if (nc != null && i == 1)
-+				nc.endRecord(found);
-+			if (!found) {
++				nc.endRecord(t != null);
+ 			if (t == null) {
+-				
 +				if (nc != null && i > 1)
 +					nc.abort();
  				return null;
  			}
  		}
--		res.set(t, comps.zero, checker);
-+		setRes();
- 		return res;
- 	}
- 	
- 	public SCompPath find(RoomInstance startRoom, SCompPatherFinder f, int maxDistance) {
- 		
--		PathTile t = null;
-+		boolean found = false;
- 		
- 		SComponent ss = comps.zero.get(startRoom.mX(), startRoom.mY());
- 		
-@@ -277,11 +357,11 @@
- 		}
- 		
- 		if (ss.superComp() == null) {
--			t = find(startRoom, f, maxDistance, comps.zero, checkers[1], checkers[0]);
--			if (t == null) {
-+			found = lvFindRoom(startRoom, f, maxDistance, comps.zero, checkers[1], checkers[0]);
-+			if (!found) {
- 				return null;
- 			}
--			res.set(t, comps.zero, checker);
-+			setRes();
- 			return res;
- 		}
- 		
-@@ -296,19 +376,19 @@
- 		checkers[(ss.level().level())&1].isSetAndSet(ss);
- 		
- 		for (int i = ss.level().level()-1; i >= 0; i--) {
--			t = find(startRoom, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
--			if (t == null) {
-+			found = lvFindRoom(startRoom, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
-+			if (!found) {
- 
- 				return null;
- 			}
- 		}
--		res.set(t, comps.zero, checker);
-+		setRes();
- 		return res;
- 	}
- 	
- 	public SComponent get(int startX, int startY, SCompPatherFinder f, int maxDistance) {
- 		
--		PathTile t = null;
-+		boolean found = false;
- 		
- 		SComponent ss = comps.zero.get(startX, startY);
- 		
-@@ -317,11 +397,11 @@
- 		}
- 		
- 		if (ss.superComp() == null) {
--			t = find(startX, startY, f, maxDistance, comps.zero, checkers[1], checkers[0]);
--			if (t == null) {
-+			found = lvFind(startX, startY, f, maxDistance, comps.zero, checkers[1], checkers[0]);
-+			if (!found) {
- 				return null;
- 			}
--			return comps.zero.get(t);
-+			return lastComp();
- 		}
- 		
- 		while(ss.superComp() != null)
-@@ -335,18 +415,18 @@
- 		checkers[(ss.level().level())&1].isSetAndSet(ss);
- 		
- 		for (int i = ss.level().level()-1; i >= 0; i--) {
--			t = find(startX, startY, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
--			if (t == null) {
-+			found = lvFind(startX, startY, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
-+			if (!found) {
- 				
- 				return null;
- 			}
- 		}
--		return comps.zero.get(t);
-+		return lastComp();
- 	}
- 	
- 	public SCompPath find(int startX, int startY, SCompPatherFinder f, int maxDistance, int gridSize) {
- 		
--		PathTile t = null;
-+		boolean found = false;
- 		
- 		SComponent ss = comps.zero.get(startX, startY);
- 		if (ss == null) {
-@@ -354,11 +434,11 @@
- 		}
- 		
- 		if (ss.superComp() == null) {
--			t = find(startX, startY, f, maxDistance, comps.zero, checkers[1], checkers[0]);
--			if (t == null) {
-+			found = lvFind(startX, startY, f, maxDistance, comps.zero, checkers[1], checkers[0]);
-+			if (!found) {
- 				return null;
- 			}
--			res.set(t, comps.zero, checker);
-+			setRes();
- 			return res;
- 		}
- 		
-@@ -367,18 +447,18 @@
- 			ss = ss.superComp();
- 		
- 		
--		t = find(startX, startY, f, maxDistance, ss.level(), checkerDummy, checkers[ss.level().level()&1]);
--		if (t == null) {
-+		found = lvFind(startX, startY, f, maxDistance, ss.level(), checkerDummy, checkers[ss.level().level()&1]);
-+		if (!found) {
- 			return null;
- 		}
- 		
- 		for (int i = ss.level().level()-1; i >= 0; i--) {
--			t = find(startX, startY, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
--			if (t == null) {
-+			found = lvFind(startX, startY, f, maxDistance, comps.all.get(i), checkers[(i+1)&1], checkers[i&1]);
-+			if (!found) {
- 				return null;
- 			}
- 		}
--		res.set(t, comps.zero, checker);
-+		setRes();
- 		return res;
- 	}
- 	
-@@ -408,7 +488,7 @@
- 		boolean canCross = false;
- 		PathTile best = null;
- 		while(f.hasMore()) {
--			PathTile t = f.pollSmallest();
-+			PathTile t = f.pollSmallest(); vPolled++; // SOSDET: counted for the verify switch
- 			final SComponent c = l.get(t);
- 			if (c == null)
- 				throw new RuntimeException(l + " " + l.level());
-@@ -495,11 +575,13 @@
- 		boolean canCross = false;
- 		PathTile best = null;
- 		while(f.hasMore()) {
--			PathTile t = f.pollSmallest();
-+			PathTile t = f.pollSmallest(); vPolled++; // SOSDET: counted for the verify switch
- 			SComponent c = l.get(t);
+@@ -493,6 +561,8 @@
  			
  			if (fi.isInComponent(c, t.getValue2())) {
  				mark(t, l, marker);
@@ -320,437 +116,45 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  				if (best == null)
  					best = t;
  				if (l.level() == 0) {
-@@ -546,6 +628,360 @@
- 		
- 	}
- 	
-+	// SOSDET (SyxSpeed plan, stage 1): the dense searches. Each mirrors the flooder search of the same name above it,
-+	// line by line; halby's versions are SyxSpeed's SCompFinder.denseFind (2026-11-25 build, line 1357), denseFindRoom
-+	// (1628), denseFindDest (1508) and existsDense (409). -2: this search can't be done the dense way.
-+
-+	private boolean lvFind(int startX, int startY, SCompPatherFinder fi, int maxDistance, SComponentLevel l, BOOLEANO<SComponent> checker, SComponentChecker marker) {
-+		if (sosdet.Hooks.compVerify() && (++verifyTick & 7) == 0) {
-+			int r = denseFind(startX, startY, fi, maxDistance, l, checker, marker, false);
-+			int n = snapshot(r);
-+			int dp = dPolled;
-+			vPolled = 0;
-+			PathTile t = find(startX, startY, fi, maxDistance, l, checker, marker);
-+			if (r != -2)
-+				sosdet.Hooks.compVerified(0, same(r, n, t, l, true) && dp == vPolled);
-+			lastDense = -1;
-+			lastTile = t;
-+			return t != null;
-+		}
-+		int r = denseFind(startX, startY, fi, maxDistance, l, checker, marker, true);
-+		if (r != -2) {
-+			lastTile = null;
-+			lastDense = r;
-+			return r >= 0;
-+		}
-+		nearest.restartRecord(); // the dense try's marks are dropped: vanilla's search marks afresh
-+		lastDense = -1;
-+		lastTile = find(startX, startY, fi, maxDistance, l, checker, marker);
-+		return lastTile != null;
-+	}
-+
-+	private boolean lvFindRoom(RoomInstance startRoom, SCompPatherFinder fi, int maxDistance, SComponentLevel l, BOOLEANO<SComponent> checker, SComponentChecker marker) {
-+		if (sosdet.Hooks.compVerify() && (++verifyTick & 7) == 0) {
-+			int r = denseFindRoom(startRoom, fi, maxDistance, l, checker, marker, false);
-+			int n = snapshot(r);
-+			int dp = dPolled;
-+			vPolled = 0;
-+			PathTile t = find(startRoom, fi, maxDistance, l, checker, marker);
-+			if (r != -2)
-+				sosdet.Hooks.compVerified(1, same(r, n, t, l, true) && dp == vPolled);
-+			lastDense = -1;
-+			lastTile = t;
-+			return t != null;
-+		}
-+		int r = denseFindRoom(startRoom, fi, maxDistance, l, checker, marker, true);
-+		if (r != -2) {
-+			lastTile = null;
-+			lastDense = r;
-+			return r >= 0;
-+		}
-+		lastDense = -1;
-+		lastTile = find(startRoom, fi, maxDistance, l, checker, marker);
-+		return lastTile != null;
-+	}
-+
-+	private boolean lvFindDest(int startX, int startY, int destX, int destY, SComponentLevel l, BOOLEANO<SComponent> checker) {
-+		if (sosdet.Hooks.compVerify() && (++verifyTick & 7) == 0) {
-+			int r = denseFindDest(startX, startY, destX, destY, l, checker, false);
-+			int n = snapshot(r);
-+			int dp = dPolled;
-+			vPolled = 0;
-+			PathTile t = findDest(startX, startY, destX, destY, l, checker);
-+			if (r != -2)
-+				sosdet.Hooks.compVerified(2, same(r, n, t, l, false) && dp == vPolled);
-+			lastDense = -1;
-+			lastTile = t;
-+			return t != null;
-+		}
-+		int r = denseFindDest(startX, startY, destX, destY, l, checker, true);
-+		if (r != -2) {
-+			lastTile = null;
-+			lastDense = r;
-+			return r >= 0;
-+		}
-+		lastDense = -1;
-+		lastTile = findDest(startX, startY, destX, destY, l, checker);
-+		return lastTile != null;
-+	}
-+
-+	private boolean lvExists(int startX, int startY, SCompPatherExister fi, int maxDistance, SComponentLevel l) {
-+		if (sosdet.Hooks.compVerify() && (++verifyTick & 7) == 0) {
-+			int r = existsDense(startX, startY, fi, maxDistance, l);
-+			int dp = dPolled;
-+			fi.init(l);
-+			vPolled = 0;
-+			boolean v = exists(startX, startY, fi, maxDistance, l);
-+			if (r != -2)
-+				sosdet.Hooks.compVerified(3, v == (r == 1) && dp == vPolled);
-+			return v;
-+		}
-+		int r = existsDense(startX, startY, fi, maxDistance, l);
-+		if (r != -2)
-+			return r == 1;
-+		fi.init(l); // the dense try may have fed the exister; vanilla starts it afresh
-+		return exists(startX, startY, fi, maxDistance, l);
-+	}
-+
-+	private void setRes() {
-+		if (lastTile != null)
-+			res.set(lastTile, comps.zero, checker);
-+		else
-+			res.setDense(lastDense, checker);
-+	}
-+
-+	private SComponent lastComp() {
-+		return lastTile != null ? comps.zero.get(lastTile) : (SComponent) dense.comp(lastDense);
-+	}
-+
-+	private void markDense(int node, SComponentChecker marker) {
-+		for (int i = node; i >= 0; i = dense.parent(i))
-+			mark((SComponent) dense.comp(i), marker);
-+	}
-+
-+	private int denseFind(int startX, int startY, SCompPatherFinder fi, int maxDistance, SComponentLevel l, BOOLEANO<SComponent> checker, SComponentChecker marker, boolean live) {
-+		final SComponent start = l.get(startX, startY);
-+		if (start == null)
-+			return -1;
-+		maxDistance += l.size()*2;
-+		if (maxDistance < 0)
-+			maxDistance = Integer.MAX_VALUE;
-+		if (live)
-+			marker.init();
-+		sosdet.game.CompHeap d = dense;
-+		if (!d.begin(l.componentsMax(), start.index(), start))
-+			return -2;
-+		dPolled = 0;
-+		double v = 0;
-+		boolean canCross = false;
-+		int best = -1;
-+		while (d.size() > 0) {
-+			int cur = d.poll();
-+			dPolled++;
-+			SComponent c = (SComponent) d.comp(cur);
-+			float cv2 = d.val2(cur);
-+			if (fi.isInComponent(c, cv2)) {
-+				if (live)
-+					markDense(cur, marker);
-+				if (live && nearest.upper())
-+					nearest.hit(c, cv2); // SOSDET (stage 2)
-+				if (best < 0)
-+					best = cur;
-+				if (l.level() == 0)
-+					return best;
-+			}
-+			if (cv2 > maxDistance) {
-+				v = cv2;
-+				continue;
-+			}
-+			if (c.superComp() != null && !checker.is(c.superComp()))
-+				continue;
-+			double cv = d.val(cur);
-+			SComponentEdge e = c.edgefirst();
-+			while(e != null) {
-+				SComponent to = e.to();
-+				double cost = e.cost2();
-+				double dist = e.distance();
-+				e = e.next();
-+				if (!fi.canCross(to)) {
-+					canCross = true;
-+					continue;
-+				}
-+				if (to.retired() || to.index() < 0)
-+					return -2; // vanilla checks such a component against the level's map
-+				if (d.pushSmaller(to, to.index(), cv+cost, cur))
-+					d.val2(to.index(), cv2+dist);
-+			}
-+		}
-+		if (best >= 0)
-+			return best;
-+		if (live && !canCross && !SETT.PATH().willUpdate() && maxDistance > v)
-+			GAME.Notify("nono " + maxDistance + " " + v + " " + startX + " " + startY + " " + l.level() + " " + fi + " " + checker.is(start) + " " + fi.canCross(start));
-+		return -1;
-+	}
-+
-+	private int denseFindRoom(RoomInstance startRoom, SCompPatherFinder fi, int maxDistance, SComponentLevel l, BOOLEANO<SComponent> checker, SComponentChecker marker, boolean live) {
-+		final SComponent start = l.get(startRoom.mX(), startRoom.mY());
-+		if (start == null)
-+			return -1;
-+		maxDistance += l.size()*2;
-+		if (maxDistance < 0)
-+			maxDistance = Integer.MAX_VALUE;
-+		rBounds.setDim(l.size());
-+		if (live)
-+			marker.init();
-+		sosdet.game.CompHeap d = dense;
-+		if (!d.begin(l.componentsMax(), start.index(), start))
-+			return -2;
-+		dPolled = 0;
-+		double v = 0;
-+		boolean canCross = false;
-+		int best = -1;
-+		while (d.size() > 0) {
-+			int cur = d.poll();
-+			dPolled++;
-+			final SComponent c = (SComponent) d.comp(cur);
-+			float cv2 = d.val2(cur);
-+			boolean inRoom = false;
-+			if (cv2 == 0) {
-+				rBounds.moveX1Y1(c.centreX()&~(l.size()-1), c.centreY()&~(l.size()-1));
-+				if (c == start || rBounds.touches(startRoom.body()))
-+					inRoom = true;
-+			}
-+			if (fi.isInComponent(c, cv2)) {
-+				if (live)
-+					markDense(cur, marker);
-+				if (best < 0)
-+					best = cur;
-+				if (l.level() == 0)
-+					return best;
-+			}
-+			if (cv2 > maxDistance) {
-+				v = cv2;
-+				continue;
-+			}
-+			if (c.superComp() != null && !checker.is(c.superComp()))
-+				continue;
-+			double cv = d.val(cur);
-+			SComponentEdge e = c.edgefirst();
-+			while(e != null) {
-+				SComponent to = e.to();
-+				double cost = e.cost2();
-+				double dist = e.distance();
-+				if (inRoom) {
-+					rBounds.moveX1Y1(to.centreX()&~(l.size()-1), to.centreY()&~(l.size()-1));
-+					if (rBounds.touches(startRoom)) {
-+						cost = 0;
-+						dist = 0;
-+					}
-+				}
-+				e = e.next();
-+				if (!fi.canCross(to)) {
-+					canCross = true;
-+					continue;
-+				}
-+				if (to.retired() || to.index() < 0)
-+					return -2; // vanilla finds the component on its centre tile; a retired one may not be there
-+				if (d.pushSmaller(to, to.index(), cv+cost, cur))
-+					d.val2(to.index(), cv2+dist);
-+			}
-+		}
-+		if (best >= 0)
-+			return best;
-+		if (live && !canCross && !SETT.PATH().willUpdate() && maxDistance > v)
-+			GAME.Notify("nono " + maxDistance + " " + v + " " + startRoom.mX() + " " + startRoom.mY() + " " + l.level() + " " + fi + " " + checker.is(start) + " " + fi.canCross(start));
-+		return -1;
-+	}
-+
-+	private int denseFindDest(int startX, int startY, int destX, int destY, SComponentLevel l, BOOLEANO<SComponent> checker, boolean live) {
-+		final SComponent start = l.get(startX, startY);
-+		if (start == null)
-+			return -1;
-+		sosdet.game.CompHeap d = dense;
-+		if (!d.begin(l.componentsMax(), start.index(), start))
-+			return -2;
-+		dPolled = 0;
-+		int v = 0;
-+		// SOSDET (stage 1b): the destination's five components looked up once (halby's destStencilHoist): c.is(x, y, d)
-+		// is c.level().get(x+dx, y+dy) == c, and every component this search meets is on level l
+@@ -641,6 +711,11 @@
+ 		f.init(this);
+ 		f.pushSloppy(start.index(), 0);
+ 		int v = 0;
++		// SOSDET (SyxSpeed stage 1b): the destination's five components looked up once (halby's destStencilHoist):
++		// c.is(x, y, d) is c.level().get(x+dx, y+dy) == c, and every component this search meets is on level l
 +		final SComponent hd0 = l.get(destX, destY, dirs[0]), hd1 = l.get(destX, destY, dirs[1]), hd2 = l.get(destX, destY, dirs[2]),
 +				hd3 = l.get(destX, destY, dirs[3]), hd4 = l.get(destX, destY, dirs[4]);
-+		while (d.size() > 0) {
-+			int cur = d.poll();
-+			dPolled++;
-+			SComponent c = (SComponent) d.comp(cur);
-+			if (c.retired())
-+				return -2; // vanilla finds the component on its centre tile; a retired one may not be there
-+			v++;
-+			if (c == hd0 || c == hd1 || c == hd2 || c == hd3 || c == hd4) {
-+				if (live) {
-+					this.checker.init();
-+					markDense(cur, this.checker);
-+				}
-+				return cur;
-+			}
-+			if (c.superComp() != null && !checker.is(c.superComp()))
-+				continue;
-+			double cv = d.val(cur);
-+			SComponentEdge e = c.edgefirst();
-+			while(e != null) {
-+				SComponent to = e.to();
-+				double cost = e.cost2();
-+				e = e.next();
-+				if (to.index() < 0)
-+					return -2;
-+				d.pushSmaller(to, to.index(), cv+cost, cur);
-+			}
-+		}
-+		if (live && !SETT.PATH().willUpdate())
-+			GAME.Notify("nono " + v + " " + startX + " " + startY + " " + l.level() + " " + checker.is(start.superComp()) + " " + (l.get(destX, destY) != null ? checker.is(l.get(destX, destY).superComp()) : false) + " " + destX + " " + destY);
-+		return -1;
-+	}
-+
-+	/** 1 found, 0 not found, -2 the dense way can't do it. */
-+	private int existsDense(int startX, int startY, SCompPatherExister fi, int maxDistance, SComponentLevel l) {
-+		SComponent start = l.get(startX, startY);
-+		if (start == null)
-+			return 0;
-+		sosdet.game.CompHeap d = dense;
-+		if (!d.begin(l.componentsMax(), start.index(), start))
-+			return -2;
-+		dPolled = 0;
-+		while (d.size() > 0) {
-+			int cur = d.poll();
-+			dPolled++;
-+			SComponent c = (SComponent) d.comp(cur);
-+			if (c.retired())
-+				return -2;
-+			// vanilla passes the tile's second value, which this search never sets; every exister ignores it
-+			if (fi.isInComponent(c, 0))
-+				return 1;
-+			float cv = d.val(cur);
-+			if (cv > maxDistance)
-+				continue;
-+			SComponentEdge e = c.edgefirst();
-+			while(e != null) {
-+				SComponent to = e.to();
-+				double dist = e.distance();
-+				e = e.next();
-+				if (!fi.canCross(to) || to.index() < 0)
-+					return -2; // vanilla never steps past an edge it can't cross
-+				d.pushSmaller(to, to.index(), cv + dist, cur);
-+			}
-+		}
-+		return 0;
-+	}
-+
-+	private int snapshot(int r) {
-+		if (r < 0)
-+			return 0;
-+		snapVal = dense.val(r);
-+		snapVal2 = dense.val2(r);
-+		int n = 0;
-+		for (int i = r; i >= 0; i = dense.parent(i)) {
-+			if (n == snap.length)
-+				snap = java.util.Arrays.copyOf(snap, n * 2);
-+			snap[n++] = (SComponent) dense.comp(i);
-+		}
-+		return n;
-+	}
-+
-+	private boolean same(int r, int n, PathTile t, SComponentLevel l, boolean cmpVal2) {
-+		if (r < 0 || t == null)
-+			return r < 0 && t == null;
-+		if (Float.floatToIntBits(t.getValue()) != Float.floatToIntBits(snapVal))
-+			return false;
-+		if (cmpVal2 && Float.floatToIntBits(t.getValue2()) != Float.floatToIntBits(snapVal2))
-+			return false;
-+		int k = 0;
-+		for (PathTile p = t; p != null; p = p.getParent()) {
-+			if (k >= n || snap[k] != l.get(p.x(), p.y()))
-+				return false;
-+			k++;
-+		}
-+		return k == n;
-+	}
-+
- 	private void debug(SComponent from, SComponent to) {
- 		System.err.println(to.level().level());
- 		System.err.println(to.centreX() + " " + to.retired() + " " + to.centreY() + " " + (to == to.level().get(to.centreX(), to.centreY())));
-@@ -580,7 +1016,7 @@
- 			return null;
- 		
- 		
--		PathTile t = null;
-+		boolean found = false;
- 		
- 		SComponent ss = comps.zero.get(startX, startY);
- 		if (ss == null) {
-@@ -588,11 +1024,11 @@
- 		}
- 		
- 		if (ss.superComp() == null) {
--			t = findDest(startX, startY, destX, destY, comps.zero, checker);
--			if (t == null) {
-+			found = lvFindDest(startX, startY, destX, destY, comps.zero, checker);
-+			if (!found) {
- 				return null;
- 			}
--			res.set(t, comps.zero, checker);
-+			setRes();
- 			return res;
- 		}
- 		
-@@ -603,12 +1039,12 @@
- 		checker.isSetAndSet(ss);
- 		
- 		for (int i = ss.level().level()-1; i >= 0; i--) {
--			t = findDest(startX, startY, destX, destY, comps.all.get(i), checker);
--			if (t == null) {
-+			found = lvFindDest(startX, startY, destX, destY, comps.all.get(i), checker);
-+			if (!found) {
- 				return null;
- 			}
- 		}
--		res.set(t, comps.zero, checker);
-+		setRes();
- 		
- 		
- 		return res;
-@@ -622,6 +1058,19 @@
- 		DIR.W
- 	};
- 	
-+	/**
-+	 * SOSDET (SyxSpeed stage 6a): the test findDest makes first, alone: the start's top component holds a tile at the
-+	 * destination. A path request answers with it and leaves the search to the step's end (ADR 0005).
-+	 */
-+	public boolean sosdetReachable(int startX, int startY, int destX, int destY) {
-+		SComponent s = PATH().comps.zero.get(startX, startY);
-+		if (s == null)
-+			return false;
-+		while(s.superComp() != null)
-+			s = s.superComp();
-+		return testDest(s, destX, destY);
-+	}
-+	
- 	private boolean testDest(SComponent s, int destX, int destY) {
- 		for (DIR d : dirs) {
- 			SComponent de = PATH().comps.zero.get(destX, destY, d);
-@@ -649,7 +1098,7 @@
- 		f.pushSloppy(start.centreX(), start.centreY(), 0);
- 		int v = 0;
++		final boolean verify = sosdet.Hooks.compVerify();
  		while(f.hasMore()) {
--			PathTile t = f.pollSmallest();
-+			PathTile t = f.pollSmallest(); vPolled++; // SOSDET: counted for the verify switch
- 			SComponent c = l.get(t);
- 			//for filthy threads
- 			if (c == null) {
-@@ -708,6 +1157,10 @@
+ 			PTile1D t = f.pollSmallest();
+ 			SComponent c = l.getByIndex(t.index);
+@@ -651,13 +726,18 @@
+ 			}
+ 				
+ 			v++;
+-			for (DIR d : dirs) {
+-				if (c.is(destX, destY, d)) {
+-					mark(t, l);
+-					PTile1D res = t;
+-					f.done();
+-					return res;
+-				}
++			boolean at = c == hd0 || c == hd1 || c == hd2 || c == hd3 || c == hd4;
++			if (verify) { // the rig's check: vanilla's own test, as it asks it
++				boolean vanilla = false;
++				for (int di = 0; di < dirs.length; di++)
++					vanilla |= c.is(destX, destY, dirs[di]);
++				sosdet.Hooks.compVerified(2, at == vanilla);
++			}
++			if (at) {
++				mark(t, l);
++				PTile1D res = t;
++				f.done();
++				return res;
+ 			}
+ 			
+ 			if (c.superComp() != null && !checker.is(c.superComp()))
+@@ -701,6 +781,10 @@
  	}
  	
  	private void mark(SComponent c, SComponentChecker checker) {
@@ -761,19 +165,3 @@ diff -ru -U2 a/settlement/path/components/finder/SCompFinder.java b/settlement/p
  		checker.isSetAndSet(c);
  		SComponentEdge e = c.edgefirst();
  		while(e != null) {
-@@ -781,6 +1234,15 @@
- 			}
- 		}
- 		
-+		// SOSDET (SyxSpeed plan, stage 1): set from a dense search's node, as set() is from a flooder tile
-+		private void setDense(int node, SComponentChecker checker) {
-+			distance = dense.val(node);
-+			this.checker = checker;
-+			path.clearSoft();
-+			for (int i = node; i >= 0; i = dense.parent(i))
-+				path.add((SComponent) dense.comp(i));
-+		}
-+
- 		@Override
- 		public LIST<SComponent> path() {
- 			return path;

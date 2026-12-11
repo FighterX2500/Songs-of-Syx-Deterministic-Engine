@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/environment/SettEnvMap.java b/settlement/environment/SettEnvMap.java
---- a/settlement/environment/SettEnvMap.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/environment/SettEnvMap.java	2026-10-24 20:18:27.066875300 +0500
+--- a/settlement/environment/SettEnvMap.java	2026-12-11 06:30:46.977583900 +0500
++++ b/settlement/environment/SettEnvMap.java	2026-12-11 06:30:46.977583900 +0500
 @@ -397,7 +397,7 @@
  		}
  
@@ -20,8 +20,8 @@ diff -ru -U2 a/settlement/environment/SettEnvMap.java b/settlement/environment/S
  			
  			Room r = SETT.ROOMS().map.get(tx, ty);
 diff -ru -U2 a/settlement/overlay/Addable.java b/settlement/overlay/Addable.java
---- a/settlement/overlay/Addable.java	2026-04-15 07:33:02.000000000 +0500
-+++ b/settlement/overlay/Addable.java	2026-10-24 20:18:27.067877100 +0500
+--- a/settlement/overlay/Addable.java	2026-12-11 06:30:46.978581700 +0500
++++ b/settlement/overlay/Addable.java	2026-12-11 06:30:46.979578900 +0500
 @@ -176,7 +176,7 @@
  		if (VIEW.s().getWindow().zoomout() >= 3 && SETT.TERRAIN().get(it.tile()).miniDepth() > 0)
  			return false;
@@ -41,9 +41,9 @@ diff -ru -U2 a/settlement/overlay/Addable.java b/settlement/overlay/Addable.java
  		
  		TerrainTile tt = SETT.TERRAIN().get(it.tile());
 diff -ru -U2 a/settlement/room/food/farm/Constructor.java b/settlement/room/food/farm/Constructor.java
---- a/settlement/room/food/farm/Constructor.java	2026-05-02 08:16:54.000000000 +0500
-+++ b/settlement/room/food/farm/Constructor.java	2026-10-24 20:18:27.067877100 +0500
-@@ -194,7 +194,7 @@
+--- a/settlement/room/food/farm/Constructor.java	2026-12-11 06:30:46.980575300 +0500
++++ b/settlement/room/food/farm/Constructor.java	2026-12-11 06:30:46.981577500 +0500
+@@ -195,7 +195,7 @@
  			d = CLAMP.d(d, 0, 1);
  			d*=d;
  			renderUnder(d, r, it, false);
@@ -53,8 +53,8 @@ diff -ru -U2 a/settlement/room/food/farm/Constructor.java b/settlement/room/food
  				w = CLAMP.d(w, 0, 1);
  				if (w > 0) {
 diff -ru -U2 a/settlement/room/food/fish/Constructor.java b/settlement/room/food/fish/Constructor.java
---- a/settlement/room/food/fish/Constructor.java	2026-06-17 10:48:06.000000000 +0500
-+++ b/settlement/room/food/fish/Constructor.java	2026-10-24 20:18:27.068874700 +0500
+--- a/settlement/room/food/fish/Constructor.java	2026-12-11 06:30:46.982570900 +0500
++++ b/settlement/room/food/fish/Constructor.java	2026-12-11 06:30:46.982570900 +0500
 @@ -384,7 +384,7 @@
  		@Override
  		public boolean render(Renderer r, RenderIterator it) {
@@ -65,8 +65,8 @@ diff -ru -U2 a/settlement/room/food/fish/Constructor.java b/settlement/room/food
  				double d = SETT.TERRAIN().WATER.fishAmount.get(it.tile())/(double)SETT.TERRAIN().WATER.fishAmount.max();
  				if (d == 0)
 diff -ru -U2 a/settlement/room/food/orchard/Constructor.java b/settlement/room/food/orchard/Constructor.java
---- a/settlement/room/food/orchard/Constructor.java	2026-02-13 11:18:54.000000000 +0500
-+++ b/settlement/room/food/orchard/Constructor.java	2026-10-24 20:18:27.068874700 +0500
+--- a/settlement/room/food/orchard/Constructor.java	2026-12-11 06:30:46.983568400 +0500
++++ b/settlement/room/food/orchard/Constructor.java	2026-12-11 06:30:46.984565700 +0500
 @@ -425,7 +425,7 @@
  			double d = fertility(it.tx(), it.ty()); 
  			d*=d;
@@ -77,8 +77,8 @@ diff -ru -U2 a/settlement/room/food/orchard/Constructor.java b/settlement/room/f
  				w = CLAMP.d(w, 0, 1);
  				if (w > 0) {
 diff -ru -U2 a/settlement/room/food/pasture/ConstructorOutdoor.java b/settlement/room/food/pasture/ConstructorOutdoor.java
---- a/settlement/room/food/pasture/ConstructorOutdoor.java	2026-02-12 14:31:02.000000000 +0500
-+++ b/settlement/room/food/pasture/ConstructorOutdoor.java	2026-10-24 20:18:27.069876400 +0500
+--- a/settlement/room/food/pasture/ConstructorOutdoor.java	2026-12-11 06:30:46.985568400 +0500
++++ b/settlement/room/food/pasture/ConstructorOutdoor.java	2026-12-11 06:30:46.985568400 +0500
 @@ -86,7 +86,7 @@
  			
  			@Override
@@ -98,8 +98,8 @@ diff -ru -U2 a/settlement/room/food/pasture/ConstructorOutdoor.java b/settlement
  				w = CLAMP.d(w, 0, 1);
  				if (w > 0) {
 diff -ru -U2 a/settlement/room/industry/woodcutter/Constructor.java b/settlement/room/industry/woodcutter/Constructor.java
---- a/settlement/room/industry/woodcutter/Constructor.java	2026-06-14 11:19:02.000000000 +0500
-+++ b/settlement/room/industry/woodcutter/Constructor.java	2026-10-24 20:18:27.069876400 +0500
+--- a/settlement/room/industry/woodcutter/Constructor.java	2026-12-11 06:30:46.986561500 +0500
++++ b/settlement/room/industry/woodcutter/Constructor.java	2026-12-11 06:30:46.987555900 +0500
 @@ -453,7 +453,7 @@
  		@Override
  		public void renderBelow(Renderer r, RenderIterator it) {
@@ -110,8 +110,8 @@ diff -ru -U2 a/settlement/room/industry/woodcutter/Constructor.java b/settlement
  				w = CLAMP.d(w, 0, 1);
  				w*=w;
 diff -ru -U2 a/settlement/room/law/stockade/Constructor.java b/settlement/room/law/stockade/Constructor.java
---- a/settlement/room/law/stockade/Constructor.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/room/law/stockade/Constructor.java	2026-10-24 20:18:27.070875400 +0500
+--- a/settlement/room/law/stockade/Constructor.java	2026-12-11 06:30:46.988554200 +0500
++++ b/settlement/room/law/stockade/Constructor.java	2026-12-11 06:30:46.989553500 +0500
 @@ -125,7 +125,7 @@
  			
  			@Override
@@ -122,8 +122,8 @@ diff -ru -U2 a/settlement/room/law/stockade/Constructor.java b/settlement/room/l
  						for (DIR d : DIR.ORTHO) {
  							if (it.get(rx, ry, d) == null && UtilWallPlacability.wallCanBe.is(tx, ty, d) && SETT.ROOMS().placement.placer.placerDoor.isPlacable(tx+d.x(), ty+d.y(), null, null) == null) {
 diff -ru -U2 a/settlement/tilemap/floor/Snow.java b/settlement/tilemap/floor/Snow.java
---- a/settlement/tilemap/floor/Snow.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/settlement/tilemap/floor/Snow.java	2026-10-24 20:18:27.070875400 +0500
+--- a/settlement/tilemap/floor/Snow.java	2026-12-11 06:30:46.990554600 +0500
++++ b/settlement/tilemap/floor/Snow.java	2026-12-11 06:30:46.991549100 +0500
 @@ -110,7 +110,7 @@
  			
  		
@@ -134,9 +134,9 @@ diff -ru -U2 a/settlement/tilemap/floor/Snow.java b/settlement/tilemap/floor/Sno
  				ran = ran >> 8;
  				if (SETT.ROOMS().map.is(i.tile()) || SETT.FLOOR().getter.get(i.tile()) != null || SETT.MINERALS().amountInt.get(i.tile()) > 0) {
 diff -ru -U2 a/view/main/VIEW.java b/view/main/VIEW.java
---- a/view/main/VIEW.java	2026-05-21 06:38:16.000000000 +0500
-+++ b/view/main/VIEW.java	2026-10-24 20:18:27.076393100 +0500
-@@ -222,8 +222,10 @@
+--- a/view/main/VIEW.java	2026-12-11 06:30:46.992546000 +0500
++++ b/view/main/VIEW.java	2026-12-11 06:30:46.992546000 +0500
+@@ -225,8 +225,10 @@
  			current.update(ds, true);
  		}else {
  			current.update(ds, false);
@@ -149,7 +149,8 @@ diff -ru -U2 a/view/main/VIEW.java b/view/main/VIEW.java
  		}
  
  		if (KEYS.MAIN().SWAP.consumeClick()) {
-@@ -250,11 +252,13 @@
+@@ -252,12 +254,14 @@
+ 			SPRITES.loader().minify(false, Dic.¤¤SAVING);
  		}
  		
 -		if (KEYS.MAIN().QUICKLOAD.consumeClick() && GameLoader.quickload()) {
@@ -164,7 +165,7 @@ diff -ru -U2 a/view/main/VIEW.java b/view/main/VIEW.java
  
  	}
  	
-@@ -431,6 +435,8 @@
+@@ -436,6 +440,8 @@
  		}
  		
  		public final boolean isActive(){

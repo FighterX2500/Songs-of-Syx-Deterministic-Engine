@@ -67,12 +67,12 @@ public final class GameWorldLoad {
      * The sections the world is in: the map's resources, every faction, the raiders (the world-load spike); the
      * calendar, which the world's events and wars count by; the temporary boosts of regions and factions; and the
      * world's events, without the city's ({@link #EVENTS_KEY}) (SOS-32); and the engine's stores, relations and event
-     * timers of every human but slot 0 (SOS-52); the sieges of the humans' capitals, with vanilla's sieges in WORLD (SOS-92). The market trade between humans (SOS-137: it was missing, so a view's thaw and every resync dropped it). The carved city-states' undo log (SOS-186). The armies stationed at another human's capital (SOS-233). Each human's titles' strength (mod spec §5 Titles). Not the human slots: they are set once, and a resync checks they match.
+     * timers of every human but slot 0; the sieges of the humans' capitals, with vanilla's sieges in WORLD. The market trade between humans (it was missing, so a view's thaw and every resync dropped it). The carved city-states' undo log. The armies stationed at another human's capital. Each human's titles' strength (mod spec §5 Titles). The regional divisions' reserved conscripts (game 71.94). Not the human slots: they are set once, and a resync checks they match.
      */
     public static final List<String> KEYS = Arrays.asList("TIME", "WORLD", "FACTIONS", "RAIDING", "TEMP_EVENTS", "EVENTS",
             GameCityDivs.KEY, GameRelations.KEY, GameEvents.KEY, GameDeals.KEY, GameTariffs.KEY, GameSieges.KEY,
             GameTraded.KEY, GamePassed.KEY, GameCarves.KEY, GameFrozen.KEY, GameBreaks.KEY, GameStations.KEY,
-            GameTitles.KEY, GameDebug.KEY);
+            GameTitles.KEY, GameDebug.KEY, GameReserved.KEY);
     /**
      * True for a section the world save carries: one of {@link #KEYS}, or a section other mods registered (engine ADR
      * 0006), which a world load carries as the engine's own.
@@ -84,7 +84,7 @@ public final class GameWorldLoad {
     /** Saved and loaded with only the world's events ({@link StepParts#worldEvent}): the city's are each PC's own. */
     private static final String EVENTS_KEY = "EVENTS";
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Field SMAP = field(GameSaver.class, "smap");
     private static final Method SECTION_LOAD = method(Savable.class, "load", FileGetter.class);
     private static final Method SECTION_SAVE = method(Savable.class, "save", FilePutter.class);
@@ -92,6 +92,9 @@ public final class GameWorldLoad {
     private static final Field BEFORE = field(GameSaver.class, "before");
     /** {@code GameSaver}'s second list: every other section. */
     private static final Field ALL = field(GameSaver.class, "all");
+    /** {@code GAME.game} and its {@code version}: the build of the save the running game was loaded from. */
+    private static final Field GAME_INSTANCE = field(GAME.class, "game");
+    private static final Field GAME_VERSION = field(GAME.class, "version");
     /** As a whole save's buffer ({@code GameResync}): the world's sections are most of a save. */
     private static final int SAVE_BYTES_PER_TILE = 120;
     private static final ACTION NO_PROGRESS = () -> { };
@@ -140,6 +143,7 @@ public final class GameWorldLoad {
      * own part of the player faction meanwhile, and is deleted after.
      */
     public static void load(Path save, Path scratch) {
+        currentVersion();
         layoutSavers();
         layoutLoaders();
         Player p = FACTIONS.player();
@@ -745,6 +749,24 @@ public final class GameWorldLoad {
             return (SAVABLE) f.get(owner);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("SOSDET: cannot read " + f + VERSION, e);
+        }
+    }
+
+    /**
+     * A world file is always this build's: written in the same session, never kept across a game update. A game loaded
+     * from an older save still names that save's build ({@code GAME.version()}), and the game's loaders read by it
+     * (game 71.94's {@code Emissaries} skips two fields before 71.57), so this build's sections would be misread: a
+     * campaign carried over from 71.44 failed its first view reload. From the first world load on, the running game's
+     * state is this build's, as a save of it would say. The same on every PC.
+     */
+    private static void currentVersion() {
+        if (GAME.version() >= game.VERSION.VERSION) {
+            return;
+        }
+        try {
+            GAME_VERSION.setInt(GAME_INSTANCE.get(null), game.VERSION.VERSION);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("SOSDET: cannot set GAME.version" + VERSION, e);
         }
     }
 

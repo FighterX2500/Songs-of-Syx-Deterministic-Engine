@@ -160,7 +160,7 @@ public final class MapBattles {
         try {
             return (DOUBLE_OE<Div>) MORALE.get(GAME.ARMIES().factors);
         } catch (IllegalAccessException e) {
-            throw new IllegalStateException("SOSDET: cannot read DivFactors.morale (V71, build 71.44)", e);
+            throw new IllegalStateException("SOSDET: cannot read DivFactors.morale (V71, build 71.94)", e);
         }
     }
 
@@ -170,7 +170,7 @@ public final class MapBattles {
             f.setAccessible(true);
             return f;
         } catch (NoSuchFieldException e) {
-            throw new IllegalStateException("SOSDET: no field DivFactors.morale in this game build (V71, build 71.44)", e);
+            throw new IllegalStateException("SOSDET: no field DivFactors.morale in this game build (V71, build 71.94)", e);
         }
     }
 

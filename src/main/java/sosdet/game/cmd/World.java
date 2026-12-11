@@ -664,7 +664,7 @@ public final class World {
 
     /** {@code ArmyRecruit}'s recruit button, with its checks: room in the army and conscripts of the race. */
     private static boolean recruit(WArmy a, Race race, int men, int banner, double[] training, double[] equip) {
-        if (!a.divs().canAdd() || men > AD.conscripts().available(race).get(FACTIONS.player())
+        if (!a.divs().canAdd() || men > AD.conscripts().availableTarget(race).get(FACTIONS.player())
                 || training.length != STATS.BATTLE().TRAINING_ALL.size()
                 || equip.length != STATS.EQUIP().BATTLE_ALL().size()) {
             return false;

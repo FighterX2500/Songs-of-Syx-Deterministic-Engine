@@ -1,6 +1,6 @@
 diff -ru -U2 a/game/battle/util/Boosts.java b/game/battle/util/Boosts.java
---- a/game/battle/util/Boosts.java	2025-11-06 12:41:16.000000000 +0500
-+++ b/game/battle/util/Boosts.java	2026-11-06 20:34:49.011204300 +0500
+--- a/game/battle/util/Boosts.java	2026-12-11 06:31:46.403440300 +0500
++++ b/game/battle/util/Boosts.java	2026-12-11 06:31:46.404441400 +0500
 @@ -53,7 +53,7 @@
  		
  		double get(DIV_SPEC div) {
@@ -11,8 +11,8 @@ diff -ru -U2 a/game/battle/util/Boosts.java b/game/battle/util/Boosts.java
  				badd.set(bo, false);
  				bmul.set(bo, true);
 diff -ru -U2 a/game/faction/trade/ResourcePrices.java b/game/faction/trade/ResourcePrices.java
---- a/game/faction/trade/ResourcePrices.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/game/faction/trade/ResourcePrices.java	2026-11-06 20:34:49.012199500 +0500
+--- a/game/faction/trade/ResourcePrices.java	2026-12-11 06:31:46.405439600 +0500
++++ b/game/faction/trade/ResourcePrices.java	2026-12-11 06:31:46.406431800 +0500
 @@ -36,7 +36,7 @@
  			return NPCStockpile.AVERAGE_PRICE;
  		}
@@ -32,9 +32,9 @@ diff -ru -U2 a/game/faction/trade/ResourcePrices.java b/game/faction/trade/Resou
  			edible = 0;
  			edibleLow = Integer.MAX_VALUE;
 diff -ru -U2 a/init/sprite/imps/SpriteHead.java b/init/sprite/imps/SpriteHead.java
---- a/init/sprite/imps/SpriteHead.java	2026-03-02 09:06:46.000000000 +0500
-+++ b/init/sprite/imps/SpriteHead.java	2026-11-06 20:34:49.020144900 +0500
-@@ -24,7 +24,7 @@
+--- a/init/sprite/imps/SpriteHead.java	2026-12-11 06:31:46.407429000 +0500
++++ b/init/sprite/imps/SpriteHead.java	2026-12-11 06:31:46.408388600 +0500
+@@ -25,7 +25,7 @@
  import util.rendering.RenderData.RenderIterator;
  import util.rendering.ShadowBatch;
  
@@ -43,16 +43,16 @@ diff -ru -U2 a/init/sprite/imps/SpriteHead.java b/init/sprite/imps/SpriteHead.ja
  
  	private final TILE_SHEET spikes;
  	
-@@ -49,7 +49,7 @@
+@@ -55,7 +55,7 @@
+ 		if (speed == 0)
+ 			return;
  		
- 		Race r = RACES.all().getC(random&0x0FF);
- 		
--		if (RND.oneIn(CORE.getGraphics().fps()*4)) {
-+		if (!sosdet.Hooks.outsideStep() && RND.oneIn(CORE.getGraphics().fps()*4)) {
+-		if (RND.oneIn(CORE.getGraphics().fps()*4/speed)) {
++		if (!sosdet.Hooks.outsideStep() && RND.oneIn(CORE.getGraphics().fps()*4/speed)) {
  			SETT.THINGS().gore.bleed(it.tx()*C.TILE_SIZE+C.TILE_SIZEH, it.ty()*C.TILE_SIZE+C.TILE_SIZEH, 0, 0, r.appearance().colors.blood);
  		}
  		
-@@ -84,9 +84,24 @@
+@@ -90,9 +90,24 @@
  		HSprite.renderHead(shadow, r, gender,  tile&3, random, x, y);
  	}
  	
@@ -79,9 +79,9 @@ diff -ru -U2 a/init/sprite/imps/SpriteHead.java b/init/sprite/imps/SpriteHead.ja
  		if (count < (r2 & 0x0FF))
  			return false;
 diff -ru -U2 a/settlement/room/home/house/HomeInstance.java b/settlement/room/home/house/HomeInstance.java
---- a/settlement/room/home/house/HomeInstance.java	2026-06-17 18:46:32.000000000 +0500
-+++ b/settlement/room/home/house/HomeInstance.java	2026-11-06 20:34:49.019147600 +0500
-@@ -463,7 +463,23 @@
+--- a/settlement/room/home/house/HomeInstance.java	2026-12-11 06:31:46.409423300 +0500
++++ b/settlement/room/home/house/HomeInstance.java	2026-12-11 06:31:46.410398400 +0500
+@@ -470,7 +470,23 @@
  		
  	}
  	
@@ -106,8 +106,8 @@ diff -ru -U2 a/settlement/room/home/house/HomeInstance.java b/settlement/room/ho
  		if (occupants() == 0)
  			return;
 diff -ru -U2 a/settlement/room/home/house/Sprites.java b/settlement/room/home/house/Sprites.java
---- a/settlement/room/home/house/Sprites.java	2026-05-21 05:35:58.000000000 +0500
-+++ b/settlement/room/home/house/Sprites.java	2026-11-06 20:34:49.013194600 +0500
+--- a/settlement/room/home/house/Sprites.java	2026-12-11 06:31:46.411419300 +0500
++++ b/settlement/room/home/house/Sprites.java	2026-12-11 06:31:46.412416100 +0500
 @@ -358,7 +358,7 @@
  					
  					RaceHomeClass stage = h.race().home().clas(h.occupant(0));
@@ -127,9 +127,9 @@ diff -ru -U2 a/settlement/room/home/house/Sprites.java b/settlement/room/home/ho
  				}
  			}
 diff -ru -U2 a/settlement/room/industry/module/RoomProduction.java b/settlement/room/industry/module/RoomProduction.java
---- a/settlement/room/industry/module/RoomProduction.java	2026-06-07 08:03:56.000000000 +0500
-+++ b/settlement/room/industry/module/RoomProduction.java	2026-11-06 20:34:49.013194600 +0500
-@@ -447,14 +447,14 @@
+--- a/settlement/room/industry/module/RoomProduction.java	2026-12-11 06:31:46.413417100 +0500
++++ b/settlement/room/industry/module/RoomProduction.java	2026-12-11 06:31:46.413417100 +0500
+@@ -454,14 +454,14 @@
  	int upI = 0;
  	
  	public double produced(RESOURCE res) {
@@ -146,7 +146,7 @@ diff -ru -U2 a/settlement/room/industry/module/RoomProduction.java b/settlement/
  			update(Math.abs(upI-GAME.updateI()));
  		}
  		return consumers.get(res.index()).am;
-@@ -574,7 +574,7 @@
+@@ -581,7 +581,7 @@
  	
  		@Override
  		public double am() {
@@ -156,8 +156,8 @@ diff -ru -U2 a/settlement/room/industry/module/RoomProduction.java b/settlement/
  				
  			}
 diff -ru -U2 a/settlement/room/law/guard/GuardPower.java b/settlement/room/law/guard/GuardPower.java
---- a/settlement/room/law/guard/GuardPower.java	2026-02-25 17:00:10.000000000 +0500
-+++ b/settlement/room/law/guard/GuardPower.java	2026-11-06 20:34:49.013194600 +0500
+--- a/settlement/room/law/guard/GuardPower.java	2026-12-11 06:31:46.414410600 +0500
++++ b/settlement/room/law/guard/GuardPower.java	2026-12-11 06:31:46.415370100 +0500
 @@ -73,6 +73,8 @@
  	private int DI = 0;
  	
@@ -168,8 +168,8 @@ diff -ru -U2 a/settlement/room/law/guard/GuardPower.java b/settlement/room/law/g
  			return res;
  		upI = GAME.updateI();
 diff -ru -U2 a/settlement/room/main/RoomUpgrades.java b/settlement/room/main/RoomUpgrades.java
---- a/settlement/room/main/RoomUpgrades.java	2026-03-20 08:28:00.000000000 +0500
-+++ b/settlement/room/main/RoomUpgrades.java	2026-11-06 20:34:49.014192200 +0500
+--- a/settlement/room/main/RoomUpgrades.java	2026-12-11 06:31:46.416398900 +0500
++++ b/settlement/room/main/RoomUpgrades.java	2026-12-11 06:31:46.416398900 +0500
 @@ -190,7 +190,7 @@
  			
  			@Override
@@ -180,8 +180,8 @@ diff -ru -U2 a/settlement/room/main/RoomUpgrades.java b/settlement/room/main/Roo
  					c = 0;
  					int am = 0;
 diff -ru -U2 a/settlement/room/military/supply/ROOM_SUPPLY.java b/settlement/room/military/supply/ROOM_SUPPLY.java
---- a/settlement/room/military/supply/ROOM_SUPPLY.java	2026-05-16 17:54:08.000000000 +0500
-+++ b/settlement/room/military/supply/ROOM_SUPPLY.java	2026-11-06 20:34:49.014192200 +0500
+--- a/settlement/room/military/supply/ROOM_SUPPLY.java	2026-12-11 06:31:46.418392500 +0500
++++ b/settlement/room/military/supply/ROOM_SUPPLY.java	2026-12-11 06:31:46.418392500 +0500
 @@ -148,7 +148,7 @@
  	private RBITImp hh = new RBITImp();
  	
@@ -192,8 +192,8 @@ diff -ru -U2 a/settlement/room/military/supply/ROOM_SUPPLY.java b/settlement/roo
  		}
  		upI = GAME.updateI();
 diff -ru -U2 a/settlement/room/sprite/RoomSprite1x1.java b/settlement/room/sprite/RoomSprite1x1.java
---- a/settlement/room/sprite/RoomSprite1x1.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/room/sprite/RoomSprite1x1.java	2026-11-06 20:34:49.019147600 +0500
+--- a/settlement/room/sprite/RoomSprite1x1.java	2026-12-11 06:31:46.419388300 +0500
++++ b/settlement/room/sprite/RoomSprite1x1.java	2026-12-11 06:31:46.420356600 +0500
 @@ -45,6 +45,23 @@
  		
  	}
@@ -219,8 +219,8 @@ diff -ru -U2 a/settlement/room/sprite/RoomSprite1x1.java b/settlement/room/sprit
  		
  		
 diff -ru -U2 a/settlement/room/water/ROOM_WATER.java b/settlement/room/water/ROOM_WATER.java
---- a/settlement/room/water/ROOM_WATER.java	2026-03-20 08:27:26.000000000 +0500
-+++ b/settlement/room/water/ROOM_WATER.java	2026-11-06 20:34:49.014192200 +0500
+--- a/settlement/room/water/ROOM_WATER.java	2026-12-11 06:31:46.421385700 +0500
++++ b/settlement/room/water/ROOM_WATER.java	2026-12-11 06:31:46.421385700 +0500
 @@ -94,7 +94,7 @@
  			public double vGet(HCLASS_RACE popTime) {
  				if (blue instanceof RoomBlueprintIns<?>) {
@@ -231,8 +231,8 @@ diff -ru -U2 a/settlement/room/water/ROOM_WATER.java b/settlement/room/water/ROO
  						c = 0;
  						int am = 0;
 diff -ru -U2 a/settlement/room/water/RoomIrrigated.java b/settlement/room/water/RoomIrrigated.java
---- a/settlement/room/water/RoomIrrigated.java	2026-03-20 08:27:56.000000000 +0500
-+++ b/settlement/room/water/RoomIrrigated.java	2026-11-06 20:34:49.015190100 +0500
+--- a/settlement/room/water/RoomIrrigated.java	2026-12-11 06:31:46.422380000 +0500
++++ b/settlement/room/water/RoomIrrigated.java	2026-12-11 06:31:46.423380100 +0500
 @@ -60,7 +60,7 @@
  			public double vGet(HCLASS_RACE popTime) {
  				if (blue instanceof RoomBlueprintIns<?>) {
@@ -243,8 +243,8 @@ diff -ru -U2 a/settlement/room/water/RoomIrrigated.java b/settlement/room/water/
  						c = 0;
  						int am = 0;
 diff -ru -U2 a/settlement/stats/equip/EquipRange.java b/settlement/stats/equip/EquipRange.java
---- a/settlement/stats/equip/EquipRange.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/stats/equip/EquipRange.java	2026-11-06 20:34:49.015190100 +0500
+--- a/settlement/stats/equip/EquipRange.java	2026-12-11 06:31:46.424375300 +0500
++++ b/settlement/stats/equip/EquipRange.java	2026-12-11 06:31:46.425372600 +0500
 @@ -188,6 +188,10 @@
  	}
  
@@ -257,9 +257,9 @@ diff -ru -U2 a/settlement/stats/equip/EquipRange.java b/settlement/stats/equip/E
  			double reloadSeconds = projectile.reloadSeconds(ref(div));
  			double t = TIME.currentSecond();
 diff -ru -U2 a/settlement/stats/muls/StatsMultipliers.java b/settlement/stats/muls/StatsMultipliers.java
---- a/settlement/stats/muls/StatsMultipliers.java	2026-06-29 09:53:20.000000000 +0500
-+++ b/settlement/stats/muls/StatsMultipliers.java	2026-11-06 20:34:49.015190100 +0500
-@@ -456,6 +456,8 @@
+--- a/settlement/stats/muls/StatsMultipliers.java	2026-12-11 06:31:46.426367100 +0500
++++ b/settlement/stats/muls/StatsMultipliers.java	2026-12-11 06:31:46.426367100 +0500
+@@ -465,6 +465,8 @@
  
  		@Override
  		public void mark(Humanoid a, boolean set) {
@@ -268,7 +268,7 @@ diff -ru -U2 a/settlement/stats/muls/StatsMultipliers.java b/settlement/stats/mu
  			count.inc(a.indu().popCL(), -in.get(a.indu()));
  			in.set(a.indu(), set ? 1 : 0);
  			if (set)
-@@ -626,6 +628,8 @@
+@@ -638,6 +640,8 @@
  
  		@Override
  		public void mark(Humanoid h, boolean set) {
@@ -277,7 +277,7 @@ diff -ru -U2 a/settlement/stats/muls/StatsMultipliers.java b/settlement/stats/mu
  			data.inc(16);
  			if (h.indu().hType() == HTYPES.CHILD_SLAVE()) {
  				h.HTypeSet(HTYPES.CHILD(), null, CAUSE_ARRIVES.EMANCIPATED());
-@@ -785,6 +789,8 @@
+@@ -797,6 +801,8 @@
  
  		@Override
  		public void mark(Humanoid a, boolean set) {
@@ -286,7 +286,7 @@ diff -ru -U2 a/settlement/stats/muls/StatsMultipliers.java b/settlement/stats/mu
  			remove(a.indu());
  			iActive.setD(a.indu(), 0);
  			iSelected.set(a.indu(), set ? 1 : 0);
-@@ -914,7 +920,7 @@
+@@ -928,7 +934,7 @@
  		@Override
  		public int maxAmount(HCLASS cl, Race race) {
  			
@@ -295,7 +295,7 @@ diff -ru -U2 a/settlement/stats/muls/StatsMultipliers.java b/settlement/stats/mu
  				ai = GAME.updateI();
  				for (int[] i : available)
  					Arrays.fill(i, 0);
-@@ -979,6 +985,8 @@
+@@ -993,6 +999,8 @@
  		
  		@Override
  		public void mark(Humanoid a, boolean set) {
@@ -305,14 +305,14 @@ diff -ru -U2 a/settlement/stats/muls/StatsMultipliers.java b/settlement/stats/mu
  			FACTIONS.player().credits().inc(-amount, CTYPE.MISC);
  			if (set) {
 diff -ru -U2 a/settlement/tilemap/floor/Floors.java b/settlement/tilemap/floor/Floors.java
---- a/settlement/tilemap/floor/Floors.java	2026-06-17 18:46:32.000000000 +0500
-+++ b/settlement/tilemap/floor/Floors.java	2026-11-06 20:34:49.018150300 +0500
+--- a/settlement/tilemap/floor/Floors.java	2026-12-11 06:31:46.427368800 +0500
++++ b/settlement/tilemap/floor/Floors.java	2026-12-11 06:31:46.428335200 +0500
 @@ -226,6 +226,22 @@
  
  	}
  	
 +	@Override
-+	protected void update(double ds, game.debug.Profiler profiler) {
++	protected void update(double ds, game.profile.Profiler profiler) {
 +		// SOSDET: in a session the step does on a slice of the map what drawing did on the tiles this PC showed (SOS-154)
 +		int to = sosdet.Hooks.citySweepTo(TAREA);
 +		for (int tile = sosdet.Hooks.citySweepFrom(TAREA); tile < to; tile++) {
@@ -339,3 +339,32 @@ diff -ru -U2 a/settlement/tilemap/floor/Floors.java b/settlement/tilemap/floor/F
  				setFloorMatch(i.tx(), i.ty());
  			}
  			
+diff -ru -U2 a/view/ui/profile/UIProfileBonus.java b/view/ui/profile/UIProfileBonus.java
+--- a/view/ui/profile/UIProfileBonus.java	2026-12-11 06:31:46.429368300 +0500
++++ b/view/ui/profile/UIProfileBonus.java	2026-12-11 06:31:46.430329900 +0500
+@@ -57,7 +57,7 @@
+ 			@Override
+ 			protected double value(Boostable bo, BOOSTABLE_O bbb) {
+ 				
+-				if (changes.containsKey(bo.key)) {
++				if (changes.containsKey(bo.key) && !sosdet.Hooks.bonusEditorLocked()) { // SOSDET: no preview in a session: it toggles the bonuses' switch
+ 					Change c = changes.get(bo.key);
+ 					FACTIONS.player().bonusesCustom.toggle();
+ 					double v = BUtil.value(bo.all(), bbb, bo.baseValue+c.add+FACTIONS.player().bonusesCustom.get(bo.key, false), c.mul+FACTIONS.player().bonusesCustom.get(bo.key, true), 0);
+@@ -80,6 +80,8 @@
+ 			
+ 			@Override
+ 			public void exe() {
++				if (sosdet.Hooks.bonusEditorLocked()) // SOSDET: a session's difficulty is the lobby's
++					return;
+ 				for (String k : changes.keysSorted()) {
+ 					
+ 					Change c = changes.get(k);
+@@ -102,6 +104,7 @@
+ 			@Override
+ 			protected void renAction() {
+ 				activeSet(false);
++				if (!sosdet.Hooks.bonusEditorLocked()) // SOSDET: a session's difficulty is the lobby's
+ 				for (String k : changes.keysSorted()) {
+ 					Change c = changes.get(k);
+ 					if (c.add != 0 || c.mul != 0) {

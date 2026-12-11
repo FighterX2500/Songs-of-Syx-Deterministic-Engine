@@ -41,7 +41,7 @@ public final class GameHumans extends Savable {
     static final String KEY = "SOSDET_HUMANS";
     /** 2: each slot's retired flag (SOS-66). A version 1 section is read too: none of its humans is retired. */
     private static final int VERSION = 3;
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
 
     private static final Field SELF = field(FACTIONS.class, "self");
     private static final Field HUMANS = field(FACTIONS.class, "sosdetHumans");
@@ -114,6 +114,7 @@ public final class GameHumans extends Savable {
         world(stations); // the armies stationed at another human's capital (SOS-233)
         world(titles); // each human's titles' strength (mod spec §5 Titles)
         world(debug); // the debug panels' boosters and light test (plan 0024)
+        world(new GameReserved()); // the regional divisions' reserved conscripts (game 71.94)
         cityFirst(stationedDivs); // this city's divisions that hold a stationed ally's soldiers (SOS-234)
         cityFirst(debugCity); // the city's debug flags (plan 0024)
         mods = new GameMods(); // other mods' sections, after the engine's own (engine ADR 0006)

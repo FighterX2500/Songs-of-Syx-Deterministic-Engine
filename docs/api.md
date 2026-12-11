@@ -9,7 +9,7 @@ SOSGSGMP is the one full user. Its calls are in `sosgsgmp.game.EnginePlay` and `
 SOSDET V1 Beta promises no API stability. Methods, formats and behaviour can change in any release, and there is no API version.
 
 The formats that cross the API carry version numbers, and most refuse another version. Beyond that:
-- **Game build:** SOSDET stops the game at start-up on any build but 71.44 (`sosdet.GameBuild`).
+- **Game build:** SOSDET stops the game at start-up on any build but 71.94 (`sosdet.GameBuild`).
 - **Engine build:** nothing in the engine compares it between PCs. `Sosdet.version()` gives the release number, which doesn't change with each build. SOSGSGMP hashes the jar and compares the hash in its lobby (`menu.MpBuilds`).
 
 If your mod needs to compare builds between PCs, it has to do that itself.
@@ -176,7 +176,7 @@ For a desync hunt, put both PCs' lines side by side: `desyncReport()` (the world
 The one list of known limits. The README and the release notes repeat a short part of it for players.
 
 **The engine**
-- V71, build 71.44 only.
+- V71, build 71.94 only.
 - The host can't change during a session: `aiHost` and `aiPeer` throw after step 0.
 - `removeHuman` and `freezeHuman` refuse slot 0.
 - In `ownCity` mode each city differs by PC, so only the world is compared.

@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/job/JobRoom.java b/settlement/job/JobRoom.java
---- a/settlement/job/JobRoom.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/job/JobRoom.java	2026-11-09 04:50:13.983373200 +0500
+--- a/settlement/job/JobRoom.java	2026-12-11 06:30:48.561642500 +0500
++++ b/settlement/job/JobRoom.java	2026-12-11 06:30:48.562658400 +0500
 @@ -2,7 +2,6 @@
  
  import static settlement.main.SETT.GRASS;
@@ -9,18 +9,25 @@ diff -ru -U2 a/settlement/job/JobRoom.java b/settlement/job/JobRoom.java
  import static settlement.main.SETT.TERRAIN;
  import static settlement.main.SETT.THINGS;
  import static settlement.main.SETT.TWIDTH;
-@@ -71,8 +70,9 @@
+@@ -71,11 +70,13 @@
  
  	@Override
  	protected boolean get(int tx, int ty) {
-+		// SOSDET: every room lookup here goes through jobRoom: a refurnish plan covers a construction site's tiles between steps, its jobs stay (ADR 0003)
- 		state = getState(tx, ty);
+-		
 -		Room room = ROOMS().map.get(tx, ty);
++		// SOSDET: every room lookup here goes through jobRoom: a refurnish plan covers a construction site's tiles between steps, its jobs stay (ADR 0003)
 +		Room room = sosdet.game.cmd.Refurnish.jobRoom(tx, ty);
- 		if (room == null || !(room instanceof ROOM_JOBBER))
+ 		if (room == null || !(room instanceof ROOM_JOBBER)) {
+-			GAME.Notify("No room here anymore ! " + tx + " " + ty);
+-			SETT.JOBS().set(null, tx, ty);
++			if (!sosdet.Hooks.outsideStep()) { // SOSDET: only the step clears a lost job; the UI between steps only reads
++				GAME.Notify("No room here anymore ! " + tx + " " + ty);
++				SETT.JOBS().set(null, tx, ty);
++			}
  			return false;
- 		r = (ROOM_JOBBER) room;
-@@ -86,13 +86,13 @@
+ 		}
+ 		state = getState(tx, ty);
+@@ -90,13 +91,13 @@
  	}
  	
  	private PSTATE getState(int tx, int ty) {
@@ -37,7 +44,7 @@ diff -ru -U2 a/settlement/job/JobRoom.java b/settlement/job/JobRoom.java
  			return PSTATE.REMOVING;
  		else
  			return PSTATE.DOING;
-@@ -206,17 +206,17 @@
+@@ -210,17 +211,17 @@
  
  	@Override
  	boolean becomesSolidNext() {
@@ -59,8 +66,8 @@ diff -ru -U2 a/settlement/job/JobRoom.java b/settlement/job/JobRoom.java
  
  	@Override
 diff -ru -U2 a/settlement/maintenance/MAINTENANCE.java b/settlement/maintenance/MAINTENANCE.java
---- a/settlement/maintenance/MAINTENANCE.java	2026-04-13 11:44:10.000000000 +0500
-+++ b/settlement/maintenance/MAINTENANCE.java	2026-11-09 04:50:13.991362900 +0500
+--- a/settlement/maintenance/MAINTENANCE.java	2026-12-11 06:30:48.563654000 +0500
++++ b/settlement/maintenance/MAINTENANCE.java	2026-12-11 06:30:48.563654000 +0500
 @@ -198,7 +198,8 @@
  					if (t.validate(tx, ty))
  						return true;
@@ -82,8 +89,8 @@ diff -ru -U2 a/settlement/maintenance/MAINTENANCE.java b/settlement/maintenance/
  			return null;
  		}
 diff -ru -U2 a/settlement/room/main/copy/Copier.java b/settlement/room/main/copy/Copier.java
---- a/settlement/room/main/copy/Copier.java	2026-01-13 11:53:10.000000000 +0500
-+++ b/settlement/room/main/copy/Copier.java	2026-11-09 04:50:13.983373200 +0500
+--- a/settlement/room/main/copy/Copier.java	2026-12-11 06:30:48.566645400 +0500
++++ b/settlement/room/main/copy/Copier.java	2026-12-11 06:30:48.567645000 +0500
 @@ -284,6 +284,8 @@
  			}
  			
@@ -94,8 +101,8 @@ diff -ru -U2 a/settlement/room/main/copy/Copier.java b/settlement/room/main/copy
  			Furnisher furnisher = swap.current().constructor();
  			
 diff -ru -U2 a/settlement/room/main/copy/SavedPrintsPlacer.java b/settlement/room/main/copy/SavedPrintsPlacer.java
---- a/settlement/room/main/copy/SavedPrintsPlacer.java	2025-09-12 16:10:30.000000000 +0500
-+++ b/settlement/room/main/copy/SavedPrintsPlacer.java	2026-11-09 04:50:13.984371300 +0500
+--- a/settlement/room/main/copy/SavedPrintsPlacer.java	2026-12-11 06:30:48.567645000 +0500
++++ b/settlement/room/main/copy/SavedPrintsPlacer.java	2026-12-11 06:30:48.568643800 +0500
 @@ -177,6 +177,8 @@
  		
  		@Override
@@ -106,8 +113,8 @@ diff -ru -U2 a/settlement/room/main/copy/SavedPrintsPlacer.java b/settlement/roo
  			TmpArea tmp = SETT.ROOMS().tmpArea(this);
  			
 diff -ru -U2 a/settlement/room/main/MapDataF.java b/settlement/room/main/MapDataF.java
---- a/settlement/room/main/MapDataF.java	2026-06-17 18:46:30.000000000 +0500
-+++ b/settlement/room/main/MapDataF.java	2026-11-09 04:50:13.984371300 +0500
+--- a/settlement/room/main/MapDataF.java	2026-12-11 06:30:48.564652900 +0500
++++ b/settlement/room/main/MapDataF.java	2026-12-11 06:30:48.565648900 +0500
 @@ -214,7 +214,8 @@
  					tileIndex.set(index, NOTHING);
  					masterTileI.set(index, false);
@@ -119,8 +126,8 @@ diff -ru -U2 a/settlement/room/main/MapDataF.java b/settlement/room/main/MapData
  			}
  		}
 diff -ru -U2 a/settlement/room/main/placement/Instance.java b/settlement/room/main/placement/Instance.java
---- a/settlement/room/main/placement/Instance.java	2025-12-18 09:21:00.000000000 +0500
-+++ b/settlement/room/main/placement/Instance.java	2026-11-09 04:50:13.984371300 +0500
+--- a/settlement/room/main/placement/Instance.java	2026-12-11 06:30:48.569639400 +0500
++++ b/settlement/room/main/placement/Instance.java	2026-12-11 06:30:48.570640000 +0500
 @@ -68,7 +68,8 @@
  				continue;
  			
@@ -132,8 +139,8 @@ diff -ru -U2 a/settlement/room/main/placement/Instance.java b/settlement/room/ma
  		}
  		
 diff -ru -U2 a/settlement/room/main/placement/PlacerArea.java b/settlement/room/main/placement/PlacerArea.java
---- a/settlement/room/main/placement/PlacerArea.java	2025-12-18 09:54:26.000000000 +0500
-+++ b/settlement/room/main/placement/PlacerArea.java	2026-11-09 04:50:13.985367900 +0500
+--- a/settlement/room/main/placement/PlacerArea.java	2026-12-11 06:30:48.570640000 +0500
++++ b/settlement/room/main/placement/PlacerArea.java	2026-12-11 06:30:48.571632300 +0500
 @@ -72,11 +72,13 @@
  	void clear(int tx, int ty) {
  		if (ConstructionData.dFloored.is(tx, ty, 1)) {
@@ -161,8 +168,8 @@ diff -ru -U2 a/settlement/room/main/placement/PlacerArea.java b/settlement/room/
  			for(int i = 0; i < DIR.ORTHO.size(); i++) {
  				DIR d = DIR.ORTHO.get(i);
 diff -ru -U2 a/settlement/room/main/placement/RoomPlacer.java b/settlement/room/main/placement/RoomPlacer.java
---- a/settlement/room/main/placement/RoomPlacer.java	2025-11-19 14:21:30.000000000 +0500
-+++ b/settlement/room/main/placement/RoomPlacer.java	2026-11-09 04:50:13.985367900 +0500
+--- a/settlement/room/main/placement/RoomPlacer.java	2026-12-11 06:30:48.572631600 +0500
++++ b/settlement/room/main/placement/RoomPlacer.java	2026-12-11 06:30:48.573631400 +0500
 @@ -206,6 +206,7 @@
  	}
  	
@@ -193,8 +200,8 @@ diff -ru -U2 a/settlement/room/main/placement/RoomPlacer.java b/settlement/room/
  		if (blueprint().constructor().mustBeIndoors()) {
  			structure = this.structure.get();
 diff -ru -U2 a/settlement/room/main/placement/UtilStats.java b/settlement/room/main/placement/UtilStats.java
---- a/settlement/room/main/placement/UtilStats.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/room/main/placement/UtilStats.java	2026-11-09 04:50:13.986382000 +0500
+--- a/settlement/room/main/placement/UtilStats.java	2026-12-11 06:30:48.573631400 +0500
++++ b/settlement/room/main/placement/UtilStats.java	2026-12-11 06:30:48.574625300 +0500
 @@ -50,6 +50,8 @@
  	}
  	
@@ -214,8 +221,8 @@ diff -ru -U2 a/settlement/room/main/placement/UtilStats.java b/settlement/room/m
  			resRemoved[i] += it.cost2(i, p.instance.upgrade())*0.75;
  			if (resRemoved[i] >= 1) {
 diff -ru -U2 a/util/gui/misc/GInputInt.java b/util/gui/misc/GInputInt.java
---- a/util/gui/misc/GInputInt.java	2026-02-10 12:46:58.000000000 +0500
-+++ b/util/gui/misc/GInputInt.java	2026-11-09 04:50:13.986382000 +0500
+--- a/util/gui/misc/GInputInt.java	2026-12-11 06:30:48.575623400 +0500
++++ b/util/gui/misc/GInputInt.java	2026-12-11 06:30:48.576620300 +0500
 @@ -42,7 +42,8 @@
  				text().clear().add('-');
  			}else {
@@ -225,8 +232,8 @@ diff -ru -U2 a/util/gui/misc/GInputInt.java b/util/gui/misc/GInputInt.java
 +				text().clear().add(sosdet.Hooks.keepTypedNumber() ? CLAMP.i(num*sign, in.min(), in.max()) : in.get());
  			}
  			
- 		};
-@@ -181,7 +182,8 @@
+ 			
+@@ -214,7 +215,8 @@
  	
  	@Override
  	public void render(SPRITE_RENDERER r, float ds) {
@@ -237,8 +244,8 @@ diff -ru -U2 a/util/gui/misc/GInputInt.java b/util/gui/misc/GInputInt.java
  	}
  	
 diff -ru -U2 a/view/sett/ui/room/construction/Config.java b/view/sett/ui/room/construction/Config.java
---- a/view/sett/ui/room/construction/Config.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/view/sett/ui/room/construction/Config.java	2026-11-09 04:50:13.987372800 +0500
+--- a/view/sett/ui/room/construction/Config.java	2026-12-11 06:30:48.577618600 +0500
++++ b/view/sett/ui/room/construction/Config.java	2026-12-11 06:30:48.579617800 +0500
 @@ -137,6 +137,10 @@
  	
  	@Override
@@ -251,8 +258,8 @@ diff -ru -U2 a/view/sett/ui/room/construction/Config.java b/view/sett/ui/room/co
  			SETT.ROOMS().placement.placer.create();
  		SETT.ROOMS().placement.placer.init(null, 0);
 diff -ru -U2 a/view/sett/ui/room/construction/UIRoomPlacer.java b/view/sett/ui/room/construction/UIRoomPlacer.java
---- a/view/sett/ui/room/construction/UIRoomPlacer.java	2026-03-01 09:29:30.000000000 +0500
-+++ b/view/sett/ui/room/construction/UIRoomPlacer.java	2026-11-09 04:50:13.987372800 +0500
+--- a/view/sett/ui/room/construction/UIRoomPlacer.java	2026-12-11 06:30:48.579617800 +0500
++++ b/view/sett/ui/room/construction/UIRoomPlacer.java	2026-12-11 06:30:48.580609200 +0500
 @@ -94,6 +94,11 @@
  	
  	public void init(RoomInstanceImp ins) {
@@ -266,8 +273,8 @@ diff -ru -U2 a/view/sett/ui/room/construction/UIRoomPlacer.java b/view/sett/ui/r
  		RoomBlueprintImp b = ins.constructor().blue();
  		RoomState stat = ins.makeState(ins.mX(), ins.mY(), false);
 diff -ru -U2 a/view/sett/ui/room/copy/Second.java b/view/sett/ui/room/copy/Second.java
---- a/view/sett/ui/room/copy/Second.java	2026-01-13 11:58:40.000000000 +0500
-+++ b/view/sett/ui/room/copy/Second.java	2026-11-09 04:50:13.987372800 +0500
+--- a/view/sett/ui/room/copy/Second.java	2026-12-11 06:30:48.581606500 +0500
++++ b/view/sett/ui/room/copy/Second.java	2026-12-11 06:30:48.581606500 +0500
 @@ -46,6 +46,8 @@
  
  	@Override

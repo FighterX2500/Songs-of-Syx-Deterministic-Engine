@@ -175,7 +175,7 @@ final class Plans {
             clear.invoke(history);
         } catch (NoSuchMethodException e) {
             throw new IllegalStateException("SOSDET: no method " + history.getClass().getName()
-                    + ".clear() (game V71.44 expected)", e);
+                    + ".clear() (game V71.94 expected)", e);
         } catch (IllegalAccessException | InvocationTargetException e) {
             throw new IllegalStateException("SOSDET: cannot call " + history.getClass().getName() + ".clear()", e);
         }

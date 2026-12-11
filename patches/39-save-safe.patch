@@ -1,6 +1,6 @@
 diff -ru -U2 a/game/save/GameSaver.java b/game/save/GameSaver.java
---- a/game/save/GameSaver.java	2026-01-07 11:19:38.000000000 +0500
-+++ b/game/save/GameSaver.java	2026-12-02 05:15:04.955990000 +0500
+--- a/game/save/GameSaver.java	2026-12-11 06:30:46.558074700 +0500
++++ b/game/save/GameSaver.java	2026-12-11 06:30:46.559076300 +0500
 @@ -65,11 +65,12 @@
  		SPRITES.loader().print("Saving the world...");
  		auto.reset();

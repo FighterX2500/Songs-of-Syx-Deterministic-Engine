@@ -1,6 +1,6 @@
 diff -ru -U2 a/settlement/room/food/farm/FarmInstance.java b/settlement/room/food/farm/FarmInstance.java
---- a/settlement/room/food/farm/FarmInstance.java	2026-05-29 11:08:14.000000000 +0500
-+++ b/settlement/room/food/farm/FarmInstance.java	2026-10-23 02:36:58.141293000 +0500
+--- a/settlement/room/food/farm/FarmInstance.java	2026-12-11 06:30:48.148683700 +0500
++++ b/settlement/room/food/farm/FarmInstance.java	2026-12-11 06:30:48.149680300 +0500
 @@ -207,6 +207,8 @@
  	}
  	
@@ -11,8 +11,8 @@ diff -ru -U2 a/settlement/room/food/farm/FarmInstance.java b/settlement/room/foo
  		TmpArea a = remove(mX(), mY(), false, this, true);
  		
 diff -ru -U2 a/settlement/room/food/pasture/PastureInstance.java b/settlement/room/food/pasture/PastureInstance.java
---- a/settlement/room/food/pasture/PastureInstance.java	2026-05-05 09:06:50.000000000 +0500
-+++ b/settlement/room/food/pasture/PastureInstance.java	2026-10-23 02:36:58.141293000 +0500
+--- a/settlement/room/food/pasture/PastureInstance.java	2026-12-11 06:30:48.150677900 +0500
++++ b/settlement/room/food/pasture/PastureInstance.java	2026-12-11 06:30:48.151643300 +0500
 @@ -314,6 +314,8 @@
  	}
  	
@@ -23,9 +23,9 @@ diff -ru -U2 a/settlement/room/food/pasture/PastureInstance.java b/settlement/ro
  		for (ENTITY e : ENTITIES().fillTiles(body())){
  			if (is(e.physics.tileC())) {
 diff -ru -U2 a/settlement/room/health/hospital/Gui.java b/settlement/room/health/hospital/Gui.java
---- a/settlement/room/health/hospital/Gui.java	2026-04-14 09:33:04.000000000 +0500
-+++ b/settlement/room/health/hospital/Gui.java	2026-10-23 02:36:58.142295400 +0500
-@@ -48,6 +48,8 @@
+--- a/settlement/room/health/hospital/Gui.java	2026-12-11 06:30:48.152672900 +0500
++++ b/settlement/room/health/hospital/Gui.java	2026-12-11 06:30:48.152672900 +0500
+@@ -90,6 +90,8 @@
  				
  				@Override
  				protected void clickA() {
@@ -35,8 +35,8 @@ diff -ru -U2 a/settlement/room/health/hospital/Gui.java b/settlement/room/health
  				}
  				
 diff -ru -U2 a/settlement/room/industry/module/consumption/RoomConsumption.java b/settlement/room/industry/module/consumption/RoomConsumption.java
---- a/settlement/room/industry/module/consumption/RoomConsumption.java	2026-04-29 10:40:50.000000000 +0500
-+++ b/settlement/room/industry/module/consumption/RoomConsumption.java	2026-10-23 02:36:58.143293900 +0500
+--- a/settlement/room/industry/module/consumption/RoomConsumption.java	2026-12-11 06:30:48.154666900 +0500
++++ b/settlement/room/industry/module/consumption/RoomConsumption.java	2026-12-11 06:30:48.154666900 +0500
 @@ -90,6 +90,8 @@
  	}
  	
@@ -47,9 +47,9 @@ diff -ru -U2 a/settlement/room/industry/module/consumption/RoomConsumption.java 
  		ins.getWork().resetResourceSearch();
  		if (!enabled(res, ins)) {
 diff -ru -U2 a/settlement/room/infra/export/ExportInstance.java b/settlement/room/infra/export/ExportInstance.java
---- a/settlement/room/infra/export/ExportInstance.java	2026-06-22 09:26:16.000000000 +0500
-+++ b/settlement/room/infra/export/ExportInstance.java	2026-10-23 02:36:58.144296400 +0500
-@@ -126,6 +126,8 @@
+--- a/settlement/room/infra/export/ExportInstance.java	2026-12-11 06:30:48.155667600 +0500
++++ b/settlement/room/infra/export/ExportInstance.java	2026-12-11 06:30:48.156665000 +0500
+@@ -131,6 +131,8 @@
  	}
  	
  	void resourceSet(RESOURCE r) {
@@ -58,7 +58,7 @@ diff -ru -U2 a/settlement/room/infra/export/ExportInstance.java b/settlement/roo
  		if (r == resource())
  			return;
  		
-@@ -385,6 +387,8 @@
+@@ -390,6 +392,8 @@
  	}
  	
  	public void fetchingSet(boolean f) {
@@ -67,7 +67,7 @@ diff -ru -U2 a/settlement/room/infra/export/ExportInstance.java b/settlement/roo
  		this.fetching = f;
  		coolFetch = 0;
  	}
-@@ -447,6 +451,8 @@
+@@ -452,6 +456,8 @@
  	}
  	
  	void prioSet() {
@@ -77,8 +77,8 @@ diff -ru -U2 a/settlement/room/infra/export/ExportInstance.java b/settlement/roo
  		coolFetch = -1;
  	}
 diff -ru -U2 a/settlement/room/infra/gate/ROOM_GATE.java b/settlement/room/infra/gate/ROOM_GATE.java
---- a/settlement/room/infra/gate/ROOM_GATE.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/room/infra/gate/ROOM_GATE.java	2026-10-23 02:36:58.144296400 +0500
+--- a/settlement/room/infra/gate/ROOM_GATE.java	2026-12-11 06:30:48.157659600 +0500
++++ b/settlement/room/infra/gate/ROOM_GATE.java	2026-12-11 06:30:48.158656900 +0500
 @@ -106,6 +106,8 @@
  	private static Coo cooLock = new Coo();
  	
@@ -89,9 +89,9 @@ diff -ru -U2 a/settlement/room/infra/gate/ROOM_GATE.java b/settlement/room/infra
  			FurnisherItem it = SETT.ROOMS().fData.item.get(tx, ty);
  			COORDINATE x1y1 = SETT.ROOMS().fData.itemX1Y1(tx, ty, cooLock);
 diff -ru -U2 a/settlement/room/infra/hauler/HaulerInstance.java b/settlement/room/infra/hauler/HaulerInstance.java
---- a/settlement/room/infra/hauler/HaulerInstance.java	2026-01-05 09:22:18.000000000 +0500
-+++ b/settlement/room/infra/hauler/HaulerInstance.java	2026-10-23 02:36:58.145294200 +0500
-@@ -86,6 +86,8 @@
+--- a/settlement/room/infra/hauler/HaulerInstance.java	2026-12-11 06:30:48.159654000 +0500
++++ b/settlement/room/infra/hauler/HaulerInstance.java	2026-12-11 06:30:48.159654000 +0500
+@@ -87,6 +87,8 @@
  	}
  
  	public void setResource(RESOURCE res) {
@@ -100,7 +100,7 @@ diff -ru -U2 a/settlement/room/infra/hauler/HaulerInstance.java b/settlement/roo
  		
  		if (resource() != null) {
  			for (COORDINATE c : body()) {
-@@ -395,6 +397,8 @@
+@@ -399,6 +401,8 @@
  	}
  	
  	void storingSet(boolean s) {
@@ -109,7 +109,7 @@ diff -ru -U2 a/settlement/room/infra/hauler/HaulerInstance.java b/settlement/roo
  		if (s == storing)
  			return;
  		for (COORDINATE c : body()) {
-@@ -415,6 +419,8 @@
+@@ -419,6 +423,8 @@
  	}
  	
  	void prioSet() {
@@ -118,7 +118,7 @@ diff -ru -U2 a/settlement/room/infra/hauler/HaulerInstance.java b/settlement/roo
  		for (COORDINATE c : body()) {
  			if (is(c) && blueprintI().crate.get(c.x(), c.y(), this, sdata) != null) {
  				blueprintI().crate.remove();
-@@ -433,6 +439,8 @@
+@@ -437,6 +443,8 @@
  	}
  	
  	void fetchingSet(boolean s) {
@@ -128,8 +128,8 @@ diff -ru -U2 a/settlement/room/infra/hauler/HaulerInstance.java b/settlement/roo
  			return;
  		fetching = s;
 diff -ru -U2 a/settlement/room/infra/importt/ImportInstance.java b/settlement/room/infra/importt/ImportInstance.java
---- a/settlement/room/infra/importt/ImportInstance.java	2026-02-17 08:55:12.000000000 +0500
-+++ b/settlement/room/infra/importt/ImportInstance.java	2026-10-23 02:36:58.145294200 +0500
+--- a/settlement/room/infra/importt/ImportInstance.java	2026-12-11 06:30:48.160613200 +0500
++++ b/settlement/room/infra/importt/ImportInstance.java	2026-12-11 06:30:48.161643900 +0500
 @@ -119,6 +119,8 @@
  	
  	
@@ -140,8 +140,8 @@ diff -ru -U2 a/settlement/room/infra/importt/ImportInstance.java b/settlement/ro
  			return;
  		dispose();
 diff -ru -U2 a/settlement/room/infra/logistics/MoveOrderPullUI.java b/settlement/room/infra/logistics/MoveOrderPullUI.java
---- a/settlement/room/infra/logistics/MoveOrderPullUI.java	2026-01-13 14:58:24.000000000 +0500
-+++ b/settlement/room/infra/logistics/MoveOrderPullUI.java	2026-10-23 02:36:58.146296000 +0500
+--- a/settlement/room/infra/logistics/MoveOrderPullUI.java	2026-12-11 06:30:48.162650000 +0500
++++ b/settlement/room/infra/logistics/MoveOrderPullUI.java	2026-12-11 06:30:48.162650000 +0500
 @@ -95,6 +95,8 @@
  								for (int ii = 0; ii < source.get().moveOrdersPull().length; ii++) {
  									MoveOrderPull o = source.get().moveOrdersPull()[ii];
@@ -223,8 +223,8 @@ diff -ru -U2 a/settlement/room/infra/logistics/MoveOrderPullUI.java b/settlement
  			MoveOrderPullInstance i = (MoveOrderPullInstance) r;
  			
 diff -ru -U2 a/settlement/room/infra/station/StationInstance.java b/settlement/room/infra/station/StationInstance.java
---- a/settlement/room/infra/station/StationInstance.java	2026-06-27 11:05:12.000000000 +0500
-+++ b/settlement/room/infra/station/StationInstance.java	2026-10-23 02:36:58.147299300 +0500
+--- a/settlement/room/infra/station/StationInstance.java	2026-12-11 06:30:48.163642900 +0500
++++ b/settlement/room/infra/station/StationInstance.java	2026-12-11 06:30:48.164618900 +0500
 @@ -113,6 +113,8 @@
  	}
  
@@ -235,9 +235,9 @@ diff -ru -U2 a/settlement/room/infra/station/StationInstance.java b/settlement/r
  		am = am-tally(res).crates();
  
 diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settlement/room/infra/stockpile/StockpileInstance.java
---- a/settlement/room/infra/stockpile/StockpileInstance.java	2026-06-17 18:45:40.000000000 +0500
-+++ b/settlement/room/infra/stockpile/StockpileInstance.java	2026-10-23 02:36:58.147299300 +0500
-@@ -188,6 +188,8 @@
+--- a/settlement/room/infra/stockpile/StockpileInstance.java	2026-12-11 06:30:48.165618400 +0500
++++ b/settlement/room/infra/stockpile/StockpileInstance.java	2026-12-11 06:30:48.166615800 +0500
+@@ -191,6 +191,8 @@
  	}
  
  	void allocateCrate(RESOURCE res, int amount){
@@ -246,7 +246,7 @@ diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settleme
  		setSpecialAmount(res, 0);
  		pallocateCrate(res, amount);
  		reset();
-@@ -238,6 +240,8 @@
+@@ -241,6 +243,8 @@
  	}
  	
  	void setSpecialAmount(RESOURCE res, int amount) {
@@ -255,7 +255,7 @@ diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settleme
  		amount = CLAMP.i(amount, 0, crateSize());
  		if (amount == limits[res.index()])
  			return;
-@@ -634,6 +638,8 @@
+@@ -640,6 +644,8 @@
  	}
  	
  	void storingSet(boolean s) {
@@ -264,7 +264,7 @@ diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settleme
  		if (s == storing)
  			return;
  		for (int i = 0; i < crates.size(); i++) {
-@@ -652,6 +658,8 @@
+@@ -658,6 +664,8 @@
  	}
  	
  	void fetchingSet(boolean s) {
@@ -273,7 +273,7 @@ diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settleme
  		if (s == fetching)
  			return;
  		fetching = s;
-@@ -659,6 +667,8 @@
+@@ -665,6 +673,8 @@
  	}
  	
  	public void prioritizeToggle() {
@@ -283,8 +283,8 @@ diff -ru -U2 a/settlement/room/infra/stockpile/StockpileInstance.java b/settleme
  			blueprintI().crate.get(crates.get().x(), crates.get().y(), this, sdata).remove();
  			crates.inc();
 diff -ru -U2 a/settlement/room/infra/transport/Gui.java b/settlement/room/infra/transport/Gui.java
---- a/settlement/room/infra/transport/Gui.java	2026-04-09 18:45:38.000000000 +0500
-+++ b/settlement/room/infra/transport/Gui.java	2026-10-23 02:36:58.148297200 +0500
+--- a/settlement/room/infra/transport/Gui.java	2026-12-11 06:30:48.167613100 +0500
++++ b/settlement/room/infra/transport/Gui.java	2026-12-11 06:30:48.167613100 +0500
 @@ -148,6 +148,8 @@
  					
  					@Override
@@ -304,8 +304,8 @@ diff -ru -U2 a/settlement/room/infra/transport/Gui.java b/settlement/room/infra/
  				}
  				
 diff -ru -U2 a/settlement/room/infra/transport/TransportInstance.java b/settlement/room/infra/transport/TransportInstance.java
---- a/settlement/room/infra/transport/TransportInstance.java	2026-06-24 15:44:12.000000000 +0500
-+++ b/settlement/room/infra/transport/TransportInstance.java	2026-10-23 02:36:58.148297200 +0500
+--- a/settlement/room/infra/transport/TransportInstance.java	2026-12-11 06:30:48.169276600 +0500
++++ b/settlement/room/infra/transport/TransportInstance.java	2026-12-11 06:30:48.169276600 +0500
 @@ -363,6 +363,8 @@
  	}
  	
@@ -316,8 +316,8 @@ diff -ru -U2 a/settlement/room/infra/transport/TransportInstance.java b/settleme
  		coolFetch = 0;
  	}
 diff -ru -U2 a/settlement/room/law/guard/ROOM_GUARD.java b/settlement/room/law/guard/ROOM_GUARD.java
---- a/settlement/room/law/guard/ROOM_GUARD.java	2026-04-09 16:11:58.000000000 +0500
-+++ b/settlement/room/law/guard/ROOM_GUARD.java	2026-10-23 02:36:58.149296300 +0500
+--- a/settlement/room/law/guard/ROOM_GUARD.java	2026-12-11 06:30:48.170275700 +0500
++++ b/settlement/room/law/guard/ROOM_GUARD.java	2026-12-11 06:30:48.171273000 +0500
 @@ -120,6 +120,8 @@
  
  		@Override
@@ -328,8 +328,8 @@ diff -ru -U2 a/settlement/room/law/guard/ROOM_GUARD.java b/settlement/room/law/g
  			return this;
  		}
 diff -ru -U2 a/settlement/room/law/prison/Gui.java b/settlement/room/law/prison/Gui.java
---- a/settlement/room/law/prison/Gui.java	2026-03-26 10:58:50.000000000 +0500
-+++ b/settlement/room/law/prison/Gui.java	2026-10-23 02:36:58.150296300 +0500
+--- a/settlement/room/law/prison/Gui.java	2026-12-11 06:30:48.172270400 +0500
++++ b/settlement/room/law/prison/Gui.java	2026-12-11 06:30:48.172270400 +0500
 @@ -79,6 +79,8 @@
  				
  				@Override
@@ -358,8 +358,8 @@ diff -ru -U2 a/settlement/room/law/prison/Gui.java b/settlement/room/law/prison/
  									h.interrupt();
  								}
 diff -ru -U2 a/settlement/room/law/stockade/Gui.java b/settlement/room/law/stockade/Gui.java
---- a/settlement/room/law/stockade/Gui.java	2026-03-17 11:11:40.000000000 +0500
-+++ b/settlement/room/law/stockade/Gui.java	2026-10-23 02:36:58.150296300 +0500
+--- a/settlement/room/law/stockade/Gui.java	2026-12-11 06:30:48.173267600 +0500
++++ b/settlement/room/law/stockade/Gui.java	2026-12-11 06:30:48.174265400 +0500
 @@ -79,6 +79,8 @@
  				
  				@Override
@@ -388,9 +388,9 @@ diff -ru -U2 a/settlement/room/law/stockade/Gui.java b/settlement/room/law/stock
  									h.interrupt();
  								}
 diff -ru -U2 a/settlement/room/main/RoomInstance.java b/settlement/room/main/RoomInstance.java
---- a/settlement/room/main/RoomInstance.java	2026-02-25 17:10:04.000000000 +0500
-+++ b/settlement/room/main/RoomInstance.java	2026-10-23 02:36:58.151292800 +0500
-@@ -196,6 +196,8 @@
+--- a/settlement/room/main/RoomInstance.java	2026-12-11 06:30:48.174768800 +0500
++++ b/settlement/room/main/RoomInstance.java	2026-12-11 06:30:48.175768200 +0500
+@@ -195,6 +195,8 @@
  	}
  
  	public final void activate(boolean a) {
@@ -399,7 +399,7 @@ diff -ru -U2 a/settlement/room/main/RoomInstance.java b/settlement/room/main/Roo
  		
  		if (active()) {
  			deactivateAction();
-@@ -256,6 +258,8 @@
+@@ -255,6 +257,8 @@
  			throw new RuntimeException();
  		if (!is(tx, ty))
  			throw new RuntimeException();
@@ -409,8 +409,8 @@ diff -ru -U2 a/settlement/room/main/RoomInstance.java b/settlement/room/main/Roo
  		if (!canRemoveAndRemoveAction(tx, ty, scatter, obj, forced))
  			return SETT.ROOMS().tmpArea(obj);
 diff -ru -U2 a/settlement/room/military/supply/Gui.java b/settlement/room/military/supply/Gui.java
---- a/settlement/room/military/supply/Gui.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/settlement/room/military/supply/Gui.java	2026-10-23 02:36:58.151292800 +0500
+--- a/settlement/room/military/supply/Gui.java	2026-12-11 06:30:48.176765500 +0500
++++ b/settlement/room/military/supply/Gui.java	2026-12-11 06:30:48.177762800 +0500
 @@ -220,6 +220,8 @@
  				@Override
  				protected void clickA() {
@@ -430,8 +430,8 @@ diff -ru -U2 a/settlement/room/military/supply/Gui.java b/settlement/room/milita
  							ins.reset();
  						}	
 diff -ru -U2 a/settlement/room/military/supply/SupplyInstance.java b/settlement/room/military/supply/SupplyInstance.java
---- a/settlement/room/military/supply/SupplyInstance.java	2025-11-29 09:05:18.000000000 +0500
-+++ b/settlement/room/military/supply/SupplyInstance.java	2026-10-23 02:36:58.152292100 +0500
+--- a/settlement/room/military/supply/SupplyInstance.java	2026-12-11 06:30:48.177762800 +0500
++++ b/settlement/room/military/supply/SupplyInstance.java	2026-12-11 06:30:48.178760200 +0500
 @@ -184,6 +184,8 @@
  	}
  	
@@ -451,8 +451,8 @@ diff -ru -U2 a/settlement/room/military/supply/SupplyInstance.java b/settlement/
  		reset();
  	}
 diff -ru -U2 a/settlement/room/military/training/Gui.java b/settlement/room/military/training/Gui.java
---- a/settlement/room/military/training/Gui.java	2026-01-31 09:04:10.000000000 +0500
-+++ b/settlement/room/military/training/Gui.java	2026-10-23 02:36:58.159810600 +0500
+--- a/settlement/room/military/training/Gui.java	2026-12-11 06:30:48.179757500 +0500
++++ b/settlement/room/military/training/Gui.java	2026-12-11 06:30:48.179757500 +0500
 @@ -62,7 +62,8 @@
  			
  			@Override
@@ -473,9 +473,9 @@ diff -ru -U2 a/settlement/room/military/training/Gui.java b/settlement/room/mili
  			}
  		};
 diff -ru -U2 a/settlement/room/service/breeder/Gui.java b/settlement/room/service/breeder/Gui.java
---- a/settlement/room/service/breeder/Gui.java	2026-07-01 09:30:58.000000000 +0500
-+++ b/settlement/room/service/breeder/Gui.java	2026-10-23 02:36:58.153294300 +0500
-@@ -73,6 +73,8 @@
+--- a/settlement/room/service/breeder/Gui.java	2026-12-11 06:30:48.181752200 +0500
++++ b/settlement/room/service/breeder/Gui.java	2026-12-11 06:30:48.182749500 +0500
+@@ -76,6 +76,8 @@
  			
  			@Override
  			protected void clickA() {
@@ -484,7 +484,7 @@ diff -ru -U2 a/settlement/room/service/breeder/Gui.java b/settlement/room/servic
  				blueprint.prosecute = !blueprint.prosecute;
  			}
  			
-@@ -147,6 +149,8 @@
+@@ -150,6 +152,8 @@
  				@Override
  				public void set(int t) {
  					CLAMP.i(t, min(), max());
@@ -493,7 +493,7 @@ diff -ru -U2 a/settlement/room/service/breeder/Gui.java b/settlement/room/servic
  					blueprint.limitTotal = t;
  				}
  			};
-@@ -212,6 +216,8 @@
+@@ -215,6 +219,8 @@
  				@Override
  				public void set(int t) {
  					CLAMP.i(t, min(), max());
@@ -503,8 +503,8 @@ diff -ru -U2 a/settlement/room/service/breeder/Gui.java b/settlement/room/servic
  				}
  			};
 diff -ru -U2 a/settlement/room/service/food/canteen/CanteenInstance.java b/settlement/room/service/food/canteen/CanteenInstance.java
---- a/settlement/room/service/food/canteen/CanteenInstance.java	2026-06-17 10:48:06.000000000 +0500
-+++ b/settlement/room/service/food/canteen/CanteenInstance.java	2026-10-23 02:36:58.153294300 +0500
+--- a/settlement/room/service/food/canteen/CanteenInstance.java	2026-12-11 06:30:48.183746900 +0500
++++ b/settlement/room/service/food/canteen/CanteenInstance.java	2026-12-11 06:30:48.183746900 +0500
 @@ -155,6 +155,8 @@
  	}
  	
@@ -515,9 +515,9 @@ diff -ru -U2 a/settlement/room/service/food/canteen/CanteenInstance.java b/settl
  		setMask(e);
  	}
 diff -ru -U2 a/settlement/room/service/food/eatery/RoomDistribution.java b/settlement/room/service/food/eatery/RoomDistribution.java
---- a/settlement/room/service/food/eatery/RoomDistribution.java	2026-06-29 10:31:12.000000000 +0500
-+++ b/settlement/room/service/food/eatery/RoomDistribution.java	2026-10-23 02:36:58.154817900 +0500
-@@ -307,6 +307,8 @@
+--- a/settlement/room/service/food/eatery/RoomDistribution.java	2026-12-11 06:30:48.184744200 +0500
++++ b/settlement/room/service/food/eatery/RoomDistribution.java	2026-12-11 06:30:48.185741500 +0500
+@@ -308,6 +308,8 @@
  	}
  	
  	public void usesToggle(RESOURCE e, RoomInstance ins) {
@@ -527,8 +527,8 @@ diff -ru -U2 a/settlement/room/service/food/eatery/RoomDistribution.java b/settl
  		
  		dump(e, dd, ins);
 diff -ru -U2 a/view/sett/ui/room/ModuleIndustry.java b/view/sett/ui/room/ModuleIndustry.java
---- a/view/sett/ui/room/ModuleIndustry.java	2026-06-08 10:12:00.000000000 +0500
-+++ b/view/sett/ui/room/ModuleIndustry.java	2026-10-23 02:36:58.154817900 +0500
+--- a/view/sett/ui/room/ModuleIndustry.java	2026-12-11 06:30:48.186738800 +0500
++++ b/view/sett/ui/room/ModuleIndustry.java	2026-12-11 06:30:48.187736000 +0500
 @@ -589,6 +589,10 @@
  						@Override
  						protected void clickA() {
@@ -541,8 +541,8 @@ diff -ru -U2 a/view/sett/ui/room/ModuleIndustry.java b/view/sett/ui/room/ModuleI
  								p.setIndustry(k);
  								VIEW.inters().popup.close();
 diff -ru -U2 a/view/sett/ui/room/ModulePunish.java b/view/sett/ui/room/ModulePunish.java
---- a/view/sett/ui/room/ModulePunish.java	2026-03-19 11:31:50.000000000 +0500
-+++ b/view/sett/ui/room/ModulePunish.java	2026-10-23 02:36:58.155812800 +0500
+--- a/view/sett/ui/room/ModulePunish.java	2026-12-11 06:30:48.188733500 +0500
++++ b/view/sett/ui/room/ModulePunish.java	2026-12-11 06:30:48.189730800 +0500
 @@ -73,6 +73,8 @@
  						
  						@Override
@@ -553,8 +553,8 @@ diff -ru -U2 a/view/sett/ui/room/ModulePunish.java b/view/sett/ui/room/ModulePun
  						}
  						
 diff -ru -U2 a/view/sett/ui/room/ModuleRadius.java b/view/sett/ui/room/ModuleRadius.java
---- a/view/sett/ui/room/ModuleRadius.java	2025-09-12 16:09:02.000000000 +0500
-+++ b/view/sett/ui/room/ModuleRadius.java	2026-10-23 02:36:58.155812800 +0500
+--- a/view/sett/ui/room/ModuleRadius.java	2026-12-11 06:30:48.190605800 +0500
++++ b/view/sett/ui/room/ModuleRadius.java	2026-12-11 06:30:48.190605800 +0500
 @@ -113,6 +113,8 @@
  					
  					@Override
@@ -565,8 +565,8 @@ diff -ru -U2 a/view/sett/ui/room/ModuleRadius.java b/view/sett/ui/room/ModuleRad
  					}
  				};
 diff -ru -U2 a/view/sett/ui/room/ModuleUpgradable.java b/view/sett/ui/room/ModuleUpgradable.java
---- a/view/sett/ui/room/ModuleUpgradable.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/view/sett/ui/room/ModuleUpgradable.java	2026-10-23 02:36:58.156814300 +0500
+--- a/view/sett/ui/room/ModuleUpgradable.java	2026-12-11 06:30:48.191604900 +0500
++++ b/view/sett/ui/room/ModuleUpgradable.java	2026-12-11 06:30:48.192602300 +0500
 @@ -88,6 +88,8 @@
  					
  					if (ii.upgrade() >= blueprint.upgrades().max() || !ii.blueprintI().upgrades().requires(ii.upgrade()+1).passes(FACTIONS.player()))

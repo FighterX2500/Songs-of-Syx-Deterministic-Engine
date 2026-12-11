@@ -682,7 +682,7 @@ public final class Tools {
             f.setAccessible(true);
             return f;
         } catch (NoSuchFieldException e) {
-            throw new IllegalStateException("SOSDET: no field " + c.getName() + "." + name + " (game V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET: no field " + c.getName() + "." + name + " (game V71.94 expected)", e);
         }
     }
 

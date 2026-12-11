@@ -1,6 +1,6 @@
 diff -ru -U2 a/game/event/engine/EventMessage.java b/game/event/engine/EventMessage.java
---- a/game/event/engine/EventMessage.java	2026-01-29 11:18:42.000000000 +0500
-+++ b/game/event/engine/EventMessage.java	2026-11-25 00:57:49.734943800 +0500
+--- a/game/event/engine/EventMessage.java	2026-12-11 06:39:21.069756400 +0500
++++ b/game/event/engine/EventMessage.java	2026-12-11 06:39:21.070718100 +0500
 @@ -116,6 +116,10 @@
  					}
  					if (!c.request.passes(FACTIONS.player()))
@@ -13,8 +13,8 @@ diff -ru -U2 a/game/event/engine/EventMessage.java b/game/event/engine/EventMess
  					
  					
 diff -ru -U2 a/game/events/killer/Messenger.java b/game/events/killer/Messenger.java
---- a/game/events/killer/Messenger.java	2026-04-06 08:55:42.000000000 +0500
-+++ b/game/events/killer/Messenger.java	2026-11-25 00:57:49.734943800 +0500
+--- a/game/events/killer/Messenger.java	2026-12-11 06:39:21.071745100 +0500
++++ b/game/events/killer/Messenger.java	2026-12-11 06:39:21.072745400 +0500
 @@ -178,7 +178,8 @@
  			section.addRelBody(16, DIR.S, new GButt.ButtPanel(Dic.¤¤Yes) {
  				@Override
@@ -26,8 +26,8 @@ diff -ru -U2 a/game/events/killer/Messenger.java b/game/events/killer/Messenger.
  					close();
  				}
 diff -ru -U2 a/game/faction/npc/NPCRequest.java b/game/faction/npc/NPCRequest.java
---- a/game/faction/npc/NPCRequest.java	2026-03-27 09:38:32.000000000 +0500
-+++ b/game/faction/npc/NPCRequest.java	2026-11-25 00:57:49.735941300 +0500
+--- a/game/faction/npc/NPCRequest.java	2026-12-11 06:39:21.073742300 +0500
++++ b/game/faction/npc/NPCRequest.java	2026-12-11 06:39:21.074737200 +0500
 @@ -10,59 +10,86 @@
  
  public final class NPCRequest implements Debuggable{
@@ -139,8 +139,8 @@ diff -ru -U2 a/game/faction/npc/NPCRequest.java b/game/faction/npc/NPCRequest.ja
  	
  }
 diff -ru -U2 a/game/faction/player/emmi/EmiType.java b/game/faction/player/emmi/EmiType.java
---- a/game/faction/player/emmi/EmiType.java	2026-06-17 10:48:06.000000000 +0500
-+++ b/game/faction/player/emmi/EmiType.java	2026-11-25 00:57:49.736936300 +0500
+--- a/game/faction/player/emmi/EmiType.java	2026-12-11 06:39:21.075735300 +0500
++++ b/game/faction/player/emmi/EmiType.java	2026-12-11 06:39:21.075735300 +0500
 @@ -80,6 +80,8 @@
  	
  	@Override
@@ -151,8 +151,8 @@ diff -ru -U2 a/game/faction/player/emmi/EmiType.java b/game/faction/player/emmi/
  		set(index, i);
  	}
 diff -ru -U2 a/game/raiding/MessAlly.java b/game/raiding/MessAlly.java
---- a/game/raiding/MessAlly.java	2026-03-25 10:31:18.000000000 +0500
-+++ b/game/raiding/MessAlly.java	2026-11-25 00:57:49.736936300 +0500
+--- a/game/raiding/MessAlly.java	2026-12-11 06:39:21.076729700 +0500
++++ b/game/raiding/MessAlly.java	2026-12-11 06:39:21.077729700 +0500
 @@ -107,7 +107,8 @@
  				protected void clickA() {
  					if (!requested && demand.canRespond()) {
@@ -164,8 +164,8 @@ diff -ru -U2 a/game/raiding/MessAlly.java b/game/raiding/MessAlly.java
  				};
  				
 diff -ru -U2 a/game/raiding/MessDemand.java b/game/raiding/MessDemand.java
---- a/game/raiding/MessDemand.java	2026-06-24 16:30:46.000000000 +0500
-+++ b/game/raiding/MessDemand.java	2026-11-25 00:57:49.737932200 +0500
+--- a/game/raiding/MessDemand.java	2026-12-11 06:39:21.078726500 +0500
++++ b/game/raiding/MessDemand.java	2026-12-11 06:39:21.078726500 +0500
 @@ -131,7 +131,7 @@
  		}
  		
@@ -228,8 +228,8 @@ diff -ru -U2 a/game/raiding/MessDemand.java b/game/raiding/MessDemand.java
  
  					@Override
 diff -ru -U2 a/view/sett/ui/army/Actions.java b/view/sett/ui/army/Actions.java
---- a/view/sett/ui/army/Actions.java	2026-02-23 14:07:50.000000000 +0500
-+++ b/view/sett/ui/army/Actions.java	2026-11-25 00:57:49.737932200 +0500
+--- a/view/sett/ui/army/Actions.java	2026-12-11 06:39:21.079736100 +0500
++++ b/view/sett/ui/army/Actions.java	2026-12-11 06:39:21.080690100 +0500
 @@ -143,7 +143,12 @@
  		
  		c = new GButt.ButtPanel(¤¤SendOut) {
@@ -259,8 +259,8 @@ diff -ru -U2 a/view/sett/ui/army/Actions.java b/view/sett/ui/army/Actions.java
  			}
  			
 diff -ru -U2 a/view/ui/diplomacy/UIDipMessAction.java b/view/ui/diplomacy/UIDipMessAction.java
---- a/view/ui/diplomacy/UIDipMessAction.java	2026-03-27 07:00:34.000000000 +0500
-+++ b/view/ui/diplomacy/UIDipMessAction.java	2026-11-25 00:57:49.738935800 +0500
+--- a/view/ui/diplomacy/UIDipMessAction.java	2026-12-11 06:39:21.081726500 +0500
++++ b/view/ui/diplomacy/UIDipMessAction.java	2026-12-11 06:39:21.082724500 +0500
 @@ -67,8 +67,10 @@
  			@Override
  			protected void clickA() {
@@ -275,10 +275,10 @@ diff -ru -U2 a/view/ui/diplomacy/UIDipMessAction.java b/view/ui/diplomacy/UIDipM
  				aa = 1;
  			}
 diff -ru -U2 a/view/ui/diplomacy/UIDipMessDeal.java b/view/ui/diplomacy/UIDipMessDeal.java
---- a/view/ui/diplomacy/UIDipMessDeal.java	2026-04-04 08:52:02.000000000 +0500
-+++ b/view/ui/diplomacy/UIDipMessDeal.java	2026-11-25 00:57:49.738935800 +0500
-@@ -126,6 +126,11 @@
- 				Deal d = DIP.TMP();
+--- a/view/ui/diplomacy/UIDipMessDeal.java	2026-12-11 06:39:21.083722700 +0500
++++ b/view/ui/diplomacy/UIDipMessDeal.java	2026-12-11 06:39:21.084719500 +0500
+@@ -128,6 +128,11 @@
+ 				save.set(d);
  				if (pactive() != null)
  					return;
 +				if (sosdet.game.cmd.Diplomacy.dealProposal(d, happiness)) { // SOSDET: accepting, with every term as last checked, is a command (ADR 0002)
@@ -290,9 +290,9 @@ diff -ru -U2 a/view/ui/diplomacy/UIDipMessDeal.java b/view/ui/diplomacy/UIDipMes
  				d.execute(false);
  				save.f().request.clear();
 diff -ru -U2 a/view/ui/manage/IManager.java b/view/ui/manage/IManager.java
---- a/view/ui/manage/IManager.java	2026-06-15 10:04:28.000000000 +0500
-+++ b/view/ui/manage/IManager.java	2026-11-25 00:57:49.738935800 +0500
-@@ -158,7 +158,8 @@
+--- a/view/ui/manage/IManager.java	2026-12-11 06:39:21.084719500 +0500
++++ b/view/ui/manage/IManager.java	2026-12-11 06:39:21.085716300 +0500
+@@ -162,7 +162,8 @@
  
  		@Override
  		protected boolean update(float ds) {
@@ -302,7 +302,7 @@ diff -ru -U2 a/view/ui/manage/IManager.java b/view/ui/manage/IManager.java
  			return false;
  		}
  		
-@@ -176,6 +177,7 @@
+@@ -180,6 +181,7 @@
  		@Override
  		public void hide() {
  			// TODO Auto-generated method stub
@@ -311,9 +311,9 @@ diff -ru -U2 a/view/ui/manage/IManager.java b/view/ui/manage/IManager.java
  		}
  		
 diff -ru -U2 a/view/ui/wiki/WIKI.java b/view/ui/wiki/WIKI.java
---- a/view/ui/wiki/WIKI.java	2026-04-06 09:00:36.000000000 +0500
-+++ b/view/ui/wiki/WIKI.java	2026-11-25 00:57:49.739931600 +0500
-@@ -171,7 +171,8 @@
+--- a/view/ui/wiki/WIKI.java	2026-12-11 06:39:21.086712900 +0500
++++ b/view/ui/wiki/WIKI.java	2026-12-11 06:39:21.086712900 +0500
+@@ -172,7 +172,8 @@
  
  	@Override
  	protected boolean update(float ds) {
@@ -324,9 +324,9 @@ diff -ru -U2 a/view/ui/wiki/WIKI.java b/view/ui/wiki/WIKI.java
  	}
  	
 diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
---- a/view/world/ui/army/Army.java	2026-06-29 10:12:32.000000000 +0500
-+++ b/view/world/ui/army/Army.java	2026-11-25 00:57:49.739931600 +0500
-@@ -66,6 +66,8 @@
+--- a/view/world/ui/army/Army.java	2026-12-11 07:03:19.851978800 +0500
++++ b/view/world/ui/army/Army.java	2026-12-11 07:03:19.971230900 +0500
+@@ -68,6 +68,8 @@
  		@Override
  		public void bannerISet(int bi) {
  			super.bannerISet(bi);
@@ -335,7 +335,7 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  			for (int i = 0; i < selected.length; i++) {
  				if (selected[i]) {
  					if (army == null || army.divs() == null || army.divs().get(i) == null)
-@@ -87,6 +89,8 @@
+@@ -89,6 +91,8 @@
  	private final StringInputSprite name = new StringInputSprite(20, UI.FONT().H2) {
  		@Override
  		protected void change() {
@@ -344,7 +344,16 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  			army.name.clear().add(text());
  		};
  	};
-@@ -455,6 +459,11 @@
+@@ -222,6 +226,8 @@
+ 					
+ 					@Override
+ 					protected void clickA() {
++						if (!sosdet.Hooks.developerFlag(true)) // SOSDET: a developer shortcut that kills divisions from the UI: none in a session
++							return;
+ 						for (int di = 0; di < army.divs().size(); di++) {
+ 							WDIV div = army.divs().get(di);
+ 							div.resolve(0);
+@@ -476,6 +482,11 @@
  					
  					@Override
  					protected void pick(WArmy a) {
@@ -356,7 +365,7 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  						int off = 0;
  						for (int i = 0; i < selected.length && i < army.divs().size(); i++) {
  							if (selected[i]) {
-@@ -501,6 +510,12 @@
+@@ -522,6 +533,12 @@
  					
  					@Override
  					public void exe() {
@@ -369,7 +378,7 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  						int off = 0;
  						for (int i = 0; i < selected.length; i++) {
  							if (selected[i]) {
-@@ -616,6 +631,12 @@
+@@ -637,6 +654,12 @@
  			GCOLOR.UI().border().render(r, body);
  			ADDiv d = army.divs().get(ii);
  			VIEW.UI().div.world.render(r, body().x1(), body().y1(), 1, d, d.men() > 0, isSelected, isHovered);
@@ -382,7 +391,7 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  			
  			if (dragging && isHovered && clicked != null && clicked != this && !KEYS.MAIN().UNDO.isPressed() && !KEYS.MAIN().MOD.isPressed()) {
  				COLOR.GREEN100.render(r, body().x1()-2, body().x1()+2, body().y1(), body().y2());
-@@ -637,6 +658,10 @@
+@@ -658,6 +681,10 @@
  			GBox b = (GBox) text;
  			ADDiv d = army.divs().get(ii);
  			VIEW.UI().div.world.hover(d, b);
@@ -394,8 +403,8 @@ diff -ru -U2 a/view/world/ui/army/Army.java b/view/world/ui/army/Army.java
  		
  		@Override
 diff -ru -U2 a/view/world/ui/army/ArmyRecruit.java b/view/world/ui/army/ArmyRecruit.java
---- a/view/world/ui/army/ArmyRecruit.java	2026-06-18 09:35:18.000000000 +0500
-+++ b/view/world/ui/army/ArmyRecruit.java	2026-11-25 00:57:49.739931600 +0500
+--- a/view/world/ui/army/ArmyRecruit.java	2026-12-11 06:39:21.089707500 +0500
++++ b/view/world/ui/army/ArmyRecruit.java	2026-12-11 06:39:21.090663300 +0500
 @@ -92,6 +92,8 @@
  				
  				@Override
@@ -406,8 +415,8 @@ diff -ru -U2 a/view/world/ui/army/ArmyRecruit.java b/view/world/ui/army/ArmyRecr
  						WDivRegional d = AD.regional().create(editor.div().race(), (double)editor.div().men()/Config.battle().MEN_PER_DIVISION, Army.army);
  						d.bannerSet(editor.div().bannerI());
 diff -ru -U2 a/view/world/ui/army/List.java b/view/world/ui/army/List.java
---- a/view/world/ui/army/List.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/view/world/ui/army/List.java	2026-11-25 00:57:49.740929200 +0500
+--- a/view/world/ui/army/List.java	2026-12-11 06:39:21.091699900 +0500
++++ b/view/world/ui/army/List.java	2026-12-11 06:39:21.091699900 +0500
 @@ -44,7 +44,7 @@
  
  final class List extends ISidePanel{
@@ -421,8 +430,8 @@ diff -ru -U2 a/view/world/ui/army/List.java b/view/world/ui/army/List.java
  				
  				@Override
  				public void update(GText text) {
--					GFORMAT.iIncr(text, AD.conscripts().available(null).get(f));
-+					GFORMAT.iIncr(text, AD.conscripts().available(null).get(f()));
+-					GFORMAT.iIncr(text, AD.conscripts().availableTarget(null).get(f));
++					GFORMAT.iIncr(text, AD.conscripts().availableTarget(null).get(f()));
  				}
  				
  				@Override
@@ -430,8 +439,8 @@ diff -ru -U2 a/view/world/ui/army/List.java b/view/world/ui/army/List.java
  						if (r.population().max == 0)
  							continue;
  						b.add(r.appearance().icon);
--						b.add(GFORMAT.iIncr(b.text(), AD.conscripts().available(r).get(f)));
-+						b.add(GFORMAT.iIncr(b.text(), AD.conscripts().available(r).get(f())));
+-						b.add(GFORMAT.iIncr(b.text(), AD.conscripts().availableTarget(r).get(f)));
++						b.add(GFORMAT.iIncr(b.text(), AD.conscripts().availableTarget(r).get(f())));
  						b.NL();
  					}
  					
@@ -575,8 +584,8 @@ diff -ru -U2 a/view/world/ui/army/List.java b/view/world/ui/army/List.java
  			VIEW.world().tools.place(null);
  			VIEW.world().UI.armies.openList(e);
 diff -ru -U2 a/view/world/ui/army/UIMerenaries.java b/view/world/ui/army/UIMerenaries.java
---- a/view/world/ui/army/UIMerenaries.java	2025-10-02 07:39:30.000000000 +0500
-+++ b/view/world/ui/army/UIMerenaries.java	2026-11-25 00:57:49.740929200 +0500
+--- a/view/world/ui/army/UIMerenaries.java	2026-12-11 06:39:21.092698300 +0500
++++ b/view/world/ui/army/UIMerenaries.java	2026-12-11 06:39:21.094111700 +0500
 @@ -107,7 +107,7 @@
  				for (Card c : active) {
  					if (c.selectedIs() && Army.army.divs().canAdd()) {
@@ -587,9 +596,9 @@ diff -ru -U2 a/view/world/ui/army/UIMerenaries.java b/view/world/ui/army/UIMeren
  							GAME.player().credits().inc(-AD.mercenaries().signingCost(c.ii), CTYPE.MERCINARIES);
  						}
 diff -ru -U2 a/view/world/ui/faction/Court.java b/view/world/ui/faction/Court.java
---- a/view/world/ui/faction/Court.java	2026-05-17 08:38:24.000000000 +0500
-+++ b/view/world/ui/faction/Court.java	2026-11-25 00:57:49.741925200 +0500
-@@ -342,6 +342,19 @@
+--- a/view/world/ui/faction/Court.java	2026-12-11 06:39:21.095111200 +0500
++++ b/view/world/ui/faction/Court.java	2026-12-11 06:39:21.095111200 +0500
+@@ -343,6 +343,19 @@
  		
  	}
  	
@@ -609,7 +618,7 @@ diff -ru -U2 a/view/world/ui/faction/Court.java b/view/world/ui/faction/Court.ja
  	private GuiSection emmisaries(GETTER<FactionNPC> f) {
  		
  		GuiSection s = new GuiSection();
-@@ -372,6 +385,7 @@
+@@ -373,6 +386,7 @@
  		for (EmiTypeRoy m : FACTIONS.player().emissaries.roys) {
  			if (m == FACTIONS.player().emissaries.assasinate)
  				continue;
@@ -617,7 +626,7 @@ diff -ru -U2 a/view/world/ui/faction/Court.java b/view/world/ui/faction/Court.ja
  			INTE ii = new INTE() {
  				
  				@Override
-@@ -381,24 +395,24 @@
+@@ -382,24 +396,24 @@
  				
  				@Override
  				public int max() {
@@ -637,7 +646,7 @@ diff -ru -U2 a/view/world/ui/faction/Court.java b/view/world/ui/faction/Court.ja
 +					emi(mi).set(f.get().king(), t);
  				}
  			};
- 			
+ 
  			GuiSection line = new GuiSection() {
  				@Override
  				public void hoverInfoGet(GUI_BOX text) {
@@ -646,7 +655,25 @@ diff -ru -U2 a/view/world/ui/faction/Court.java b/view/world/ui/faction/Court.ja
  				}
  				
  				@Override
-@@ -425,6 +439,7 @@
+@@ -446,6 +460,8 @@
+ 					
+ 					@Override
+ 					protected void clickA() {
++						if (sosdet.game.cmd.Diplomacy.emissaryAuto(f.get(), false, !FACTIONS.player().emissaries.autoOpinion.get(f.get().index()))) // SOSDET: the toggle is a command (ADR 0002)
++							return;
+ 						FACTIONS.player().emissaries.autoOpinion.toggle(f.get().index());
+ 						FACTIONS.player().emissaries.setAuto(f.get());
+ 					}
+@@ -471,6 +487,8 @@
+ 					
+ 					@Override
+ 					protected void clickA() {
++						if (sosdet.game.cmd.Diplomacy.emissaryAuto(f.get(), true, !FACTIONS.player().emissaries.autoTrust.get(f.get().index()))) // SOSDET: the toggle is a command (ADR 0002)
++							return;
+ 						FACTIONS.player().emissaries.autoTrust.toggle(f.get().index());
+ 						FACTIONS.player().emissaries.setAuto(f.get());
+ 					}
+@@ -482,6 +500,7 @@
  		}
  		
  		EmiTypeRoy m = FACTIONS.player().emissaries.assasinate;
@@ -654,7 +681,7 @@ diff -ru -U2 a/view/world/ui/faction/Court.java b/view/world/ui/faction/Court.ja
  		IntImp prev = new IntImp();
  		GETTER<Royalty> roy = new GETTER<Royalty>() {
  
-@@ -432,7 +447,7 @@
+@@ -489,7 +508,7 @@
  			public Royalty get() {
  				
  				for (Royalty e : f.get().court().all()) {
@@ -663,7 +690,7 @@ diff -ru -U2 a/view/world/ui/faction/Court.java b/view/world/ui/faction/Court.ja
  						return e;
  				}
  				if (prev.get() < f.get().court().all().size())
-@@ -457,24 +472,24 @@
+@@ -514,24 +533,24 @@
  				
  				@Override
  				public int max() {
@@ -692,7 +719,7 @@ diff -ru -U2 a/view/world/ui/faction/Court.java b/view/world/ui/faction/Court.ja
  				}
  				
  				@Override
-@@ -504,10 +519,10 @@
+@@ -561,10 +580,10 @@
  				
  				@Override
  				protected void clickA() {
@@ -707,8 +734,8 @@ diff -ru -U2 a/view/world/ui/faction/Court.java b/view/world/ui/faction/Court.ja
  				}
  				
 diff -ru -U2 a/view/world/ui/faction/UIDiplomacy.java b/view/world/ui/faction/UIDiplomacy.java
---- a/view/world/ui/faction/UIDiplomacy.java	2026-04-04 13:01:16.000000000 +0500
-+++ b/view/world/ui/faction/UIDiplomacy.java	2026-11-25 00:57:49.741925200 +0500
+--- a/view/world/ui/faction/UIDiplomacy.java	2026-12-11 06:39:21.096108500 +0500
++++ b/view/world/ui/faction/UIDiplomacy.java	2026-12-11 06:39:21.097105800 +0500
 @@ -97,8 +97,12 @@
  				
  				@Override
@@ -745,8 +772,8 @@ diff -ru -U2 a/view/world/ui/faction/UIDiplomacy.java b/view/world/ui/faction/UI
  		DealDrawfter.draftPeace(deal, other, true);
  	}
 diff -ru -U2 a/view/world/ui/region/PlayBuildingsPop.java b/view/world/ui/region/PlayBuildingsPop.java
---- a/view/world/ui/region/PlayBuildingsPop.java	2026-01-09 10:12:06.000000000 +0500
-+++ b/view/world/ui/region/PlayBuildingsPop.java	2026-11-25 00:57:49.741925200 +0500
+--- a/view/world/ui/region/PlayBuildingsPop.java	2026-12-11 06:39:21.098103100 +0500
++++ b/view/world/ui/region/PlayBuildingsPop.java	2026-12-11 06:39:21.098103100 +0500
 @@ -73,7 +73,8 @@
  		public void render(SPRITE_RENDERER r, float ds) {
  			if (g.get() != current || VIEW.current() != VIEW.world())
@@ -757,7 +784,7 @@ diff -ru -U2 a/view/world/ui/region/PlayBuildingsPop.java b/view/world/ui/region
  			RD.BUILDINGS().tmp(false, g.get());
  			super.render(r, ds);
  		}
-@@ -635,6 +636,10 @@
+@@ -637,6 +638,10 @@
  			b = new GButt.ButtPanel(Dic.¤¤Accept) {
  				@Override
  				protected void clickA() {
@@ -769,8 +796,8 @@ diff -ru -U2 a/view/world/ui/region/PlayBuildingsPop.java b/view/world/ui/region
  						FACTIONS.player().credits().inc(-RD.BUILDINGS().tmp().cost(), CTYPE.CONSTRUCTION);
  					RD.BUILDINGS().tmp().accept();
 diff -ru -U2 a/view/world/ui/region/PlayInfo.java b/view/world/ui/region/PlayInfo.java
---- a/view/world/ui/region/PlayInfo.java	2026-06-10 10:16:30.000000000 +0500
-+++ b/view/world/ui/region/PlayInfo.java	2026-11-25 00:57:49.742924200 +0500
+--- a/view/world/ui/region/PlayInfo.java	2026-12-11 06:39:21.099100500 +0500
++++ b/view/world/ui/region/PlayInfo.java	2026-12-11 06:39:21.100097900 +0500
 @@ -190,14 +190,14 @@
  				
  				@Override
@@ -816,8 +843,8 @@ diff -ru -U2 a/view/world/ui/region/PlayInfo.java b/view/world/ui/region/PlayInf
  			};
  		};
 diff -ru -U2 a/view/world/ui/region/PlayOutput.java b/view/world/ui/region/PlayOutput.java
---- a/view/world/ui/region/PlayOutput.java	2026-06-08 10:14:56.000000000 +0500
-+++ b/view/world/ui/region/PlayOutput.java	2026-11-25 00:57:49.742924200 +0500
+--- a/view/world/ui/region/PlayOutput.java	2026-12-11 06:39:21.100921100 +0500
++++ b/view/world/ui/region/PlayOutput.java	2026-12-11 06:39:21.101632600 +0500
 @@ -49,7 +49,8 @@
  				
  				@Override
@@ -829,8 +856,8 @@ diff -ru -U2 a/view/world/ui/region/PlayOutput.java b/view/world/ui/region/PlayO
  				}
  				
 diff -ru -U2 a/view/world/ui/region/PlayPop.java b/view/world/ui/region/PlayPop.java
---- a/view/world/ui/region/PlayPop.java	2026-05-24 15:25:38.000000000 +0500
-+++ b/view/world/ui/region/PlayPop.java	2026-11-25 00:57:49.742924200 +0500
+--- a/view/world/ui/region/PlayPop.java	2026-12-11 06:39:21.102631600 +0500
++++ b/view/world/ui/region/PlayPop.java	2026-12-11 06:39:21.102631600 +0500
 @@ -307,6 +307,8 @@
  						int i = (e.toggled(r).get(g.get())+1)&1;
  						if (i == 1)
@@ -841,8 +868,8 @@ diff -ru -U2 a/view/world/ui/region/PlayPop.java b/view/world/ui/region/PlayPop.
  							ee.toggled(r).set(g.get(), 0);
  						e.toggled(r).set(g.get(), i);
 diff -ru -U2 a/view/world/ui/region/PlayToolAttack.java b/view/world/ui/region/PlayToolAttack.java
---- a/view/world/ui/region/PlayToolAttack.java	2025-09-12 16:10:30.000000000 +0500
-+++ b/view/world/ui/region/PlayToolAttack.java	2026-11-25 00:57:49.743953000 +0500
+--- a/view/world/ui/region/PlayToolAttack.java	2026-12-11 06:39:21.103629100 +0500
++++ b/view/world/ui/region/PlayToolAttack.java	2026-12-11 06:39:21.104626300 +0500
 @@ -39,6 +39,8 @@
  
  		@Override
@@ -874,8 +901,8 @@ diff -ru -U2 a/view/world/ui/region/PlayToolAttack.java b/view/world/ui/region/P
  					}
  				}
 diff -ru -U2 a/world/army/AD.java b/world/army/AD.java
---- a/world/army/AD.java	2026-04-16 07:16:06.000000000 +0500
-+++ b/world/army/AD.java	2026-11-25 00:57:49.743953000 +0500
+--- a/world/army/AD.java	2026-12-11 06:39:21.105623500 +0500
++++ b/world/army/AD.java	2026-12-11 06:39:21.105623500 +0500
 @@ -42,6 +42,8 @@
  	public final WArmyAI AI = new WArmyAI();
  	
@@ -885,7 +912,7 @@ diff -ru -U2 a/world/army/AD.java b/world/army/AD.java
  	private final WDivMercenaries divsMerc = new WDivMercenaries();
  	private final WDivRegionalAll divsReg = new WDivRegionalAll();
  	private final INT_OE<WArmy> random = init.dataA.new DataInt("Random");
-@@ -119,6 +121,14 @@
+@@ -120,6 +122,14 @@
  		
  		updater.update(ds);
  		updaterDiv.update(ds);
@@ -900,7 +927,7 @@ diff -ru -U2 a/world/army/AD.java b/world/army/AD.java
  		divsCity.update(ds);
  		divsMerc.update(ds);
  		AI.update(ds);
-@@ -209,7 +219,25 @@
+@@ -210,7 +220,25 @@
  	}
  	
  	public static WDivStoredAll cityDivs() {
@@ -928,8 +955,8 @@ diff -ru -U2 a/world/army/AD.java b/world/army/AD.java
  	
  	public static WDivRegionalAll regional() {
 diff -ru -U2 a/world/army/ADDivs.java b/world/army/ADDivs.java
---- a/world/army/ADDivs.java	2025-09-12 16:12:40.000000000 +0500
-+++ b/world/army/ADDivs.java	2026-11-25 00:57:49.743953000 +0500
+--- a/world/army/ADDivs.java	2026-12-11 06:39:21.106621100 +0500
++++ b/world/army/ADDivs.java	2026-12-11 06:39:21.107618300 +0500
 @@ -68,13 +68,15 @@
  		
  		switch(BType.get(divs[i])) {
@@ -948,8 +975,8 @@ diff -ru -U2 a/world/army/ADDivs.java b/world/army/ADDivs.java
  			throw new RuntimeException(after + " " + insert);
  		if (after == insert)
 diff -ru -U2 a/world/army/ADSupplies.java b/world/army/ADSupplies.java
---- a/world/army/ADSupplies.java	2025-12-03 10:14:52.000000000 +0500
-+++ b/world/army/ADSupplies.java	2026-11-25 00:57:49.744919200 +0500
+--- a/world/army/ADSupplies.java	2026-12-11 06:39:21.108615500 +0500
++++ b/world/army/ADSupplies.java	2026-12-11 06:39:21.108615500 +0500
 @@ -2,8 +2,8 @@
  
  import game.boosting.BSourceInfo;
@@ -979,9 +1006,24 @@ diff -ru -U2 a/world/army/ADSupplies.java b/world/army/ADSupplies.java
  					artilleryTot.inc(t, -get(t));
  					super.set(t, CLAMP.i(s, 0, max(t)));
 diff -ru -U2 a/world/army/WDivRegional.java b/world/army/WDivRegional.java
---- a/world/army/WDivRegional.java	2026-06-17 18:46:30.000000000 +0500
-+++ b/world/army/WDivRegional.java	2026-11-25 00:57:49.744919200 +0500
-@@ -341,11 +341,15 @@
+--- a/world/army/WDivRegional.java	2026-12-11 06:39:21.109613100 +0500
++++ b/world/army/WDivRegional.java	2026-12-11 06:39:21.114213500 +0500
+@@ -235,6 +235,14 @@
+ 		return conscriptsReserved;
+ 	}
+ 	
++	int sosdetReserved() { // SOSDET: saved by the engine; vanilla's save leaves it out, yet its saved totals count it
++		return conscriptsReserved;
++	}
++	
++	void sosdetReserved(int men) { // SOSDET: the saved value; the loaded totals count it already, so no report
++		conscriptsReserved = (short) men;
++	}
++	
+ 	private void pRequestConscripts() {
+ 		report(-1);
+ 		conscriptsReserved = 0;
+@@ -376,11 +384,15 @@
  
  		@Override
  		public void trainingSet(StatTraining tr, double d) {
@@ -997,7 +1039,7 @@ diff -ru -U2 a/world/army/WDivRegional.java b/world/army/WDivRegional.java
  			report(-1);
  			targets[tr.indexMilitary()] = (byte) Math.round(am*tr.max());
  			report(1);
-@@ -354,6 +358,8 @@
+@@ -389,6 +401,8 @@
  
  		@Override
  		public void menSet(int am) {
@@ -1006,7 +1048,7 @@ diff -ru -U2 a/world/army/WDivRegional.java b/world/army/WDivRegional.java
  			report(-1);
  			menTarget = (short) CLAMP.i(am, 0, Config.battle().MEN_PER_DIVISION);
  			trainingDay = 0;
-@@ -389,6 +395,8 @@
+@@ -424,6 +438,8 @@
  
  		@Override
  		public void raceSet(Race race) {
@@ -1015,7 +1057,7 @@ diff -ru -U2 a/world/army/WDivRegional.java b/world/army/WDivRegional.java
  			report(-1);
  			ri = (short) race.index;
  			report(1);
-@@ -406,6 +414,8 @@
+@@ -441,6 +457,8 @@
  
  		@Override
  		public void bannerISet(int bannerI) {
@@ -1024,9 +1066,32 @@ diff -ru -U2 a/world/army/WDivRegional.java b/world/army/WDivRegional.java
  			WDivRegional.this.bannerI = (short) bannerI;
  			
  		}
+diff -ru -U2 a/world/army/WDivRegionalAll.java b/world/army/WDivRegionalAll.java
+--- a/world/army/WDivRegionalAll.java	2026-12-11 06:39:21.114213500 +0500
++++ b/world/army/WDivRegionalAll.java	2026-12-11 06:39:21.115212600 +0500
+@@ -61,6 +61,19 @@
+ 	void retire(WDivRegional div) {
+ 		free.add(div.index);
+ 	}
++	
++	/** SOSDET: the divisions, retired ones included, for the engine's save of their reserved conscripts (game 71.94) */
++	public int sosdetSize() {
++		return all.size();
++	}
++	
++	public int sosdetReserved(int index) {
++		return all.get(index).sosdetReserved();
++	}
++	
++	public void sosdetReserved(int index, int men) {
++		all.get(index).sosdetReserved(men);
++	}
+ 
+ 	@Override
+ 	public void save(FilePutter file) {
 diff -ru -U2 a/world/army/WDivStoredAll.java b/world/army/WDivStoredAll.java
---- a/world/army/WDivStoredAll.java	2026-06-24 13:16:44.000000000 +0500
-+++ b/world/army/WDivStoredAll.java	2026-11-25 00:57:49.744919200 +0500
+--- a/world/army/WDivStoredAll.java	2026-12-11 06:39:21.116209900 +0500
++++ b/world/army/WDivStoredAll.java	2026-12-11 06:39:21.117207200 +0500
 @@ -33,9 +33,18 @@
  	private double upD;
  	private int upDI;
@@ -1058,7 +1123,7 @@ diff -ru -U2 a/world/army/WDivStoredAll.java b/world/army/WDivStoredAll.java
  			for (ResSupply s : RESOURCES.SUP().ALL) {
  				int am = s.amount(div.info.race(), div.menNrOf());
  				if (am <= 0)
-@@ -96,10 +107,10 @@
+@@ -98,10 +109,10 @@
  //		return (int) s.maximum(div.info.race(), div.menNrOf());
  //	}
  	
@@ -1071,7 +1136,7 @@ diff -ru -U2 a/world/army/WDivStoredAll.java b/world/army/WDivStoredAll.java
  		}
  	}
  	
-@@ -130,7 +141,7 @@
+@@ -132,7 +143,7 @@
  			if (!shouldReturn(d))
  				continue;
  
@@ -1081,9 +1146,9 @@ diff -ru -U2 a/world/army/WDivStoredAll.java b/world/army/WDivStoredAll.java
  			if (cret == null) {
  				upD -= (int) upD;
 diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
---- a/world/entity/army/WArmy.java	2026-06-08 21:02:24.000000000 +0500
-+++ b/world/entity/army/WArmy.java	2026-11-25 00:57:49.752382000 +0500
-@@ -190,15 +190,18 @@
+--- a/world/entity/army/WArmy.java	2026-12-11 06:39:21.118204600 +0500
++++ b/world/entity/army/WArmy.java	2026-12-11 06:39:21.118204600 +0500
+@@ -174,16 +174,17 @@
  			}
  		}
  		
@@ -1091,9 +1156,23 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
 +		if (faction() instanceof game.faction.player.Player && region() != null && region().faction() instanceof FactionNPC) { // SOSDET: any human's army, the opinion of that human (SOS-46 M3)
 +			int sosdetBefore = sosdet.Hooks.currentHumanSwap(faction());
  			FactionNPC ff = (FactionNPC) region().faction();
--			if (!DIP.get(ff).ally)
-+			if (!sosdet.Hooks.noTrespass(DIP.get(ff))) // SOSDET: colleagues and vassals too, not only allies (SOS-141)
- 				ROPINION.STANCE().tresPass(ff, ds);
+-			if (!DIP.get(ff).ally) {
++			if (!sosdet.Hooks.noTrespass(DIP.get(ff))) { // SOSDET: colleagues and vassals too, not only allies
+ 				boolean fff = true;
+ 				
+ 				for (int di = 0; di < DIR.ORTHO.size(); di++) {
+ 					DIR d = DIR.ORTHO.get(di);
+ 					int tx = (body().cX()+C.TILE_SIZEH*d.x())/C.TILE_SIZE;
+ 					int ty = (body().cY()+C.TILE_SIZEH*d.y())/C.TILE_SIZE;
+-					if (WORLD.IN_BOUNDS(tx, ty) && WORLD.REGIONS().faction.get(tx, ty) == FACTIONS.player()) {
++					if (WORLD.IN_BOUNDS(tx, ty) && WORLD.REGIONS().faction.get(tx, ty) == faction()) { // SOSDET: next to this army's own land, not slot 0's
+ 						fff = false;
+ 					}
+ 				}
+@@ -191,11 +192,13 @@
+ 					ROPINION.STANCE().tresPass(ff, ds); 
+ 				}
+ 			}
 +			sosdet.Hooks.currentHumanSwap(sosdetBefore);
  		}
  		
@@ -1105,7 +1184,7 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  		upD -= ds;
  		if (ox != body().x1() || oy != body().y1()) {
  			upD = -1;
-@@ -212,7 +215,7 @@
+@@ -209,7 +212,7 @@
  	}
  	
  	void checkForResources() {
@@ -1114,7 +1193,7 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  			for (ADSupply s : AD.supplies().all) {
  				if (s.current().get(this) > s.targetAmount(this)) {
  					returnResources();
-@@ -227,7 +230,7 @@
+@@ -224,7 +227,7 @@
  	}
  	
  	private void returnResources() {
@@ -1123,7 +1202,7 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  		if (ship != null) {
  			for (ADSupply ss : AD.supplies().all) {
  				int am = (int) (ss.current().get(this)-ss.targetAmount(this));
-@@ -253,17 +256,24 @@
+@@ -250,21 +253,28 @@
  
  	
  	public void setDestination(int tx, int ty) {
@@ -1140,15 +1219,21 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  	}
  	
  	public void besiege(Region reg) {
+-		
 +		if (sosdet.game.cmd.World.armyBesiege(this, reg)) // SOSDET: the player's siege order is a command (ADR 0002)
 +			return;
  		if (AD.men(null).get(this) == 0)
  			return;
+ 		
  		if (besieging(reg)) {
-+			sosdet.Hooks.armyOrder(this, sosdet.ArmyOrder.Kind.BESIEGE, reg.cx(), reg.cy(), reg.index()); // SOSDET: the order, for the logs (SOS-249)
- 			WORLD.BATTLES().besige(this, reg);
+-			if (reg.isBesigeTile(ctx(), cty()))
++			if (reg.isBesigeTile(ctx(), cty())) {
++				sosdet.Hooks.armyOrder(this, sosdet.ArmyOrder.Kind.BESIEGE, reg.cx(), reg.cy(), reg.index()); // SOSDET: the order, for the logs
+ 				WORLD.BATTLES().besige(this, reg);
++			}
  		}else {
  			stop();
+ 			COORDINATE c = besigeTile(reg);
 @@ -273,6 +283,7 @@
  					setState((byte) WArmyState.besieging.index());
  					stateFloat = 0;
@@ -1157,7 +1242,7 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  					return;
  				}
  			}
-@@ -313,6 +324,7 @@
+@@ -317,6 +328,7 @@
  					if (path.find(ctx(), cty(),GUTIL.coos().get().x(), GUTIL.coos().get().y())) {
  						setState((byte) WArmyState.movingRaid.index());
  						stateFloat = 0;
@@ -1165,7 +1250,7 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  						return;
  					}
  				}
-@@ -324,10 +336,13 @@
+@@ -326,10 +338,13 @@
  	}
  	
  	public void raid(boolean raid) {
@@ -1179,7 +1264,7 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  		
  		stateFloat = (float) 0;
  		
-@@ -378,6 +393,7 @@
+@@ -380,6 +395,7 @@
  	
  	
  	public void teleport(int tx, int ty) {
@@ -1187,7 +1272,7 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  		body().moveCX(tx*C.TILE_SIZE + C.TILE_SIZEH);
  		body().moveCY(ty*C.TILE_SIZE + C.TILE_SIZEH);
  		stop();
-@@ -385,12 +401,15 @@
+@@ -387,12 +403,15 @@
  	}
  	
  	public void intercept(WArmy other) {
@@ -1203,7 +1288,7 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  		}
  	}
  	
-@@ -409,6 +428,9 @@
+@@ -411,6 +430,9 @@
  	}
  	
  	public void stop() {
@@ -1213,7 +1298,7 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  		
  		path.clear();
  		if (state() != WArmyState.fortifying && state() != WArmyState.fortified) {
-@@ -425,6 +447,9 @@
+@@ -427,6 +449,9 @@
  	}
  	
  	public void disband() {
@@ -1224,8 +1309,8 @@ diff -ru -U2 a/world/entity/army/WArmy.java b/world/entity/army/WArmy.java
  			super.remove();
  	}
 diff -ru -U2 a/world/entity/army/WArmyConstructor.java b/world/entity/army/WArmyConstructor.java
---- a/world/entity/army/WArmyConstructor.java	2025-12-09 10:59:38.000000000 +0500
-+++ b/world/entity/army/WArmyConstructor.java	2026-11-25 00:57:49.745914600 +0500
+--- a/world/entity/army/WArmyConstructor.java	2026-12-11 06:39:21.119202000 +0500
++++ b/world/entity/army/WArmyConstructor.java	2026-12-11 06:39:21.120199200 +0500
 @@ -226,6 +226,7 @@
  		a.init(tx, ty, f);
  		if (!a.added())

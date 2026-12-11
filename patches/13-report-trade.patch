@@ -1,18 +1,18 @@
 diff -ru -U2 a/init/resources/RESOURCE.java b/init/resources/RESOURCE.java
---- a/init/resources/RESOURCE.java	2026-06-24 12:45:50.000000000 +0500
-+++ b/init/resources/RESOURCE.java	2026-10-23 22:27:20.583626100 +0500
-@@ -535,6 +535,8 @@
+--- a/init/resources/RESOURCE.java	2026-12-11 06:30:45.521760200 +0500
++++ b/init/resources/RESOURCE.java	2026-12-11 06:30:45.522755300 +0500
+@@ -614,6 +614,8 @@
  	}
  	
  	public int owned() {
 +		if (sosdet.Hooks.reportRead()) // SOSDET: the world part reads the city's report (ADR 0005)
 +			return sosdet.Hooks.reportI(sosdet.report.Field.HELD, tr().index()) - sosdet.Hooks.reportI(sosdet.report.Field.PROMISED, tr().index(), 0);
- 		int stocked = SETT.ROOMS().STOCKPILE.tally().amountReservable.get(this);
- 		stocked += SETT.ROOMS().EXPORT.tally.amount.get(this);
- 		stocked += SETT.ROOMS().IMPORT.tally.amount.get(this);
+ 		int stocked = removable() + SETT.ROOMS().STATION.tally(this).incoming();
+ 		stocked -= FACTIONS.player().seller(tr()).promised().get(null);
+ 		return stocked;
 diff -ru -U2 a/settlement/trade/PBuyer.java b/settlement/trade/PBuyer.java
---- a/settlement/trade/PBuyer.java	2026-06-25 09:47:24.000000000 +0500
-+++ b/settlement/trade/PBuyer.java	2026-10-23 22:27:20.567126500 +0500
+--- a/settlement/trade/PBuyer.java	2026-12-11 06:30:45.523755000 +0500
++++ b/settlement/trade/PBuyer.java	2026-12-11 06:30:45.523755000 +0500
 @@ -74,7 +74,7 @@
  		
  		@Override
@@ -53,8 +53,8 @@ diff -ru -U2 a/settlement/trade/PBuyer.java b/settlement/trade/PBuyer.java
  		if (GAME.player().credits().credits() < price) {
  			return 0;
 diff -ru -U2 a/settlement/trade/PBuyerRes.java b/settlement/trade/PBuyerRes.java
---- a/settlement/trade/PBuyerRes.java	2026-06-25 09:48:26.000000000 +0500
-+++ b/settlement/trade/PBuyerRes.java	2026-10-23 22:27:20.545127700 +0500
+--- a/settlement/trade/PBuyerRes.java	2026-12-11 06:30:45.524750000 +0500
++++ b/settlement/trade/PBuyerRes.java	2026-12-11 06:30:45.525747400 +0500
 @@ -41,6 +41,8 @@
  	
  	@Override
@@ -79,7 +79,7 @@ diff -ru -U2 a/settlement/trade/PBuyerRes.java b/settlement/trade/PBuyerRes.java
  		return SETT.ROOMS().IMPORT.tally.capacity.get(res.t)-SETT.ROOMS().IMPORT.tally.spaceForTribute(res.t); 
  	}
  	
-@@ -77,6 +83,8 @@
+@@ -78,6 +84,8 @@
  	}
  	
  	public int owned() {
@@ -88,17 +88,15 @@ diff -ru -U2 a/settlement/trade/PBuyerRes.java b/settlement/trade/PBuyerRes.java
  		return (int) SETT.ROOMS().STOCKPILE.tally().spaceReserved.total(res.t)+SETT.ROOMS().STOCKPILE.tally().amount.total(res.t)+capacityUsed() + incoming.get(null);
  	}
  	
-@@ -94,7 +102,7 @@
- 		
- 		double p = 1.0-(double)incoming.get(null)/capacityTotal();
- 		
+@@ -95,13 +103,13 @@
+ 		if (capacityAvailable() <= 0)
+ 			return 0;
+ 
 -		double d = limit.getD();
 +		double d = sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(sosdet.report.Field.BUY_LIMIT_SHARE, tradable.index()) : limit.getD(); // SOSDET: the world part reads the city's report (ADR 0005)
- 		if (d == 1.0)
- 			return super.buyPriority(amount, price)*p;
  		if (d == 0)
-@@ -103,7 +111,7 @@
- 		if (capacityTotal() <= 0)
+ 			return -1;
+ 		else if (d != 1.0 && capacityTotal() <= 0)
  			return -1;
  		
 -		int sspace = (int) SETT.ROOMS().STOCKPILE.tally().space.total(res.t);
@@ -107,8 +105,8 @@ diff -ru -U2 a/settlement/trade/PBuyerRes.java b/settlement/trade/PBuyerRes.java
  		
  		double dd =  (double)(samount+amount)/sspace;
 diff -ru -U2 a/settlement/trade/PBuyerSlave.java b/settlement/trade/PBuyerSlave.java
---- a/settlement/trade/PBuyerSlave.java	2026-06-25 09:52:44.000000000 +0500
-+++ b/settlement/trade/PBuyerSlave.java	2026-10-23 22:27:20.575626300 +0500
+--- a/settlement/trade/PBuyerSlave.java	2026-12-11 06:30:45.526740400 +0500
++++ b/settlement/trade/PBuyerSlave.java	2026-12-11 06:30:45.527277900 +0500
 @@ -42,6 +42,8 @@
  	
  	@Override
@@ -195,8 +193,8 @@ diff -ru -U2 a/settlement/trade/PBuyerSlave.java b/settlement/trade/PBuyerSlave.
  
  		@Override
 diff -ru -U2 a/settlement/trade/PSeller.java b/settlement/trade/PSeller.java
---- a/settlement/trade/PSeller.java	2026-06-05 09:20:50.000000000 +0500
-+++ b/settlement/trade/PSeller.java	2026-10-23 22:27:20.577625900 +0500
+--- a/settlement/trade/PSeller.java	2026-12-11 06:30:45.528279800 +0500
++++ b/settlement/trade/PSeller.java	2026-12-11 06:30:45.528279800 +0500
 @@ -67,7 +67,7 @@
  		
  		@Override
@@ -222,8 +220,8 @@ diff -ru -U2 a/settlement/trade/PSeller.java b/settlement/trade/PSeller.java
  		promised.inc(type, amount);
  		GAME.count().TRADE_SALES.inc(price);
 diff -ru -U2 a/settlement/trade/PSellerRes.java b/settlement/trade/PSellerRes.java
---- a/settlement/trade/PSellerRes.java	2026-06-25 09:23:16.000000000 +0500
-+++ b/settlement/trade/PSellerRes.java	2026-10-23 22:27:20.581624700 +0500
+--- a/settlement/trade/PSellerRes.java	2026-12-11 06:30:45.529304700 +0500
++++ b/settlement/trade/PSellerRes.java	2026-12-11 06:30:45.530302800 +0500
 @@ -49,10 +49,10 @@
  
  	@Override
@@ -247,8 +245,8 @@ diff -ru -U2 a/settlement/trade/PSellerRes.java b/settlement/trade/PSellerRes.ja
  
  	@Override
 diff -ru -U2 a/settlement/trade/PSellerSlave.java b/settlement/trade/PSellerSlave.java
---- a/settlement/trade/PSellerSlave.java	2026-06-05 09:21:10.000000000 +0500
-+++ b/settlement/trade/PSellerSlave.java	2026-10-23 22:27:20.553625800 +0500
+--- a/settlement/trade/PSellerSlave.java	2026-12-11 06:30:45.530302800 +0500
++++ b/settlement/trade/PSellerSlave.java	2026-12-11 06:30:45.531299700 +0500
 @@ -72,7 +72,7 @@
  	
  	@Override

@@ -19,7 +19,7 @@ final class GameCityDivs extends Savable {
 
     static final String KEY = "SOSDET_CITY_DIVS";
     private static final int VERSION = 1;
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Method SAVE = method("sosdetSaveCityDivs", FilePutter.class);
     private static final Method LOAD = method("sosdetLoadCityDivs", FileGetter.class);
 

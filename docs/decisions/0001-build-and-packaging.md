@@ -22,14 +22,14 @@ The jar holds the engine's own classes (package `sosdet`) and, for every game fi
 
 **The build** (Gradle, `gradlew.bat build`) reads the game from `SOS_GAME_DIR` and never copies game files into the repository:
 
-1. **Game build check.** `SongsOfSyx.jar` must have the pinned SHA-256 of V71 build 71.44 (requirements §2), or the build stops.
+1. **Game build check.** `SongsOfSyx.jar` must have the pinned SHA-256 of the supported V71 build (71.44 when this was decided, 71.94 since 2026-12-11; requirements §2), or the build stops.
 2. **Source.** The shipped source is read from `info/SongsOfSyx-sources/` (unpacked) or `info/SongsOfSyx-sources.jar` (as Steam installs it).
 3. **Patch set.** `patches/NN-topic.patch`, unified diffs with 2 lines of context, applied with `git apply` to copies of only the files they touch. Each game file belongs to one patch. A patch that no longer applies fails the build, naming the patch and the line.
 4. **Engine code** compiles with `javac --release 21`, the level of the game's bundled JRE. Game code compiled at 8 and 16 can call it: ECJ reads newer class files, and the game runs on Java 21.
 5. **Patched game files** compile with **ECJ 3.40.0**, `-g -preserveAllLocals -encoding UTF-8 -proc:none`, at `--release 8` for `snake2d` and `integrations` and `--release 16` for the rest. They compile against `SongsOfSyx.jar` and the engine, in the build's own JDK, because `--release` needs the JDK's `ct.sym`.
 6. **Checks** (`gradlew.bat check`):
    - the patch set's files compiled **unchanged** must equal the shipped classes byte for byte, which catches a wrong compiler or flags;
-   - the **whole** untouched source rebuilt must equal the shipped jar byte for byte: 9,371 of 9,371 classes;
+   - the **whole** untouched source rebuilt must equal the shipped jar byte for byte: 9,371 of 9,371 classes for game 71.44. For 71.94, 9,483 of 9,484; the other, `game/profile/ProfilerSampler`, differs only in the final flag its InnerClasses entry gives a JDK class (`ConcurrentHashMap.KeySetView`): the author's compiler read a newer JDK's library than `--release 16` gives. The check clears that flag on JDK classes before it compares, and lists such classes;
    - the mod jar may hold only engine classes and classes compiled from the patch set (a test).
 
 **`-proc:none` is required.** Without it, ECJ's annotation processing pass changes the order of compiler-generated bridge methods in 26 classes. Those are the 26 classes SOS-2 could not match. With it, the rebuild is byte-identical. SOSGSGMP ADR 0001 lists the flags without it.

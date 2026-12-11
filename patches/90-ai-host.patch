@@ -1,17 +1,6 @@
-diff -ru -U2 a/game/battle/thread/general/Strategos2000.java b/game/battle/thread/general/Strategos2000.java
---- a/game/battle/thread/general/Strategos2000.java	2025-11-19 14:22:36.000000000 +0500
-+++ b/game/battle/thread/general/Strategos2000.java	2026-10-22 22:23:39.438686700 +0500
-@@ -105,6 +105,7 @@
- 
- 	@Override
- 	protected void doThreadJob() {
-+		sosdet.Hooks.aiGeneralJob(); // SOSDET: on the host, this thread's changes go into the AI log (B15)
- 		int newDivs = 0;
- 		for (int di = 0; di < context.getArmy().divisions().size(); di++) {
- 			if (context.getArmy().divisions().get(di).active())
 diff -ru -U2 a/game/battle/thread/general/offence/StepArtilleryBombard.java b/game/battle/thread/general/offence/StepArtilleryBombard.java
---- a/game/battle/thread/general/offence/StepArtilleryBombard.java	2025-10-16 09:13:50.000000000 +0500
-+++ b/game/battle/thread/general/offence/StepArtilleryBombard.java	2026-10-22 22:23:39.438686700 +0500
+--- a/game/battle/thread/general/offence/StepArtilleryBombard.java	2026-12-11 06:30:47.459101200 +0500
++++ b/game/battle/thread/general/offence/StepArtilleryBombard.java	2026-12-11 06:30:47.459101200 +0500
 @@ -167,7 +167,7 @@
  				if (SETT.PATH().availability.get(x, y).isSolid(c.getArmy()) || GAME.ARMIES().map.attackable.is(x, y, c.getArmy())) {
  					for (ArtilleryInstance i : tmp) {
@@ -22,8 +11,8 @@ diff -ru -U2 a/game/battle/thread/general/offence/StepArtilleryBombard.java b/ga
  							ins.remove(i);
  							break;
 diff -ru -U2 a/game/battle/thread/general/offence/StepAttackEnemyNear.java b/game/battle/thread/general/offence/StepAttackEnemyNear.java
---- a/game/battle/thread/general/offence/StepAttackEnemyNear.java	2026-06-17 10:48:06.000000000 +0500
-+++ b/game/battle/thread/general/offence/StepAttackEnemyNear.java	2026-10-22 22:23:39.439661000 +0500
+--- a/game/battle/thread/general/offence/StepAttackEnemyNear.java	2026-12-11 06:30:47.460100600 +0500
++++ b/game/battle/thread/general/offence/StepAttackEnemyNear.java	2026-12-11 06:30:47.461097400 +0500
 @@ -170,12 +170,12 @@
  		}
  
@@ -51,8 +40,8 @@ diff -ru -U2 a/game/battle/thread/general/offence/StepAttackEnemyNear.java b/gam
  		
  }
 diff -ru -U2 a/game/battle/thread/general/offence/StepAttackOthers.java b/game/battle/thread/general/offence/StepAttackOthers.java
---- a/game/battle/thread/general/offence/StepAttackOthers.java	2025-12-05 10:29:22.000000000 +0500
-+++ b/game/battle/thread/general/offence/StepAttackOthers.java	2026-10-22 22:23:39.439661000 +0500
+--- a/game/battle/thread/general/offence/StepAttackOthers.java	2026-12-11 06:30:47.462095900 +0500
++++ b/game/battle/thread/general/offence/StepAttackOthers.java	2026-12-11 06:30:47.463061200 +0500
 @@ -139,8 +139,8 @@
  		mDiv.order().task.set(task);
  		context.deployedToLine.set(mDiv.indexArmy(), true);
@@ -65,8 +54,8 @@ diff -ru -U2 a/game/battle/thread/general/offence/StepAttackOthers.java b/game/b
  
  
 diff -ru -U2 a/game/battle/thread/general/offence/StepBlob.java b/game/battle/thread/general/offence/StepBlob.java
---- a/game/battle/thread/general/offence/StepBlob.java	2025-10-23 08:46:10.000000000 +0500
-+++ b/game/battle/thread/general/offence/StepBlob.java	2026-10-22 22:23:39.445665100 +0500
+--- a/game/battle/thread/general/offence/StepBlob.java	2026-12-11 06:30:47.463061200 +0500
++++ b/game/battle/thread/general/offence/StepBlob.java	2026-12-11 06:30:47.464088700 +0500
 @@ -87,7 +87,7 @@
  	private void fill(Bitmap2D blob, LIST<Node> nodes, int range) {
  		
@@ -77,8 +66,8 @@ diff -ru -U2 a/game/battle/thread/general/offence/StepBlob.java b/game/battle/th
  		
  		
 diff -ru -U2 a/game/battle/thread/general/offence/StepLinesMoveTo.java b/game/battle/thread/general/offence/StepLinesMoveTo.java
---- a/game/battle/thread/general/offence/StepLinesMoveTo.java	2025-11-26 09:53:26.000000000 +0500
-+++ b/game/battle/thread/general/offence/StepLinesMoveTo.java	2026-10-22 22:23:39.440687300 +0500
+--- a/game/battle/thread/general/offence/StepLinesMoveTo.java	2026-12-11 06:30:47.465092500 +0500
++++ b/game/battle/thread/general/offence/StepLinesMoveTo.java	2026-12-11 06:30:47.465092500 +0500
 @@ -139,7 +139,7 @@
  		for (int i = 0; i < Config.battle().DIVISIONS_PER_ARMY; i++) {
  			if (deployed.get(i)) {
@@ -98,8 +87,8 @@ diff -ru -U2 a/game/battle/thread/general/offence/StepLinesMoveTo.java b/game/ba
  	}
  	
 diff -ru -U2 a/game/battle/thread/general/offence/Strategos2000UpdaterOffense.java b/game/battle/thread/general/offence/Strategos2000UpdaterOffense.java
---- a/game/battle/thread/general/offence/Strategos2000UpdaterOffense.java	2026-01-06 10:41:08.000000000 +0500
-+++ b/game/battle/thread/general/offence/Strategos2000UpdaterOffense.java	2026-10-22 22:23:39.440687300 +0500
+--- a/game/battle/thread/general/offence/Strategos2000UpdaterOffense.java	2026-12-11 06:30:47.466083700 +0500
++++ b/game/battle/thread/general/offence/Strategos2000UpdaterOffense.java	2026-12-11 06:30:47.467080700 +0500
 @@ -130,8 +130,8 @@
  				for (int di = 0; di < Config.battle().DIVISIONS_PER_ARMY; di++) {
  					Div d = u.getArmy().divisions().get(di);
@@ -111,9 +100,20 @@ diff -ru -U2 a/game/battle/thread/general/offence/Strategos2000UpdaterOffense.ja
  						task.stop(d);
  						d.order().task.set(task);
  						c.deployedToLine.set(di, true);
+diff -ru -U2 a/game/battle/thread/general/Strategos2000.java b/game/battle/thread/general/Strategos2000.java
+--- a/game/battle/thread/general/Strategos2000.java	2026-12-11 06:30:47.457108100 +0500
++++ b/game/battle/thread/general/Strategos2000.java	2026-12-11 06:30:47.458110500 +0500
+@@ -105,6 +105,7 @@
+ 
+ 	@Override
+ 	protected void doThreadJob() {
++		sosdet.Hooks.aiGeneralJob(); // SOSDET: on the host, this thread's changes go into the AI log (B15)
+ 		int newDivs = 0;
+ 		for (int di = 0; di < context.getArmy().divisions().size(); di++) {
+ 			if (context.getArmy().divisions().get(di).active())
 diff -ru -U2 a/game/battle/thread/order/BattleOrder.java b/game/battle/thread/order/BattleOrder.java
---- a/game/battle/thread/order/BattleOrder.java	2026-01-07 12:25:32.000000000 +0500
-+++ b/game/battle/thread/order/BattleOrder.java	2026-10-22 22:23:39.441687600 +0500
+--- a/game/battle/thread/order/BattleOrder.java	2026-12-11 06:30:47.468079100 +0500
++++ b/game/battle/thread/order/BattleOrder.java	2026-12-11 06:30:47.468079100 +0500
 @@ -18,6 +18,13 @@
  		
  	}
@@ -153,8 +153,8 @@ diff -ru -U2 a/game/battle/thread/order/BattleOrder.java b/game/battle/thread/or
  			t.copy(from);
  			setI++;
 diff -ru -U2 a/game/battle/thread/order/BattleOrders.java b/game/battle/thread/order/BattleOrders.java
---- a/game/battle/thread/order/BattleOrders.java	2026-06-17 17:03:56.000000000 +0500
-+++ b/game/battle/thread/order/BattleOrders.java	2026-10-22 22:23:39.441687600 +0500
+--- a/game/battle/thread/order/BattleOrders.java	2026-12-11 06:30:47.469076100 +0500
++++ b/game/battle/thread/order/BattleOrders.java	2026-12-11 06:30:47.470073200 +0500
 @@ -23,6 +23,7 @@
  		super(1.0/60);
  		for (int i = 0; i < orders.length; i++) {
@@ -164,8 +164,8 @@ diff -ru -U2 a/game/battle/thread/order/BattleOrders.java b/game/battle/thread/o
  		}
  	}
 diff -ru -U2 a/settlement/thing/projectiles/Updater.java b/settlement/thing/projectiles/Updater.java
---- a/settlement/thing/projectiles/Updater.java	2026-04-18 08:24:40.000000000 +0500
-+++ b/settlement/thing/projectiles/Updater.java	2026-10-22 22:23:39.442689300 +0500
+--- a/settlement/thing/projectiles/Updater.java	2026-12-11 06:30:47.471074200 +0500
++++ b/settlement/thing/projectiles/Updater.java	2026-12-11 06:30:47.472066800 +0500
 @@ -21,6 +21,8 @@
  
  	private final SProjectiles p;

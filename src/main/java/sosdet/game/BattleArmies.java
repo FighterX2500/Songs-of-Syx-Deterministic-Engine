@@ -16,7 +16,7 @@ import world.entity.army.WArmy;
  */
 public final class BattleArmies {
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Class<?> RESOLVER_SIDE = type("world.battle.ResolverSide");
     private static final Field SIDE_OF = field(RESOLVER_SIDE, "side");
     private static final Field UNITS = field(type("world.battle.Side"), "us");

@@ -34,7 +34,7 @@ final class GameRelations extends Savable {
 
     static final String KEY = "SOSDET_RELATIONS";
     private static final int VERSION = 1;
-    static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Method DIP_SAVE = method(DIP.class, "sosdetSave", int.class, FilePutter.class);
     private static final Method DIP_LOAD = method(DIP.class, "sosdetLoad", int.class, FileGetter.class);
     private static final Method REQUEST_SAVE = method(NPCRequest.class, "sosdetSave", int.class, FilePutter.class);

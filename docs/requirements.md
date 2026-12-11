@@ -12,7 +12,7 @@ Every PC that starts from the same save and seed (a battle, a city or the campai
 
 ## 2. Scope
 
-- **Game build:** Songs of Syx V71, build 71.44, pinned (mod spec §3). Later game versions are out of scope.
+- **Game build:** Songs of Syx V71, build 71.94, pinned (mod spec §3; moved from 71.44 on 2026-12-11, owner). Later game versions are out of scope.
 - **Platforms (owner, 2026-11-16):** Windows, Linux and macOS, as the mod (spec §3). Section 1's bit-identical simulation holds between PCs on different systems, macOS under Rosetta included. No mixed-system session has confirmed it yet.
 - **v1:** field battles, as decided in the mod's [ADR 0003](https://github.com/FighterX2500/SOSGSGMP/blob/main/docs/decisions/0003-battle-lockstep.md), including the AI general on the host.
 - **City (owner, 2026-10-23; plan 0002):** the whole city simulation runs in lockstep, including players' city commands (SOS-34). Siege assaults run in lockstep too: the mod's decision SOS-17 settled it ([ADR 0006](https://github.com/FighterX2500/SOSGSGMP/blob/main/docs/decisions/0006-lockstep-city-viewing-and-assaults.md), 2026-10-24).

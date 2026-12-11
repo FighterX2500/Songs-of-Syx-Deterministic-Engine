@@ -624,7 +624,7 @@ public final class ToolActions {
             build.setAccessible(true);
             build.setBoolean(c, false);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("SOSDET rig: no trash flag in the room tool (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET rig: no trash flag in the room tool (V71.94 expected)", e);
         }
         VIEW.s().tools.placer.deactivate();
     }
@@ -663,7 +663,7 @@ public final class ToolActions {
             f.setAccessible(true);
             bits = (Bitmap2D) f.get(SETT.MAINTENANCE());
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("SOSDET rig: no MAINTENANCE.pisser (V71.44 expected)", e);
+            throw new IllegalStateException("SOSDET rig: no MAINTENANCE.pisser (V71.94 expected)", e);
         }
         int n = 0;
         for (int y = b.y1(); y < b.y2(); y++) {

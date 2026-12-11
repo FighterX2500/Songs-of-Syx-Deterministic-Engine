@@ -9,14 +9,14 @@ class GameBuildTest {
 
     @Test
     void theSupportedBuildPasses() {
-        assertNull(GameBuild.problem("0.71.44"));
+        assertNull(GameBuild.problem("0.71.94"));
     }
 
     @Test
     void anotherBuildNamesBothBuildsAndWhatToDo() {
-        String problem = GameBuild.problem("0.71.45");
-        assertTrue(problem.contains("0.71.44"), problem);
-        assertTrue(problem.contains("0.71.45"), problem);
+        String problem = GameBuild.problem("0.71.95");
+        assertTrue(problem.contains("0.71.94"), problem);
+        assertTrue(problem.contains("0.71.95"), problem);
         assertTrue(problem.contains("disable SOSDET"), problem);
     }
 }

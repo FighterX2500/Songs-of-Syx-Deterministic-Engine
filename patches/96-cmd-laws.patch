@@ -1,6 +1,6 @@
 diff -ru -U2 a/game/faction/player/PTech.java b/game/faction/player/PTech.java
---- a/game/faction/player/PTech.java	2026-06-17 10:48:06.000000000 +0500
-+++ b/game/faction/player/PTech.java	2026-12-07 04:59:13.064030500 +0500
+--- a/game/faction/player/PTech.java	2026-12-11 06:30:47.866093900 +0500
++++ b/game/faction/player/PTech.java	2026-12-11 06:30:47.867091300 +0500
 @@ -97,13 +97,13 @@
  							return 0;
  						}
@@ -39,9 +39,9 @@ diff -ru -U2 a/game/faction/player/PTech.java b/game/faction/player/PTech.java
  		if (level < level(tech)) {
  			for (TechCost c : tech.costs)
 diff -ru -U2 a/settlement/stats/colls/StatsEducation.java b/settlement/stats/colls/StatsEducation.java
---- a/settlement/stats/colls/StatsEducation.java	2026-06-25 07:51:16.000000000 +0500
-+++ b/settlement/stats/colls/StatsEducation.java	2026-12-07 04:59:13.052062000 +0500
-@@ -92,6 +92,8 @@
+--- a/settlement/stats/colls/StatsEducation.java	2026-12-11 06:30:47.868089800 +0500
++++ b/settlement/stats/colls/StatsEducation.java	2026-12-11 06:30:47.869086200 +0500
+@@ -94,6 +94,8 @@
  	}
  	
  	public void policySet(HCLASS cl, Race r, StatEducation e) {
@@ -50,7 +50,7 @@ diff -ru -U2 a/settlement/stats/colls/StatsEducation.java b/settlement/stats/col
  		if (r == null) {
  			for (int ri = 0; ri < RACES.all().size(); ri++)
  				policySet(cl, RACES.all().get(ri), e);
-@@ -147,6 +149,8 @@
+@@ -149,6 +151,8 @@
  		}
  		
  		public void limitSet(HCLASS_RACE cl, int l) {
@@ -60,8 +60,8 @@ diff -ru -U2 a/settlement/stats/colls/StatsEducation.java b/settlement/stats/col
  				for (int ri = 0; ri < RACES.all().size(); ri++)
  					limitSet(HCLASS_RACE.clP(RACES.all().get(ri), cl.cl), l);
 diff -ru -U2 a/settlement/stats/colls/StatsHome.java b/settlement/stats/colls/StatsHome.java
---- a/settlement/stats/colls/StatsHome.java	2026-06-17 10:59:30.000000000 +0500
-+++ b/settlement/stats/colls/StatsHome.java	2026-12-07 04:59:13.053059300 +0500
+--- a/settlement/stats/colls/StatsHome.java	2026-12-11 06:30:47.870084000 +0500
++++ b/settlement/stats/colls/StatsHome.java	2026-12-11 06:30:47.871080400 +0500
 @@ -311,6 +311,8 @@
  	}
  	
@@ -72,8 +72,8 @@ diff -ru -U2 a/settlement/stats/colls/StatsHome.java b/settlement/stats/colls/St
  			for (int ri = 0; ri < RACES.all().size(); ri++) {
  				Race r = RACES.all().get(ri);
 diff -ru -U2 a/settlement/stats/equip/EquipCivic.java b/settlement/stats/equip/EquipCivic.java
---- a/settlement/stats/equip/EquipCivic.java	2025-10-25 07:53:54.000000000 +0500
-+++ b/settlement/stats/equip/EquipCivic.java	2026-12-07 04:59:13.053059300 +0500
+--- a/settlement/stats/equip/EquipCivic.java	2026-12-11 06:30:47.871080400 +0500
++++ b/settlement/stats/equip/EquipCivic.java	2026-12-11 06:30:47.872081400 +0500
 @@ -79,6 +79,8 @@
  	}
  	
@@ -84,9 +84,9 @@ diff -ru -U2 a/settlement/stats/equip/EquipCivic.java b/settlement/stats/equip/E
  			for (int ri = 0; ri < RACES.all().size(); ri++) {
  				Race r = RACES.all().get(ri);
 diff -ru -U2 a/settlement/stats/law/Curfew.java b/settlement/stats/law/Curfew.java
---- a/settlement/stats/law/Curfew.java	2026-06-20 15:43:56.000000000 +0500
-+++ b/settlement/stats/law/Curfew.java	2026-12-07 04:59:13.054058000 +0500
-@@ -37,6 +37,8 @@
+--- a/settlement/stats/law/Curfew.java	2026-12-11 06:30:47.873078700 +0500
++++ b/settlement/stats/law/Curfew.java	2026-12-11 06:30:47.873078700 +0500
+@@ -41,6 +41,8 @@
  	}
  	
  	public void setForADay(boolean set) {
@@ -96,8 +96,8 @@ diff -ru -U2 a/settlement/stats/law/Curfew.java b/settlement/stats/law/Curfew.ja
  			timer = TIME.secondsPerDay();
  		}else
 diff -ru -U2 a/settlement/stats/law/StatCrime.java b/settlement/stats/law/StatCrime.java
---- a/settlement/stats/law/StatCrime.java	2026-06-29 09:04:40.000000000 +0500
-+++ b/settlement/stats/law/StatCrime.java	2026-12-07 04:59:13.054058000 +0500
+--- a/settlement/stats/law/StatCrime.java	2026-12-11 06:30:47.874078100 +0500
++++ b/settlement/stats/law/StatCrime.java	2026-12-11 06:30:47.875070400 +0500
 @@ -290,6 +290,8 @@
  	}
  
@@ -108,8 +108,8 @@ diff -ru -U2 a/settlement/stats/law/StatCrime.java b/settlement/stats/law/StatCr
  		if (race == null) {
  			for (Race r : RACES.all()) {
 diff -ru -U2 a/settlement/stats/stat/StatDecree.java b/settlement/stats/stat/StatDecree.java
---- a/settlement/stats/stat/StatDecree.java	2024-09-04 07:46:14.000000000 +0500
-+++ b/settlement/stats/stat/StatDecree.java	2026-12-07 04:59:13.055055500 +0500
+--- a/settlement/stats/stat/StatDecree.java	2026-12-11 06:30:47.876067400 +0500
++++ b/settlement/stats/stat/StatDecree.java	2026-12-11 06:30:47.876067400 +0500
 @@ -64,6 +64,8 @@
  
  				@Override
@@ -120,8 +120,8 @@ diff -ru -U2 a/settlement/stats/stat/StatDecree.java b/settlement/stats/stat/Sta
  						for (int ri = 0; ri < RACES.all().size(); ri++) {
  							Race r = RACES.all().get(ri);
 diff -ru -U2 a/view/sett/ui/right/UIMiniRaces.java b/view/sett/ui/right/UIMiniRaces.java
---- a/view/sett/ui/right/UIMiniRaces.java	2026-06-18 08:40:34.000000000 +0500
-+++ b/view/sett/ui/right/UIMiniRaces.java	2026-12-07 04:59:13.055055500 +0500
+--- a/view/sett/ui/right/UIMiniRaces.java	2026-12-11 06:30:47.877064000 +0500
++++ b/view/sett/ui/right/UIMiniRaces.java	2026-12-11 06:30:47.878063000 +0500
 @@ -353,7 +353,7 @@
  			if (MButt.LEFT.isDouble()) {
  				Race res = FACTIONS.player().races.get(ri);
@@ -132,8 +132,8 @@ diff -ru -U2 a/view/sett/ui/right/UIMiniRaces.java b/view/sett/ui/right/UIMiniRa
  			}
  			clickI = ri;
 diff -ru -U2 a/view/sett/ui/standing/CatAccess.java b/view/sett/ui/standing/CatAccess.java
---- a/view/sett/ui/standing/CatAccess.java	2026-05-30 11:34:34.000000000 +0500
-+++ b/view/sett/ui/standing/CatAccess.java	2026-12-07 04:59:13.056052100 +0500
+--- a/view/sett/ui/standing/CatAccess.java	2026-12-11 06:30:47.879059500 +0500
++++ b/view/sett/ui/standing/CatAccess.java	2026-12-11 06:30:47.880059800 +0500
 @@ -89,7 +89,8 @@
  					
  					@Override
@@ -145,8 +145,8 @@ diff -ru -U2 a/view/sett/ui/standing/CatAccess.java b/view/sett/ui/standing/CatA
  					
  					@Override
 diff -ru -U2 a/view/sett/ui/standing/CatPopulationGrowth.java b/view/sett/ui/standing/CatPopulationGrowth.java
---- a/view/sett/ui/standing/CatPopulationGrowth.java	2026-06-25 09:14:08.000000000 +0500
-+++ b/view/sett/ui/standing/CatPopulationGrowth.java	2026-12-07 04:59:13.057049400 +0500
+--- a/view/sett/ui/standing/CatPopulationGrowth.java	2026-12-11 06:30:47.881054500 +0500
++++ b/view/sett/ui/standing/CatPopulationGrowth.java	2026-12-11 06:30:47.881054500 +0500
 @@ -144,7 +144,7 @@
  			
  			@Override
@@ -186,8 +186,8 @@ diff -ru -U2 a/view/sett/ui/standing/CatPopulationGrowth.java b/view/sett/ui/sta
  		};
  		
 diff -ru -U2 a/view/sett/ui/standing/CatReligion.java b/view/sett/ui/standing/CatReligion.java
---- a/view/sett/ui/standing/CatReligion.java	2026-06-07 08:44:58.000000000 +0500
-+++ b/view/sett/ui/standing/CatReligion.java	2026-12-07 04:59:13.057049400 +0500
+--- a/view/sett/ui/standing/CatReligion.java	2026-12-11 06:30:47.882704300 +0500
++++ b/view/sett/ui/standing/CatReligion.java	2026-12-11 06:30:47.883506500 +0500
 @@ -297,7 +297,8 @@
  		s.addRightC(16, new GButt.Checkbox() {
  			@Override
@@ -219,9 +219,9 @@ diff -ru -U2 a/view/sett/ui/standing/CatReligion.java b/view/sett/ui/standing/Ca
  				
  				@Override
 diff -ru -U2 a/view/sett/ui/standing/CatServices.java b/view/sett/ui/standing/CatServices.java
---- a/view/sett/ui/standing/CatServices.java	2026-03-21 09:14:20.000000000 +0500
-+++ b/view/sett/ui/standing/CatServices.java	2026-12-07 04:59:13.058046400 +0500
-@@ -115,7 +115,8 @@
+--- a/view/sett/ui/standing/CatServices.java	2026-12-11 06:30:47.884505900 +0500
++++ b/view/sett/ui/standing/CatServices.java	2026-12-11 06:30:47.884505900 +0500
+@@ -117,7 +117,8 @@
  				
  				@Override
  				protected void clickA() {
@@ -232,9 +232,9 @@ diff -ru -U2 a/view/sett/ui/standing/CatServices.java b/view/sett/ui/standing/Ca
  				}
  				
 diff -ru -U2 a/view/sett/ui/standing/decree/DPanel.java b/view/sett/ui/standing/decree/DPanel.java
---- a/view/sett/ui/standing/decree/DPanel.java	2026-05-27 11:40:06.000000000 +0500
-+++ b/view/sett/ui/standing/decree/DPanel.java	2026-12-07 04:59:13.059043900 +0500
-@@ -108,7 +108,8 @@
+--- a/view/sett/ui/standing/decree/DPanel.java	2026-12-11 06:30:47.885503000 +0500
++++ b/view/sett/ui/standing/decree/DPanel.java	2026-12-11 06:30:47.886500200 +0500
+@@ -112,7 +112,8 @@
  			
  			@Override
  			public void set(int t) {
@@ -243,8 +243,8 @@ diff -ru -U2 a/view/sett/ui/standing/decree/DPanel.java b/view/sett/ui/standing/
 +					dec.auto(cl, race.get()).set(t);
  			}
  		};
- 		s.addRightC(8, new GSliderInt(ee, 100, true) {
-@@ -134,7 +135,8 @@
+ 
+@@ -139,7 +140,8 @@
  		return new GButt.ButtPanel(SPRITES.icons().m.cancel) {
  			@Override
  			protected void clickA() {
@@ -254,7 +254,7 @@ diff -ru -U2 a/view/sett/ui/standing/decree/DPanel.java b/view/sett/ui/standing/
  			}
  			
  			@Override
-@@ -167,7 +169,8 @@
+@@ -172,7 +174,8 @@
  		return new GButt.ButtPanel(SPRITES.icons().m.ok) {
  			@Override
  			protected void clickA() {
@@ -265,8 +265,8 @@ diff -ru -U2 a/view/sett/ui/standing/decree/DPanel.java b/view/sett/ui/standing/
  			
  			@Override
 diff -ru -U2 a/view/sett/ui/subject/UISubjectType.java b/view/sett/ui/subject/UISubjectType.java
---- a/view/sett/ui/subject/UISubjectType.java	2026-02-11 12:27:44.000000000 +0500
-+++ b/view/sett/ui/subject/UISubjectType.java	2026-12-07 04:59:13.059043900 +0500
+--- a/view/sett/ui/subject/UISubjectType.java	2026-12-11 06:30:47.887497500 +0500
++++ b/view/sett/ui/subject/UISubjectType.java	2026-12-11 06:30:47.887497500 +0500
 @@ -55,7 +55,8 @@
  			
  			@Override

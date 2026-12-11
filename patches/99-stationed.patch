@@ -1,7 +1,7 @@
 diff -ru -U2 a/settlement/stats/colls/StatsPopulation.java b/settlement/stats/colls/StatsPopulation.java
---- a/settlement/stats/colls/StatsPopulation.java	2026-06-24 12:03:38.000000000 +0500
-+++ b/settlement/stats/colls/StatsPopulation.java	2026-11-19 15:43:25.270206900 +0500
-@@ -242,6 +242,8 @@
+--- a/settlement/stats/colls/StatsPopulation.java	2026-12-11 06:30:49.057616000 +0500
++++ b/settlement/stats/colls/StatsPopulation.java	2026-12-11 06:30:49.058612600 +0500
+@@ -243,6 +243,8 @@
  			
  			@Override
  			public void removePrivate(Induvidual i) {
@@ -10,7 +10,7 @@ diff -ru -U2 a/settlement/stats/colls/StatsPopulation.java b/settlement/stats/co
  				pPOP.inc(i, -1);
  				pops[i.hType().index()].incrFull(i, -1);
  				Div d = STATS.BATTLE().DIV.get(i);
-@@ -255,6 +257,8 @@
+@@ -256,6 +258,8 @@
  			
  			@Override
  			public void addPrivate(Induvidual i) {

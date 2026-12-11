@@ -104,8 +104,11 @@ public enum Field {
     BOOST_CLP(Shape.BOOST),
     /** {@code RAID_SECURITY} on the city's population class, as raiders' ransom reads it. */
     RAID_SECURITY(Shape.ONE),
-    /** Whether the city may build barracks ({@code BARRACKS.reqs.passes}): a raider takes interest only then. */
-    BARRACKS_UNLOCKED(Shape.ONE),
+    /**
+     * Whether the city may build any military training room ({@code ROOM_M_TRAINER.ALL()}'s {@code reqs.passes}): a
+     * raider takes interest only then. Before game 71.94 it was the barracks alone; the slot and shape are the same.
+     */
+    TRAINER_UNLOCKED(Shape.ONE),
     /** The proximity toll boost on the city's citizens, as the toll on the player's trade reads it. */
     PROXIMITY_TOLL(Shape.ONE),
     // A8: data-driven values
@@ -119,10 +122,16 @@ public enum Field {
     /**
      * The capital's walls on the world map, 0 to 1 in hundredths: its fortification tiles over four times the city's
      * width, as vanilla's {@code RDBuildings.levelWall} counts its own player's (owner, 2026-11-19, batch 13 item 16).
-     * Every PC draws every human's capital from it, its own included. A field of one value at the end: a report saved
-     * before it (a frozen human's) reads 0 ({@link CityReport#fromBytes}).
+     * Every PC draws every human's capital from it, its own included. The first of the trailing one-value fields: a
+     * report saved before it (a frozen human's) reads 0 ({@link CityReport#fromBytes}).
      */
-    CAPITAL_WALLS(Shape.ONE);
+    CAPITAL_WALLS(Shape.ONE),
+    /**
+     * The city guards' power ({@code ROOMS().GUARD.power}), which game 71.94 takes off the capital's share of the
+     * player's offensive power ({@code Player.offensivePower}). A field of one value at the end: a report saved before
+     * it reads 0.
+     */
+    GUARD_POWER(Shape.ONE);
 
     public final Shape shape;
 

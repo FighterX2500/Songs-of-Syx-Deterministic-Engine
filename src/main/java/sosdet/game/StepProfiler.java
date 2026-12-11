@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Locale;
 
-import game.debug.Profiler;
+import game.profile.Profiler;
 
 /**
  * The step profile (SOS-106): the game's own {@link Profiler}, given to each game part's update in the step, adds up

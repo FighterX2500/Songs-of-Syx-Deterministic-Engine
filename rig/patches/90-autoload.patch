@@ -1,6 +1,6 @@
 diff -ru -U2 a/menu/Menu.java b/menu/Menu.java
---- a/menu/Menu.java	2026-10-22 16:10:18.644188900 +0500
-+++ b/menu/Menu.java	2026-10-22 16:10:18.672885100 +0500
+--- a/menu/Menu.java	2026-12-11 06:30:49.217981000 +0500
++++ b/menu/Menu.java	2026-12-11 06:30:49.218987100 +0500
 @@ -121,9 +121,17 @@
  		current.hover(mCoo);
  	}

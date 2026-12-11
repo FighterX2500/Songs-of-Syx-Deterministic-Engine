@@ -39,7 +39,7 @@ import view.ui.message.Messages;
  */
 public final class GameOwnCity {
 
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.44)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
     private static final Field FBOOSTS = field(Recipes.class, "fboosts");
     private static final Field MUL = field(boostClass(), "mul");
     private static final Field NOBLE_SAVER = field(Noble.class, "saver");

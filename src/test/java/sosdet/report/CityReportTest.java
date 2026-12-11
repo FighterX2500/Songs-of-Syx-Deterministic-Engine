@@ -91,7 +91,8 @@ class CityReportTest {
         assertEquals(V71.slot(Field.INVASION_REF, 0), V71.slot(Field.INVADING_POWER, 0) + 1);
         assertEquals(V71.slot(Field.VALUE, 199) + 1, V71.slot(Field.UNLOCK, 0));
         assertEquals(V71.slot(Field.UNLOCK, 299) + 1, V71.slot(Field.CAPITAL_WALLS, 0));
-        assertEquals(V71.size() - 1, V71.slot(Field.CAPITAL_WALLS, 0));
+        assertEquals(V71.slot(Field.CAPITAL_WALLS, 0) + 1, V71.slot(Field.GUARD_POWER, 0));
+        assertEquals(V71.size() - 1, V71.slot(Field.GUARD_POWER, 0));
         assertThrows(IllegalArgumentException.class, () -> V71.slot(Field.HELD, 50));
         assertThrows(IllegalArgumentException.class, () -> V71.slot(Field.PHYSICAL, 3));
         assertThrows(IllegalArgumentException.class, () -> V71.slot(Field.INCOMING, 0, 5));
@@ -116,24 +117,29 @@ class CityReportTest {
     }
 
     /**
-     * Batch 13 item 16: a report saved before the capital's walls came (a frozen human's, in a campaign save) still
-     * reads, the walls 0; a report lacking any other field is refused.
+     * A report saved before the capital's walls and the guards' power came (a frozen human's, in a campaign save, or
+     * one saved by game 71.44) still reads, both 0; a report lacking any other field is refused.
      */
     @Test
-    void aReportFromBeforeTheWallsReadsThemAsZero() {
+    void aReportFromBeforeTheTrailingFieldsReadsThemAsZero() {
         double[] v = values(V71);
-        v[V71.slot(Field.CAPITAL_WALLS, 0)] = 0; // the last value: one varint byte, 0
+        v[V71.slot(Field.CAPITAL_WALLS, 0)] = 0; // the last two values: one varint byte each, 0
+        v[V71.slot(Field.GUARD_POWER, 0)] = 0;
         byte[] now = new CityReport(V71, 2, 10, 30, v).toBytes();
         int fieldsAt = 4 + 4 + 4 + 8 + 8 + 8;
         int sizes = java.nio.ByteBuffer.wrap(now).getInt(fieldsAt + 4);
         int valuesAt = fieldsAt + 8 + 4 * sizes;
-        java.nio.ByteBuffer old = java.nio.ByteBuffer.allocate(now.length - 1);
-        old.put(now, 0, now.length - 2).put(now[now.length - 1]); // the walls' byte out; no inputs follow
-        old.putInt(fieldsAt, Field.values().length - 1).putInt(valuesAt, V71.size() - 1);
-        CityReport back = CityReport.fromBytes(old.array(), V71);
-        assertEquals(0, back.get(Field.CAPITAL_WALLS, 0));
-        assertEquals(123_456.789, back.get(Field.CREDITS, 0));
-        assertEquals(-1, CityReport.trailingOnes(Field.values().length - 2), "a report lacking more than the new fields");
+        for (int missing = 1; missing <= 2; missing++) {
+            java.nio.ByteBuffer old = java.nio.ByteBuffer.allocate(now.length - missing);
+            old.put(now, 0, now.length - 1 - missing).put(now[now.length - 1]); // the last values' bytes out; no inputs
+            old.putInt(fieldsAt, Field.values().length - missing).putInt(valuesAt, V71.size() - missing);
+            CityReport back = CityReport.fromBytes(old.array(), V71);
+            assertEquals(0, back.get(Field.CAPITAL_WALLS, 0));
+            assertEquals(0, back.get(Field.GUARD_POWER, 0));
+            assertEquals(123_456.789, back.get(Field.CREDITS, 0));
+        }
+        assertEquals(2, CityReport.trailingOnes(Field.values().length - 2));
+        assertEquals(-1, CityReport.trailingOnes(Field.values().length - 3), "a report lacking more than the new fields");
         assertEquals(0, CityReport.trailingOnes(Field.values().length));
         assertEquals(-1, CityReport.trailingOnes(Field.values().length + 1));
     }

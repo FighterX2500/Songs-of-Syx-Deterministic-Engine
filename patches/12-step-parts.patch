@@ -1,6 +1,6 @@
 diff -ru -U2 a/game/events/EVENTS.java b/game/events/EVENTS.java
---- a/game/events/EVENTS.java	2026-02-17 17:15:30.000000000 +0500
-+++ b/game/events/EVENTS.java	2026-12-07 04:05:50.481549800 +0500
+--- a/game/events/EVENTS.java	2026-12-11 06:30:45.458897500 +0500
++++ b/game/events/EVENTS.java	2026-12-11 06:30:45.459892700 +0500
 @@ -131,7 +131,7 @@
  			return;
  		prof.logStart(EVENTS.class);
@@ -11,8 +11,8 @@ diff -ru -U2 a/game/events/EVENTS.java b/game/events/EVENTS.java
  		prof.logEnd(EVENTS.class);
  	}
 diff -ru -U2 a/game/faction/FACTIONS.java b/game/faction/FACTIONS.java
---- a/game/faction/FACTIONS.java	2026-03-25 10:31:18.000000000 +0500
-+++ b/game/faction/FACTIONS.java	2026-12-07 04:05:50.482548300 +0500
+--- a/game/faction/FACTIONS.java	2026-12-11 06:30:45.460889900 +0500
++++ b/game/faction/FACTIONS.java	2026-12-11 06:30:45.461857100 +0500
 @@ -41,7 +41,7 @@
  
  		@Override
@@ -125,17 +125,9 @@ diff -ru -U2 a/game/faction/FACTIONS.java b/game/faction/FACTIONS.java
  			}
  		}
 diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
---- a/game/faction/player/Player.java	2026-06-17 10:48:04.000000000 +0500
-+++ b/game/faction/player/Player.java	2026-12-07 04:05:50.485540300 +0500
-@@ -6,7 +6,6 @@
- import game.boosting.BOOSTABLE_O;
- import game.boosting.BValue;
- import game.debug.Profiler;
--import game.faction.FACTIONS;
- import game.faction.FBanner;
- import game.faction.FCredits.CTYPE;
- import game.faction.FResources;
-@@ -53,7 +52,7 @@
+--- a/game/faction/player/Player.java	2026-12-11 06:30:45.461857100 +0500
++++ b/game/faction/player/Player.java	2026-12-11 06:30:45.462883700 +0500
+@@ -53,7 +53,7 @@
  	private final FBanner banner = new FBanner(this);
  	private final PLevels level = new PLevels();
  	private final PCredits credits = new PCredits();
@@ -144,7 +136,7 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
  	public final PBonusSetting bonusesCustom;
  	private int ri;
  	public final PTrade trade = new PTrade();
-@@ -69,7 +68,7 @@
+@@ -69,7 +69,7 @@
  			
  			@Override
  			public void exe() {
@@ -153,7 +145,7 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
  			}
  		});
  		
-@@ -77,7 +76,7 @@
+@@ -77,7 +77,7 @@
  			
  			@Override
  			public void exe() {
@@ -162,7 +154,7 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
  			}
  		});
  		
-@@ -158,21 +157,22 @@
+@@ -158,21 +158,22 @@
  	}
  	
  	public void updateSpecial(double ds, Profiler prof) {
@@ -188,7 +180,7 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
  		prof.logStart(tech.getClass());
  		tech.update(ds);
  		prof.logEnd(tech.getClass());
-@@ -184,14 +184,19 @@
+@@ -184,14 +185,19 @@
  		prof.logStart(level.getClass());
  		level.update(ds);
  		prof.logEnd(level.getClass());
@@ -208,7 +200,7 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
  		
  		
  		
-@@ -226,7 +231,7 @@
+@@ -226,7 +232,7 @@
  		return rulerName;
  	}
  	
@@ -217,7 +209,7 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
  		
  		private final int[] order = Alloc.ii(RACES.all().size());
  		
-@@ -240,7 +245,7 @@
+@@ -240,7 +246,7 @@
  			@Override
  			public void load(FileGetter file) throws IOException {
  				if (!file.isE(order)) {
@@ -226,7 +218,7 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
  				}
  			}
  			
-@@ -324,13 +329,13 @@
+@@ -324,14 +330,14 @@
  	
  	@Override
  	public double boostableValue(BValue v) {
@@ -237,19 +229,27 @@ diff -ru -U2 a/game/faction/player/Player.java b/game/faction/player/Player.java
  	@Override
  	public double offensivePower() {
  		double p = AD.power().get(this);
+ 
 -		int creds = (int) FACTIONS.player().credits().getD();
-+		int creds = (int) credits().getD(); // SOSDET: this human's treasury (SOS-46)
++		int creds = (int) credits().getD(); // SOSDET: this human's treasury
  		for (int i = 0; i < AD.mercenaries().max() && creds > 0; i++) {
  			WDivMercenary d = AD.mercenaries().get(i);
  			if (d.army() == null && !d.disbanded() ) {
-@@ -342,13 +347,16 @@
+@@ -343,16 +349,20 @@
  			}
  		}
- 	
--		p += RD.MILITARY().power.getD(this.capitolRegion())-SETT.INVADOR().invadingPower();
-+		if (capitolRegion() != null) // SOSDET: a human with no realm left (SOS-46)
-+		p += RD.MILITARY().power.getD(this.capitolRegion())-(sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(index(), sosdet.report.Field.INVADING_POWER, 0) : SETT.INVADOR().invadingPower()); // SOSDET: this human's (SOS-46 M5)
- 	
+ 
+-		double cap = RD.MILITARY().power.getD(this.capitolRegion());
+-		cap -= SETT.ROOMS().GUARD.power.get()*0.75;
+-		cap -= SETT.INVADOR().invadingPower();
+-		p += cap;
++		if (capitolRegion() != null) { // SOSDET: a human with no realm left
++			double cap = RD.MILITARY().power.getD(this.capitolRegion());
++			cap -= (sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(index(), sosdet.report.Field.GUARD_POWER, 0) : SETT.ROOMS().GUARD.power.get())*0.75; // SOSDET: this human's city, from its report (ADR 0005)
++			cap -= sosdet.Hooks.reportRead() ? sosdet.Hooks.reportD(index(), sosdet.report.Field.INVADING_POWER, 0) : SETT.INVADOR().invadingPower(); // SOSDET: this human's
++			p += cap;
++		}
+ 
  		return Math.max(p, 0);
  	}
  

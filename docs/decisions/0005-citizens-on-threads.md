@@ -44,3 +44,11 @@ These are behaviour changes in a session, the same on every PC (without a sessio
 - The determinism rules gain a third exception, described in `.claude/rules/determinism.md`: the grid phase's parallel part.
 - Stage 6's tests: R against stage 5's, the verify switch for 6a's answer, R at 1, 3 and 8 workers, R with `--resync`, and the laptop as a second PC.
 - Battles run on the same entity loop: their collisions (melee) move to the grid phase too.
+
+## Amendment: game 71.94 (2026-12-11)
+
+Game 71.94 took in much of this work as vanilla code, and the engine takes vanilla's algorithms but never its thread timing (the owner's "overwrite" rule):
+- **6a** is vanilla's now: `SPath.request` answers from `SCOMPONENTS.isReachable` and hands the first leg to the path workers, and `PathWalker` waits for it. Patch `41` is gone, the `sosdetNow()` exceptions with it (the caravans, escapes and patrols take the deferred leg, as vanilla). Vanilla's workers hand results over whenever they finish, so patch `35` still queues every leg for the step's end on fixed shares.
+- **6b** stays: vanilla has no grid phase. Its `Grid` became one array, and an entity that stays on its tile now resolves only its first overlap; the phase does the same.
+- Vanilla's new "big jobs" on its path workers (the guards' patrol map, which draws `RND`) run at once on the step's thread in a session (patch `35`).
+
