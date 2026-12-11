@@ -170,6 +170,7 @@ Each line is a class of cause found in practice. The patch named holds the fix; 
 | | A formation's unused tail carrying this PC's move preview | `66` |
 | **The world reading a live city** | Trade stock, credits, population, the garrison, army power, opinion and trust read from this PC's city in the world step; own cities differ per PC | `12`, `13`, `14`, `98`: the city report and transactions (ADR 0005 in SOSGSGMP) |
 | **Loading part of a save** | The world resync loaded only the world's sections of a whole save; the game writes one object stream for the whole file, so the skipped city sections broke its back-references, the raiders misread and were regenerated per PC | `GameWorldLoad.save` writes a world-only save (no patch) |
+| | A game loaded from an older save keeps that save's build in `GAME.version()`, and the game's loaders branch on it: this build's world file was read by the older layout (game 71.94's emissaries, a campaign carried over from 71.44) | `GameWorldLoad.currentVersion` |
 | **Tick order** | Commands applied before the tick counted up, so they read a tick-keyed cache only this PC's UI had filled | `10` |
 | **Static state surviving a load** | Garrison supply sums, a static world generator, static tick keys (race target, employee list) | `98` (`WorldStatics`) |
 | **A player action applied at once on one PC** | Every UI setter, tool and dialog | commands: `95`, `96-*`, `97`, `99` |
