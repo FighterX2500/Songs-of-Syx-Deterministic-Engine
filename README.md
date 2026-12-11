@@ -1,6 +1,6 @@
 # Songs of Syx Deterministic Engine (SOSDET)
 
-Deterministic simulation engine for Songs of Syx V71 (build 71.44). The same save, seed, orders, players' commands and AI log give a bit-identical simulation on every PC. The SoS GSG MP multiplayer mod ([SOSGSGMP](https://github.com/FighterX2500/SOSGSGMP)) uses it to run battles, cities and the world map in lockstep. The mod's name in the game's launcher stays SOSDET.
+Deterministic simulation engine for Songs of Syx V71 (build 71.94). The same save, seed, orders, players' commands and AI log give a bit-identical simulation on every PC. The SoS GSG MP multiplayer mod ([SOSGSGMP](https://github.com/FighterX2500/SOSGSGMP)) uses it to run battles, cities and the world map in lockstep. The mod's name in the game's launcher stays SOSDET.
 
 ## Status
 
@@ -20,7 +20,7 @@ What it does today:
 
 What it doesn't do yet:
 
-- It runs only on V71, build 71.44. On any other build it stops the game at start-up and says so.
+- It runs only on V71, build 71.94. On any other build it stops the game at start-up and says so.
 - The API may still change, and nothing about it is promised.
 - The host can't change during a session.
 - The scenario suite checks little. The short suite (`python rig\suite.py --short`) is recorded in the current formats; the full suite's long recordings are older, so they say RECORD and its result is FAIL until they are recorded again. No scenario has several humans, carving or freezing yet.
@@ -58,7 +58,7 @@ You need:
 - Windows, Linux or macOS. Development happens on Windows, and the test rig (`rig/`) runs only there;
 - a JDK 21 or newer (`JAVA_HOME` set), for example Eclipse Temurin;
 - `git` on the `PATH` (the build applies patches with `git apply`);
-- Songs of Syx V71, build 71.44. The build refuses other builds, and the mod refuses them at start-up.
+- Songs of Syx V71, build 71.94. The build refuses other builds, and the mod refuses them at start-up.
 
 Set `SOS_GAME_DIR` to the game folder, the one that holds `SongsOfSyx.jar`, then build. On Windows:
 
