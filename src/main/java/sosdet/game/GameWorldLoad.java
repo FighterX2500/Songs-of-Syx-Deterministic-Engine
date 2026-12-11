@@ -92,6 +92,9 @@ public final class GameWorldLoad {
     private static final Field BEFORE = field(GameSaver.class, "before");
     /** {@code GameSaver}'s second list: every other section. */
     private static final Field ALL = field(GameSaver.class, "all");
+    /** {@code GAME.game} and its {@code version}: the build of the save the running game was loaded from. */
+    private static final Field GAME_INSTANCE = field(GAME.class, "game");
+    private static final Field GAME_VERSION = field(GAME.class, "version");
     /** As a whole save's buffer ({@code GameResync}): the world's sections are most of a save. */
     private static final int SAVE_BYTES_PER_TILE = 120;
     private static final ACTION NO_PROGRESS = () -> { };
@@ -140,6 +143,7 @@ public final class GameWorldLoad {
      * own part of the player faction meanwhile, and is deleted after.
      */
     public static void load(Path save, Path scratch) {
+        currentVersion();
         layoutSavers();
         layoutLoaders();
         Player p = FACTIONS.player();
@@ -745,6 +749,24 @@ public final class GameWorldLoad {
             return (SAVABLE) f.get(owner);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("SOSDET: cannot read " + f + VERSION, e);
+        }
+    }
+
+    /**
+     * A world file is always this build's: written in the same session, never kept across a game update. A game loaded
+     * from an older save still names that save's build ({@code GAME.version()}), and the game's loaders read by it
+     * (game 71.94's {@code Emissaries} skips two fields before 71.57), so this build's sections would be misread: a
+     * campaign carried over from 71.44 failed its first view reload. From the first world load on, the running game's
+     * state is this build's, as a save of it would say. The same on every PC.
+     */
+    private static void currentVersion() {
+        if (GAME.version() >= game.VERSION.VERSION) {
+            return;
+        }
+        try {
+            GAME_VERSION.setInt(GAME_INSTANCE.get(null), game.VERSION.VERSION);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("SOSDET: cannot set GAME.version" + VERSION, e);
         }
     }
 
