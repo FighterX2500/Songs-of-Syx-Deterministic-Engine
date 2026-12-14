@@ -3253,6 +3253,7 @@ public final class Hooks {
         }
         if (s.plans().inGame()) {
             sosdet.game.GameWorldSetup.repairCapitalInfo(); // a campaign from before SOS-185: every PC, the same save
+            sosdet.game.GameEdicts.repairCapitals(); // a human's capital with its NPC's edicts (plan 0025): every PC, the same save
             // The world minimap's repaint that a load asks for, on the load screen instead of in the first step (about
             // 300 ms in a fresh process, every PC waiting on it; SyxSpeed plan, stage 5). It only draws.
             world.WORLD.MINIMAP().update();

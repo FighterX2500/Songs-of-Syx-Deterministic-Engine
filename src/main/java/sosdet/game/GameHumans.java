@@ -39,8 +39,12 @@ public final class GameHumans extends Savable {
     /** Spare Players, so a game holds at most this many humans plus the one in slot 0 (spec: 2 to 16 humans). */
     public static final int SPARES = 15;
     static final String KEY = "SOSDET_HUMANS";
-    /** 2: each slot's retired flag (SOS-66). A version 1 section is read too: none of its humans is retired. */
-    private static final int VERSION = 3;
+    /**
+     * 2: each slot's retired flag. A version 1 section is read too: none of its humans is retired. 4: the same
+     * fields, written once {@link #add} clears a new human's race edicts (plan 0025); an older section's humans may hold
+     * their NPC's, which {@link GameEdicts#repairCapitals} clears at its load. Until it has, a save writes 3 again.
+     */
+    private static final int VERSION = 4;
     private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
 
     private static final Field SELF = field(FACTIONS.class, "self");
@@ -90,6 +94,11 @@ public final class GameHumans extends Savable {
     private int reservedTo;
     /** Hot-join: the slot a new human takes, out of {@link #freeNpc}'s reach while its city-state is carved; -1: none. */
     private int heldSlot = -1;
+    /**
+     * The loaded section was written before {@link #add} cleared a new human's race edicts (version 3 or older), and
+     * {@link GameEdicts#repairCapitals} hasn't run on it yet. A world-only load doesn't read this section, so it keeps it.
+     */
+    private boolean edictsInherited;
 
     /** {@code FACTIONS}'s constructor, at its end: {@code all} and {@code npcs} are its own lists. */
     public GameHumans(ArrayList<Faction> all, ArrayList<FactionNPC> npcs) throws IOException {
@@ -249,6 +258,16 @@ public final class GameHumans extends Savable {
     }
 
     /** This city's divisions that hold a stationed ally's soldiers during a fight (SOS-234). */
+    /** True when the loaded save's humans may hold their NPC's race edicts: written before plan 0025, not repaired yet. */
+    boolean edictsInherited() {
+        return edictsInherited;
+    }
+
+    /** {@link GameEdicts#repairCapitals} ran: saves from here are version {@link #VERSION}. */
+    void edictsRepaired() {
+        edictsInherited = false;
+    }
+
     public GameStationedDivs stationedDivs() {
         return stationedDivs;
     }
@@ -408,6 +427,7 @@ public final class GameHumans extends Savable {
                     + "; humans join in slot order");
         }
         Player p = put(slot);
+        GameEdicts.clear(p); // the NPC king's edicts stay with the NPC: its regions change hands with no owner change (plan 0025)
         p.name.clear().add(npc.name);
         p.setRace(npc.race());
         p.credits().set(npc.credits().getD());
@@ -579,7 +599,7 @@ public final class GameHumans extends Savable {
     @Override
     protected void save(FilePutter file) {
         int[] s = slots();
-        file.i(VERSION);
+        file.i(edictsInherited ? 3 : VERSION); // the same fields; 3 while the humans' inherited edicts wait for the repair
         file.i(s.length);
         for (int slot : s) {
             file.i(slot);
@@ -610,6 +630,7 @@ public final class GameHumans extends Savable {
             eliminated[slot] = version >= 3 && file.bool();
             last = slot;
         }
+        edictsInherited = version < 4;
     }
 
     @Override

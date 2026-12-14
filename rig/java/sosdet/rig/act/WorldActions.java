@@ -250,6 +250,11 @@ public final class WorldActions {
                 Rig.note(b.toString());
             });
             return true;
+        case "wedicts": { // wedicts [npc]: every human's race edicts and Distant values; npc: the NPCs whose capitals have edicts (plan 0025)
+            boolean npcs = a.length > 1 && a[1].equals("npc");
+            Rig.later(() -> Rig.note(npcs ? npcEdicts() : humanEdicts()));
+            return true;
+        }
         case "wlayout": // wlayout: notes the digest of the world's layout (each tile's region, roads, path steps) (SOS-184)
             Rig.later(() -> Rig.note(String.format(java.util.Locale.ROOT, "layout %016x, active regions %d",
                     sosdet.game.GameCarve.layoutDigest(), WORLD.REGIONS().active().size())));
@@ -2083,6 +2088,73 @@ public final class WorldActions {
                 + String.format(java.util.Locale.ROOT, "%016x", sosdet.game.GameCarve.layoutDigest());
         carved = -1;
         return r;
+    }
+
+    /** wedicts: per human, the edicts on in its capital, how many are on in the rest of its realm, its Distant values above 0. */
+    private static String humanEdicts() {
+        StringBuilder b = new StringBuilder();
+        for (int h : Hooks.humanSlots()) {
+            game.faction.Faction f = FACTIONS.getByIndex(h);
+            Region capital = f.capitolRegion();
+            b.append("human ").append(h).append(": capital ").append(capital == null ? "none" : edictsOn(capital));
+            int elsewhere = 0;
+            for (int ri = 0; ri < f.realm().regions(); ri++) {
+                Region reg = f.realm().region(ri);
+                if (reg != capital) {
+                    elsewhere += edictCount(reg);
+                }
+            }
+            b.append(", elsewhere ").append(elsewhere).append(", distant [");
+            String sep = "";
+            for (world.region.pop.RDRace r : RD.RACES().all) {
+                for (world.region.pop.RDEdicts.RDRaceEdict e : RD.RACES().edicts.all) {
+                    double d = e.realm(r).getD(f);
+                    if (d > 0) {
+                        b.append(sep).append(e.info.name).append(' ').append(r.race.key)
+                                .append(String.format(java.util.Locale.ROOT, " %.2f", d));
+                        sep = ", ";
+                    }
+                }
+            }
+            b.append("] | ");
+        }
+        return b.toString();
+    }
+
+    /** wedicts npc: the NPC slots whose capitals have edicts on, with how many. */
+    private static String npcEdicts() {
+        StringBuilder b = new StringBuilder("npc capitals with edicts:");
+        for (int i = 0; i < FACTIONS.NPCs().size(); i++) {
+            FactionNPC f = FACTIONS.NPCs().get(i);
+            if (f.capitolRegion() != null && edictCount(f.capitolRegion()) > 0) {
+                b.append(' ').append(f.index()).append('=').append(edictCount(f.capitolRegion()));
+            }
+        }
+        return b.toString();
+    }
+
+    private static int edictCount(Region reg) {
+        int n = 0;
+        for (world.region.pop.RDRace r : RD.RACES().all) {
+            for (world.region.pop.RDEdicts.RDRaceEdict e : RD.RACES().edicts.all) {
+                n += e.toggled(r).get(reg);
+            }
+        }
+        return n;
+    }
+
+    private static String edictsOn(Region reg) {
+        StringBuilder b = new StringBuilder("[");
+        String sep = "";
+        for (world.region.pop.RDRace r : RD.RACES().all) {
+            for (world.region.pop.RDEdicts.RDRaceEdict e : RD.RACES().edicts.all) {
+                if (e.toggled(r).get(reg) == 1) {
+                    b.append(sep).append(e.info.name).append(' ').append(r.race.key);
+                    sep = ", ";
+                }
+            }
+        }
+        return b.append(']').toString();
     }
 
     private static String carveSpots(int n) {
