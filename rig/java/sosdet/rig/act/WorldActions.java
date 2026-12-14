@@ -255,6 +255,9 @@ public final class WorldActions {
             Rig.later(() -> Rig.note(npcs ? npcEdicts() : humanEdicts()));
             return true;
         }
+        case "wslots": // wslots: every faction slot that is a human or holds land: kind, capitol, regions; the free ones
+            Rig.later(() -> Rig.note(slots()));
+            return true;
         case "wlayout": // wlayout: notes the digest of the world's layout (each tile's region, roads, path steps) (SOS-184)
             Rig.later(() -> Rig.note(String.format(java.util.Locale.ROOT, "layout %016x, active regions %d",
                     sosdet.game.GameCarve.layoutDigest(), WORLD.REGIONS().active().size())));
@@ -2155,6 +2158,24 @@ public final class WorldActions {
             }
         }
         return b.append(']').toString();
+    }
+
+    /** wslots: slot:kind:capitol region:regions for each human and each faction with land; then the other slots. */
+    private static String slots() {
+        StringBuilder b = new StringBuilder("slots:");
+        StringBuilder free = new StringBuilder(" | no land:");
+        for (int i = 0; i < FACTIONS.MAX(); i++) {
+            game.faction.Faction f = FACTIONS.getByIndex(i);
+            Region c = f.capitolRegion();
+            boolean human = f instanceof game.faction.player.Player;
+            if (!human && c == null && f.realm().regions() == 0) {
+                free.append(' ').append(i);
+                continue;
+            }
+            b.append(' ').append(i).append(':').append(human ? 'H' : 'N').append(':')
+                    .append(c == null ? -1 : c.index()).append(':').append(f.realm().regions());
+        }
+        return b.append(free).append(" | other faction ").append(FACTIONS.otherFaction().index()).toString();
     }
 
     private static String carveSpots(int n) {
