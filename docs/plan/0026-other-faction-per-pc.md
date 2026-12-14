@@ -32,3 +32,4 @@ Vanilla's own pick (`FACTIONS.free`, used by `activateNext`) doesn't skip the ot
 Branch `hotjoin-slots`. HS1 and HS2 (above) are on main's code.
 - HS3 (HS2 with the fix, 6,000 steps): every copy gives the land to faction 8; the third PC's copy keeps its own other faction (8, now that NPC's, as vanilla allows). All copies identical to step 6,000, 600 hashes compared on each, no engine desync.
 - `gradlew build`: 539 tests, 0 failures.
+- Short suite: ownworld-short PASS; field-short and assault-short FAIL at step 300 with the same hashes as main's build (`4f8c9f0e…`, `93896474…`), recordings from before game 71.94.
