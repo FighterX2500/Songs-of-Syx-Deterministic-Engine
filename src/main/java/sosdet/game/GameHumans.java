@@ -413,9 +413,6 @@ public final class GameHumans extends Savable {
             throw new IllegalArgumentException("SOSDET: slot " + slot + " is already a human");
         }
         FactionNPC npc = (FactionNPC) old;
-        if (npc == FACTIONS.otherFaction()) {
-            throw new IllegalArgumentException("SOSDET: slot " + slot + " is the game's \"other faction\", which stays an NPC");
-        }
         if (!npc.isActive() || npc.capitolRegion() == null) {
             throw new IllegalArgumentException("SOSDET: slot " + slot + " has no realm; a human starts with a capitol");
         }
@@ -428,6 +425,11 @@ public final class GameHumans extends Savable {
         }
         Player p = put(slot);
         GameEdicts.clear(p); // the NPC king's edicts stay with the NPC: its regions change hands with no owner change (plan 0025)
+        if (npc == FACTIONS.otherFaction()) {
+            // this PC's own value (its city's invasions set it, plan 0026): a Player never is it, as a save would write
+            // its slot and the load cast it to an NPC
+            FACTIONS.otherFactionSet(npcs.get(0));
+        }
         p.name.clear().add(npc.name);
         p.setRace(npc.race());
         p.credits().set(npc.credits().getD());
@@ -446,8 +448,8 @@ public final class GameHumans extends Savable {
     }
 
     /**
-     * A free NPC slot takes {@code reg} as its whole realm, as vanilla's {@code FACTIONS.activateNext} does, but never the
-     * game's "other faction" (the invaders' banner): vanilla takes the first inactive NPC, whichever it is. The new NPC
+     * A free NPC slot takes {@code reg} as its whole realm, as vanilla's {@code FACTIONS.activateNext} does. The slot never
+     * depends on the game's "other faction" (the invaders' banner), which each PC's city sets (plan 0026). The new NPC
      * is neutral to every faction (vanilla's activation clears its stances) and, with {@code sanctified}, has vanilla's
      * start-neighbour protection: no NPC wars on it, no expansion, no collapse. No world log line: the mod tells the
      * players. Null when no slot is free. Outside the step, on the PC that saves the world (SOS-186).
@@ -466,7 +468,7 @@ public final class GameHumans extends Savable {
             ff = freeNpc();
         } else {
             Faction f = slot < all.size() ? all.get(slot) : null;
-            if (!(f instanceof FactionNPC) || f.isActive() || f == FACTIONS.otherFaction()) {
+            if (!(f instanceof FactionNPC) || f.isActive()) {
                 throw new IllegalArgumentException("SOSDET: slot " + slot + " is not a free NPC slot (" + f + ")");
             }
             ff = (FactionNPC) f;
@@ -496,14 +498,14 @@ public final class GameHumans extends Savable {
 
     /**
      * Hot-join (SOSGSGMP docs/archive/hot-join.md §5.1): the slot a new human takes, the first free NPC slot above the last
-     * human's (humans join in slot order, {@link #add}), never the game's "other faction"; -1 when none is free, on a
-     * crowded map.
+     * human's (humans join in slot order, {@link #add}), whichever is this PC's "other faction" (plan 0026); -1 when none
+     * is free, on a crowded map.
      */
     public int joinSlot() {
         int[] humans = slots();
         for (int i = humans[humans.length - 1] + 1; i < all.size(); i++) {
             Faction f = all.get(i);
-            if (f instanceof FactionNPC && !f.isActive() && f != FACTIONS.otherFaction()) {
+            if (f instanceof FactionNPC && !f.isActive()) {
                 return i;
             }
         }
@@ -559,7 +561,7 @@ public final class GameHumans extends Savable {
     private FactionNPC freeNpc() {
         for (int i = Math.max(1, reservedTo); i < all.size(); i++) {
             Faction f = all.get(i);
-            if (i != heldSlot && f instanceof FactionNPC && !f.isActive() && f != FACTIONS.otherFaction()) {
+            if (i != heldSlot && f instanceof FactionNPC && !f.isActive()) { // never the other faction's test: per PC (plan 0026)
                 return (FactionNPC) f;
             }
         }
