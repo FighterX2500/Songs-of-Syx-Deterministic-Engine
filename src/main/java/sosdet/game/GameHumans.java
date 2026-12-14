@@ -408,6 +408,7 @@ public final class GameHumans extends Savable {
                     + "; humans join in slot order");
         }
         Player p = put(slot);
+        GameEdicts.clear(p); // the NPC king's edicts stay with the NPC: its regions change hands with no owner change (plan 0025)
         p.name.clear().add(npc.name);
         p.setRace(npc.race());
         p.credits().set(npc.credits().getD());
