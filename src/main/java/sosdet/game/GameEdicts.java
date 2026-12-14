@@ -37,12 +37,17 @@ public final class GameEdicts {
     }
 
     /**
-     * A load in a session, on every PC from the same save: every edict off on each human's capital, which a human made
-     * before plan 0025 may have inherited. A Distant value whose edict it turned off goes to 0 unless another region of
-     * the realm still has that edict on (the human's own). No screen reaches a human's capital, so a save made since
-     * changes nothing. Returns how many edicts it turned off.
+     * A load in a session of a save written before plan 0025 ({@link GameHumans#edictsInherited}): every edict off on
+     * each human's capital, which a human made from an NPC may have inherited. A Distant value whose edict it turned off
+     * goes to 0 unless another region of the realm still has that edict on (the human's own). It runs once: every PC
+     * loads that save together at a session's start, and every save written after the repair is newer, so a resync, a
+     * view or a battle's end never repairs again, and an edict on a capital that moved onto the human's own edict region
+     * stays. Returns how many edicts it turned off.
      */
     public static int repairCapitals() {
+        if (!GameHumans.get().edictsInherited()) {
+            return 0;
+        }
         int off = 0;
         for (int slot : GameHumans.get().slots()) {
             Faction f = FACTIONS.getByIndex(slot);
@@ -63,6 +68,7 @@ public final class GameEdicts {
                 }
             }
         }
+        GameHumans.get().edictsRepaired();
         return off;
     }
 
