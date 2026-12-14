@@ -25,10 +25,10 @@ repositories {
 
 // ---------------------------------------------------------------- the game
 
-/** SHA-256 of SongsOfSyx.jar, V71 build 71.94: the one game build SOSDET supports (requirements §2). */
-val pinnedGameJarSha256 = "6305987d9819fd8b9578193786ec124d910770a1c6d434252ab6f7a440b55cdd"
+/** SHA-256 of SongsOfSyx.jar, V71 build 71.95: the one game build SOSDET supports (requirements §2). */
+val pinnedGameJarSha256 = "3747561aa3daf4b35f5cf128452a61accd4282d7729a2e81b723ac01f660e06d"
 /** The minor version of that build, as its source's `game/VERSION.java` gives it. */
-val pinnedGameMinor = "94"
+val pinnedGameMinor = "95"
 
 fun gameDir(): File {
     val path = providers.environmentVariable("SOS_GAME_DIR").orNull
@@ -54,7 +54,7 @@ val verifyGameJar by tasks.registering {
         val digest = MessageDigest.getInstance("SHA-256").digest(jar.readBytes())
         val sha = digest.joinToString("") { "%02x".format(it) }
         if (sha != pinnedGameJarSha256) {
-            throw GradleException("SOSDET: $jar is not Songs of Syx V71 build 71.94 (SHA-256 $sha, expected $pinnedGameJarSha256)")
+            throw GradleException("SOSDET: $jar is not Songs of Syx V71 build 71.95 (SHA-256 $sha, expected $pinnedGameJarSha256)")
         }
     }
 }
