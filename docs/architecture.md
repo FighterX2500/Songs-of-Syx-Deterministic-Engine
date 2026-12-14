@@ -4,7 +4,7 @@ A short map for an AI agent (or a person) about to change SOSDET. Read it first,
 
 ## What it is
 
-- **A mod jar for Songs of Syx V71, build 71.94 only.** It holds the engine (package `sosdet`) and game classes compiled from [patches/](../patches/README.md). The game's launcher puts an enabled mod's jar ahead of `SongsOfSyx.jar`, so the patched classes replace the game's own ([ADR 0001](decisions/0001-build-and-packaging.md)). The game folder and `SongsOfSyx.jar` are never changed, and no game file is committed.
+- **A mod jar for Songs of Syx V71, build 71.95 only.** It holds the engine (package `sosdet`) and game classes compiled from [patches/](../patches/README.md). The game's launcher puts an enabled mod's jar ahead of `SongsOfSyx.jar`, so the patched classes replace the game's own ([ADR 0001](decisions/0001-build-and-packaging.md)). The game folder and `SongsOfSyx.jar` are never changed, and no game file is committed.
 - **Lockstep:** the same save, seed and inputs at the same steps give a bit-identical state on every PC. Inputs travel between PCs, state never does.
 - **No network inside.** The engine hands out and takes in bytes; the multiplayer mod ([SOSGSGMP](https://github.com/FighterX2500/SOSGSGMP)) carries them. The main pairs are `aiLogOut`/`aiLogIn`, `ordersOut`/`ordersIn`, `hashOut`/`hashIn`, `reportsOut`/`reportsIn`, `battleOut`/`battleIn` and `viewOut`/`viewIn` in [`Engine`](../src/main/java/sosdet/Engine.java). [docs/api.md](api.md) says how a mod calls them.
 - **No session, almost no change:** until something calls `Engine.begin()`, a hook gives the game's own behaviour. The known exceptions are listed at the top of [docs/hooks.md](hooks.md).
