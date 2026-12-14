@@ -91,7 +91,7 @@ public final class GameTitles extends Savable {
         return p;
     }
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.95)";
 
     private static Field field(Class<?> owner, String name) {
         try {

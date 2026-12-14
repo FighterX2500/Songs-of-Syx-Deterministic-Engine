@@ -29,7 +29,7 @@ import world.region.RD;
 public final class GameSally {
 
     private static final String ATTACK = "settlement.battle.invasion.Attack";
-    private static final String BUILD = " (patch 99; V71, build 71.94)";
+    private static final String BUILD = " (patch 99; V71, build 71.95)";
 
     private GameSally() {
     }

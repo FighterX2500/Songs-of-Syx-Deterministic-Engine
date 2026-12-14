@@ -45,7 +45,7 @@ public final class GameHumans extends Savable {
      * their NPC's, which {@link GameEdicts#repairCapitals} clears at its load. Until it has, a save writes 3 again.
      */
     private static final int VERSION = 4;
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.95)";
 
     private static final Field SELF = field(FACTIONS.class, "self");
     private static final Field HUMANS = field(FACTIONS.class, "sosdetHumans");

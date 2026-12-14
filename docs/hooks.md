@@ -8,7 +8,7 @@ With no engine session a hook gives the game's own behaviour. The known exceptio
 - the fixed tables in `50-fixed-tables`, filled at class load (see that row);
 - the path heap in `36-path-heap`: the same paths, faster;
 - the regional divisions' reserved conscripts are saved (`SOSDET_RESERVED`), so a load no longer takes conscripts away, and an unknown mercenary race loads as the first race (`98-world-fixes`);
-- `MainProcess.main` calls `GameBuild.check` (`99-game-build`), which stops the game on any build but 71.94;
+- `MainProcess.main` calls `GameBuild.check` (`99-game-build`), which stops the game on any build but 71.95;
 - two game fixes: `WDivStored`'s load clears its stats totals (`14-report-reads`), and a held `GSliderInt` button calls `inc` only for a non-zero amount (`96-cmd-employment`);
 - `ResolverPlayer.Manual.afterBattle` counts each side through `sosdetCount` (`15-humans`), so single-player captive counts differ slightly from vanilla;
 - a war declared on an NPC that broke its treaties with the player costs no betrayal (`14-report-reads`, owner 2026-11-18, SOS-227; see that row);

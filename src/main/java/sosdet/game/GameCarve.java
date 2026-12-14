@@ -52,7 +52,7 @@ public final class GameCarve {
      */
     static final double TOWN_GAP = 6;
 
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.94)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.95)";
     private static final Field DIR_BITS = field(WDirMap.class, "m");
     private static final Method DIR_ADD = method(WDirMap.class, "add", int.class, int.class, DIR.class);
     private static final Method MAKE_ROAD = method(WTRAV.class, "makeRoad", PathTile.class);
