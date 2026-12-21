@@ -28,7 +28,7 @@ import view.main.VIEW;
  */
 public final class GameResync {
 
-    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.95)";
+    private static final String VERSION = " (SOSDET supports Songs of Syx V71, build 71.96)";
     private static final Method SAVE = method(GameSaver.class, "save", FilePutter.class);
     private static final Field THRONE_TIMER = field(BattleState.class, "throneTimer");
     private static final Field DEPLOYING = field(BattleState.class, "deploying");

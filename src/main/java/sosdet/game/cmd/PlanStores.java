@@ -167,7 +167,7 @@ final class PlanStores {
         try {
             return Class.forName("settlement.room.main.MapRoomData$Data", false, RoomsMap.class.getClassLoader());
         } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("SOSDET: no class settlement.room.main.MapRoomData$Data (game V71.95 expected)",
+            throw new IllegalStateException("SOSDET: no class settlement.room.main.MapRoomData$Data (game V71.96 expected)",
                     e);
         }
     }

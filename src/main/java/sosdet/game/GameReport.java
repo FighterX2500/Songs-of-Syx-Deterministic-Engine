@@ -77,7 +77,7 @@ public final class GameReport implements CitySource {
             invasionRef.setAccessible(true);
         } catch (NoSuchFieldException e) {
             throw new IllegalStateException("SOSDET: no Invador.ref in this game (SOSDET supports Songs of Syx V71,"
-                    + " build 71.95)", e);
+                    + " build 71.96)", e);
         }
         // A booster hands its boost value to what it boosts; this one only notes it. Every booster in the game
         // reads its value this way (RDBuilding's one exception reads nothing)
