@@ -322,7 +322,7 @@ public final class Refurnish {
             m.setAccessible(true);
             return m;
         } catch (NoSuchMethodException e) {
-            throw new IllegalStateException("SOSDET: no method RoomInstance.canRemoveAndRemoveAction (game V71.95 expected)",
+            throw new IllegalStateException("SOSDET: no method RoomInstance.canRemoveAndRemoveAction (game V71.96 expected)",
                     e);
         }
     }

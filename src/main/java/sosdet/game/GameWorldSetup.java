@@ -30,7 +30,7 @@ import world.map.road.WTRAV;
  */
 public final class GameWorldSetup {
 
-    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.95)";
+    private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.96)";
     private static final Field HUMANS_X = field(world.WorldGen.class, "sosdetX");
     private static final Field HUMANS_Y = field(world.WorldGen.class, "sosdetY");
     private static final Method BANNER_SAVE = method(FBanner.class, "save", FilePutter.class);
