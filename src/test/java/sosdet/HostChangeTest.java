@@ -135,6 +135,8 @@ class HostChangeTest {
         s.retireDue();
         assertTrue(s.retired(0));
         assertEquals(2, s.living);
+        assertEquals(2, s.reportedHuman(0), "slot 0 has no report left, and the game's strength scale reads its bonuses");
+        assertEquals(5, s.reportedHuman(5));
         assertEquals(2, s.currentHuman);
     }
 

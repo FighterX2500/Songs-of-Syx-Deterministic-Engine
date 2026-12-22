@@ -2204,6 +2204,14 @@ final class Session {
         return humans;
     }
 
+    /**
+     * The human whose report the world reads for {@code human}: their own, or for a removed human, who has none, the first
+     * one living. The game's army strength scale asks for slot 0's, whose player may be the one who left.
+     */
+    int reportedHuman(int human) {
+        return retired(human) ? living : human;
+    }
+
     /** True for a human slot whose human was removed (SOS-66). */
     boolean retired(int slot) {
         humans();
