@@ -2247,7 +2247,8 @@ public final class Hooks {
 
     /**
      * Whether a player's order from PC {@code pc} for division {@code div} of the city this PC runs applies here (-1 for
-     * an order that names no division, such as artillery's). The general's, a battle's and a tape's always, as before.
+     * an order that names no division, such as artillery's). A battle's and a tape's always, as before; while this PC runs
+     * a local battle, nothing else; the general's otherwise always.
      * A player's otherwise in the city they command in, on every PC that runs it alike (SOS-209):
      * <ul>
      * <li>a stationed ally's division in the host's city (SOS-234): its player's while their view of the city runs, and
@@ -2259,9 +2260,14 @@ public final class Hooks {
      */
     public static boolean divOrderHere(int pc, int div) {
         Session s = Engine.session();
-        if (s == null || !s.ownCity || pc == sosdet.ai.AiEntry.AI || s.battle != null && !s.battle.awaiting
-                || s.ai().applyingTaped() || s.localRuns()) {
-            return true; // a local battle's divisions are the battle's, never the city's registry (owner, 2026-11-19)
+        if (s == null || !s.ownCity || s.battle != null && !s.battle.awaiting || s.ai().applyingTaped()) {
+            return true;
+        }
+        if (s.localRuns()) {
+            return false; // its divisions and artillery are the battle's: only its tape orders them, never the log
+        }
+        if (pc == sosdet.ai.AiEntry.AI) {
+            return true;
         }
         int owner = stationOwner(s, div);
         int ownerPc = owner < 0 ? -1 : s.pcOf(owner);

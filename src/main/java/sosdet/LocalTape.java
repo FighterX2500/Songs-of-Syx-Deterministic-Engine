@@ -52,11 +52,11 @@ final class LocalTape {
         ending = new boolean[slots];
     }
 
-    /** The fighter, between steps: an order for the next step. A slider dragged repeats a command: once is enough. */
+    /** The fighter, between steps: an order for the next step. A slider dragged repeats its PC's command: once is enough. */
     void add(int kind, int div, int pc, byte[] payload) {
         if (kind == AiEntry.COMMAND && !queued.isEmpty()) {
             AiEntry last = queued.get(queued.size() - 1);
-            if (last.kind == AiEntry.COMMAND && java.util.Arrays.equals(last.payload(), payload)) {
+            if (last.kind == AiEntry.COMMAND && last.pc == pc && java.util.Arrays.equals(last.payload(), payload)) {
                 return;
             }
         }

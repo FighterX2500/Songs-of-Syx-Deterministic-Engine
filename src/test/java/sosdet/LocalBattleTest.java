@@ -109,6 +109,51 @@ class LocalBattleTest {
     }
 
     @Test
+    void onlyTheTapeOrdersALocalBattlesDivisionsAndArtillery() {
+        Session s = session(0);
+        List<Integer> accepted = new ArrayList<>();
+        s.ai(sosdet.ai.AiLog.host(10, e -> {
+            if (Hooks.divOrderHere(e.pc, e.div)) {
+                accepted.add(e.pc);
+            }
+        }));
+        s.localEngage(1234, 0);
+        s.localsAt(1260);
+        assertTrue(s.localRuns());
+        sosdet.ai.AiLog peer = sosdet.ai.AiLog.peer(10, e -> { });
+        peer.localPc(1);
+        peer.captureOrder(sosdet.ai.AiEntry.MUSTER, 4, sosdet.ai.AiEntry.ints(1)); // in human 3's own city
+        s.ai().ordersIn(1, peer.ordersOut());
+        for (long step = 1261; step <= 1291; step++) {
+            s.ai().stepBegin(step);
+        }
+        assertFalse(Hooks.divOrderHere(1, -1), "another city's artillery");
+        assertFalse(Hooks.divOrderHere(sosdet.ai.AiEntry.AI, 4), "the host's general runs no local battle");
+        s.ai().applyTaped(sosdet.ai.AiEntry.order(sosdet.ai.AiEntry.MUSTER, 4, 0, sosdet.ai.AiEntry.ints(1)));
+        assertEquals(List.of(0), accepted);
+    }
+
+    @Test
+    void twoCommandersReadyInOneStepStartTheBattle() {
+        Session s = session(3);
+        List<Integer> starts = new ArrayList<>();
+        s.ai(sosdet.ai.AiLog.host(42, e -> starts.add(e.pc)));
+        Engine.localPc(1);
+        LocalBattle b = withAlly(s);
+        View v = s.views[0];
+        s.viewsAt(v.freeze);
+        s.localsAt(v.freeze + 1);
+        byte[] ready = new sosdet.ai.CmdWriter(7960).bytes();
+        s.currentHuman = 0;
+        s.localAllyOrder(sosdet.ai.AiEntry.COMMAND, -1, ready);
+        s.tape.add(sosdet.ai.AiEntry.COMMAND, -1, b.pc, ready);
+        s.tape.add(sosdet.ai.AiEntry.COMMAND, -1, b.pc, ready); // pressed twice: once
+        assertEquals(2, s.tape.queued().size());
+        s.localOrders(v.freeze + 2);
+        assertEquals(1, starts.size(), "the last Ready starts it, once");
+    }
+
+    @Test
     void onlyTheBattlePcRunsTheBattle() {
         Session battlePc = session(3);
         LocalBattle b = battlePc.localEngage(1234, 3);
