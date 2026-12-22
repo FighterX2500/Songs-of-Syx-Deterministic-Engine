@@ -9,8 +9,8 @@ import java.lang.reflect.Field;
  *
  * <ul>
  * <li>{@code RDMilitaryGar.WDivsCapitol.supplies} and {@code upI}: the capital garrison's supply sums, which vanilla
- * adds to at every count and never clears, and the step they were last counted at. Dropped (the next count starts
- * from zeros) and back to -1.</li>
+ * adds to at every count and never clears (patch 98 clears them first), and the step they were last counted at. Dropped
+ * and back to -1, so the next count runs.</li>
  * <li>{@code RDRace.RDRacePopulation.upI} and {@code RoomEmploymentIns.employeesI}/{@code employeesO}: the tick a
  * region's race target and a room's employee list were last cached at (SOS-36). A PC that already ran a tick of its own
  * timeline (a resync load) could find that tick's old cache valid after the load. Back to -1 (and no room).</li>
