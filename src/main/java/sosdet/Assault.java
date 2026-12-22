@@ -29,7 +29,7 @@ public final class Assault {
     final int[] armies;
     /** The men in those armies at Storm's step. */
     public final int men;
-    /** The human who brought each division of the invasion, in its order (allied attackers, SOS-92 E). */
+    /** The human who brought each division of the invasion, in the order they deploy (allied attackers). */
     final int[] divOwners;
     /** Every attacking human, the one who stormed first, and the men each brought. */
     final int[] attackers;
@@ -88,7 +88,7 @@ public final class Assault {
         this.defender = defender;
         this.freeze = freeze;
         this.spec = spec;
-        this.divOwners = divOwners;
+        this.divOwners = BattleRules.deployOrder(divOwners);
         this.attackers = attackers;
         this.attackerMen = attackerMen;
         this.chooser = attackers[AssaultTerms.chooser(attackerMen)];

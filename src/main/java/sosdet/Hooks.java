@@ -1087,7 +1087,7 @@ public final class Hooks {
     public static void assaultSurvivors() {
         Session s = Engine.session();
         if (s != null && s.assault != null && s.assault.survivors < 0) {
-            s.assault.survivors = sosdet.game.GameAssault.invaders();
+            s.assault.survivors = sosdet.game.GameAssault.invaders(s.assault.invasionRef);
         }
     }
 

@@ -1337,7 +1337,7 @@ final class Session {
         if (cityHuman() != a.defender) {
             logAssaultEnd(a, -1, 0); // the host's own view ended: no PC can tell the outcome here
         } else if (a.forced >= 0) {
-            logAssaultEnd(a, a.forced, sosdet.game.GameAssault.invaders()); // the attackers' retreat; or a rig test's
+            logAssaultEnd(a, a.forced, sosdet.game.GameAssault.invaders(a.invasionRef)); // the attackers' retreat; or a rig test's
         } else if (a.detected >= 0) {
             logAssaultEnd(a, a.detected, a.survivors);
         } else if (!sosdet.game.GameAssault.invading()) {
@@ -1413,7 +1413,7 @@ final class Session {
             int army = i / perArmy;
             byDivision[i] = army == 0 ? defender : army == 1 ? attacker : sosdet.ai.AiEntry.AI;
         }
-        for (int i = 0; i < a.divOwners.length && i < perArmy; i++) { // the invasion fills army 1 in its own order
+        for (int i = 0; i < a.divOwners.length && i < perArmy; i++) { // the invasion fills army 1 as its divisions deploy
             int owner = a.divOwners[i];
             byDivision[perArmy + i] = commands(owner, a) ? sosdet.ai.Commanders.claimBy(pcOf(owner)) : sosdet.ai.AiEntry.AI;
         }

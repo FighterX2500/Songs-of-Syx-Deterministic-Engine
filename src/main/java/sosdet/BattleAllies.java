@@ -118,11 +118,7 @@ final class BattleAllies {
             }
             h.helloMyNameIsInigoMontoyaYouKilledMyFatherPrepareToDie();
         }
-        for (int i = 0; i < kept.length; i++) {
-            if (b.left[i] != null && kept[i] < b.left[i].length) {
-                b.left[i] = java.util.Arrays.copyOf(b.left[i], kept[i]); // the rest of the division had broken and run
-            }
-        }
+        BattleRules.trim(b.left, b.owners, human, kept); // the rest of a division had broken and run
     }
 
     /** The result counts what left the field earlier by what it kept then. */
