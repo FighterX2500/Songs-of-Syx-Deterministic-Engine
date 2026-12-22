@@ -1069,7 +1069,7 @@ diff -ru -U2 a/world/army/WDivRegional.java b/world/army/WDivRegional.java
 diff -ru -U2 a/world/army/WDivRegionalAll.java b/world/army/WDivRegionalAll.java
 --- a/world/army/WDivRegionalAll.java	2026-12-11 06:39:21.114213500 +0500
 +++ b/world/army/WDivRegionalAll.java	2026-12-11 06:39:21.115212600 +0500
-@@ -61,6 +61,19 @@
+@@ -61,6 +61,28 @@
  	void retire(WDivRegional div) {
  		free.add(div.index);
  	}
@@ -1081,6 +1081,15 @@ diff -ru -U2 a/world/army/WDivRegionalAll.java b/world/army/WDivRegionalAll.java
 +	
 +	public int sosdetReserved(int index) {
 +		return all.get(index).sosdetReserved();
++	}
++	
++	public long sosdetReservedHash(long h) { // SOSDET: into the world hash
++		for (int i = 0; i < all.size(); i++) {
++			int men = all.get(i).sosdetReserved();
++			if (men != 0)
++				h = sosdet.hash.HashLog.mix(sosdet.hash.HashLog.mix(h, i), men);
++		}
++		return h;
 +	}
 +	
 +	public void sosdetReserved(int index, int men) {

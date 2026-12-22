@@ -9,6 +9,22 @@ import org.junit.jupiter.api.Test;
 class BattleRulesTest {
 
     @Test
+    void anotherArmyLeavingTheFieldKeepsTheFirstOnesSurvivors() {
+        String[][] left = {{"a", "b"}, {"c", null}, null, {"d", null, null}};
+        int[] owners = {3, 5, 5, 5};
+        BattleRules.trim(left, owners, 5, new int[] {0, 1, 0, 0}); // human 3's army left earlier
+        assertArrayEquals(new String[][] {{"a", "b"}, {"c"}, null, {}}, left);
+    }
+
+    @Test
+    void anAssaultsDivisionsDeployLastIntoTheFirstOnesPlace() {
+        assertArrayEquals(new int[] {1, 2, 1}, BattleRules.deployOrder(new int[] {1, 1, 2}));
+        assertArrayEquals(new int[] {1, 2, 2, 1, 1}, BattleRules.deployOrder(new int[] {1, 1, 1, 2, 2}));
+        assertArrayEquals(new int[] {4}, BattleRules.deployOrder(new int[] {4}));
+        assertArrayEquals(new int[0], BattleRules.deployOrder(new int[0]));
+    }
+
+    @Test
     void slotsSplitEvenlyBetweenHumans() {
         assertArrayEquals(new int[] {20, 20, 0}, BattleRules.slots(new int[] {30, 30, 0}, 40));
     }

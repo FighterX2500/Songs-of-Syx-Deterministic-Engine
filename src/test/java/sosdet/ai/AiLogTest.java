@@ -597,6 +597,27 @@ class AiLogTest {
     }
 
     @Test
+    void aCommandOnArtilleryAppliesOnlyFromThePcThatCommandsIt() {
+        List<Boolean> allowed = new ArrayList<>();
+        AiLog[] host = new AiLog[1];
+        host[0] = AiLog.host(START, e -> allowed.add(host[0].artilleryAllowed(1))); // the attackers' artillery
+        host[0].assaultCommanders(ASSAULT, ASSAULT_GUNS, false);
+        long before = host[0].commanders().hash();
+        AiLog peer = AiLog.peer(START, new ByPc());
+        peer.localPc(1);
+        host[0].captureOrder(AiEntry.COMMAND, -1, new byte[] {1}); // the defender
+        peer.captureOrder(AiEntry.COMMAND, -1, new byte[] {1});
+        host[0].ordersIn(1, peer.ordersOut());
+        for (int i = 1; i <= 31; i++) {
+            host[0].stepBegin(i);
+        }
+        assertEquals(List.of(false, true), allowed);
+        assertFalse(host[0].commanders().allowsArtillery(AiEntry.AI, 1), "claimed, as by an artillery order");
+        assertEquals(before, host[0].commanders().hash(), "a PC that doesn't run the city claims nothing");
+        assertTrue(host[0].artilleryAllowed(1), "outside an entry nothing is checked");
+    }
+
+    @Test
     void anAttackerWatchingSendsDivisionOrdersOnly() {
         AiLog peer = AiLog.peer(START, new Recorder());
         peer.localPc(1);

@@ -87,6 +87,7 @@ public final class GameHumans extends Savable {
     private final GameTitles titles = new GameTitles();
     private final GameDebug debug = new GameDebug();
     private final GameDebugCity debugCity = new GameDebugCity();
+    private final GameInFlight inFlight = new GameInFlight();
     private final GameStationedDivs stationedDivs = new GameStationedDivs();
     /** Other mods' sections (engine ADR 0006); made last, as the first game closes the mods' registry. */
     private final GameMods mods;
@@ -126,6 +127,7 @@ public final class GameHumans extends Savable {
         world(new GameReserved()); // the regional divisions' reserved conscripts (game 71.94)
         cityFirst(stationedDivs); // this city's divisions that hold a stationed ally's soldiers (SOS-234)
         cityFirst(debugCity); // the city's debug flags (plan 0024)
+        cityFirst(inFlight); // what this city sent that no world has applied yet
         mods = new GameMods(); // other mods' sections, after the engine's own (engine ADR 0006)
         for (Savable s : mods.worldSections()) {
             world(s);
@@ -186,6 +188,11 @@ public final class GameHumans extends Savable {
     /** The stances passed to this game's humans' NPC vassals (SOS-140). */
     public GamePassed passed() {
         return passed;
+    }
+
+    /** What this PC's city had sent and no world had applied in the loaded save. */
+    public GameInFlight inFlight() {
+        return inFlight;
     }
 
     /** Who made the last stance change between each human and each NPC (SOS-227). */

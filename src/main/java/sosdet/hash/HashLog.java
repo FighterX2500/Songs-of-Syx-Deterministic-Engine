@@ -50,7 +50,7 @@ public final class HashLog {
             "global events", "calendar");
     public static final int WORLD_PARTS = WORLD_PART_NAMES.size();
 
-    static final int FORMAT_VERSION = 9; // 9: the world section's parts (SOS-250); 8: each record carries its PC's capacity (SOS-94)
+    static final int FORMAT_VERSION = 10; // 10: the reserved conscripts; 9: the world section's parts; 8: each record carries its PC's capacity
     static final int MAGIC = 0x53444853; // "SDHS"
     static final int HEADER_BYTES = 4 * 5;
     static final long FNV_OFFSET = 0xcbf29ce484222325L;

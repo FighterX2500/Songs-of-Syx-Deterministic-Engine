@@ -257,6 +257,8 @@ final class Session {
     final java.util.ArrayList<Input> cityInputs = new java.util.ArrayList<>();
     /** The supplies among them, which the city reads as sent until the world applies them. */
     final SentSupplies sentSupplies = new SentSupplies();
+    /** After a campaign save's load: what its city had in flight goes out with the first report ({@link #inFlightBack}). */
+    private boolean inFlightDue;
     /** Inputs the city's reports carried (ADR 0005 §2). */
     long inputsSent;
     /** World marks the city's scripted events set that its reports have yet to apply (B6). */
@@ -466,7 +468,7 @@ final class Session {
         }
         for (int c = b.roster.leads; c < b.roster.commanders.length; c++) { // every ally's PC (SOS-160)
             int ally = b.roster.commanders[c];
-            if (removing[ally] || retired(ally) || iced(ally)) {
+            if (removeDue[ally] || retired(ally) || iced(ally)) {
                 continue; // no view for a PC that leaves: it would be cancelled at each freeze
             }
             View v = views[ally];
@@ -903,6 +905,9 @@ final class Session {
         return v != null && v.frozen() || b != null && b.frozen(); // a local battle's human too (SOS-93)
     }
 
+    /** {@link #reloadOwnWorld}: the game; tests put in their own. */
+    Runnable ownWorldReload = this::reloadOwnWorld;
+
     /** Saves this PC's own world and loads it back, as another PC loads at the same step (a view, a local battle). */
     private void reloadOwnWorld() {
         long started = System.nanoTime();
@@ -1073,6 +1078,28 @@ final class Session {
     }
 
     /**
+     * This PC as a viewer, between steps while its view holds for the owner's save: the owner's PC has gone, so the save
+     * never comes. Its player stays in their own city, which never left, and reloads the world as a PC outside the view
+     * does ({@link #viewWorldReloads}); every world reads them frozen until the view's logged end. A save it waited for
+     * because another player joined ({@link View#rejoinAt}) is given up the same way, and the copy it runs goes on. When a
+     * PC hears of the owner's leaving is its own business here: the world stays the same either way.
+     */
+    void viewsLost() {
+        View v = views[localHuman];
+        if (v == null || viewLoading || !removing[v.owner] && !removeDue[v.owner] && !retired(v.owner) && !iced(v.owner)) {
+            return;
+        }
+        if (v.state == View.LOADING && clock.step() == v.freeze) {
+            v.lost = true;
+            v.state = View.RUNNING;
+            v.back = true; // its own city never left
+        } else if (viewRejoinDue()) {
+            v.rejoinLoaded = v.rejoinAt;
+            ownWorldReload.run();
+        }
+    }
+
+    /**
      * Between steps, before each step: every PC but a view's owner and viewer saves its own world and loads it back
      * after the view's freeze step, and the owner too before its thaw step, where the viewer loads, as the owner loads
      * its save for the view. A load resets world state no save holds; so it does on every PC alike, and the world
@@ -1082,10 +1109,10 @@ final class Session {
     void viewWorldReloads() {
         View mine = views[localHuman];
         for (View v : views) {
-            if (v == null || !v.frozen() || v.viewer == localHuman || v.loadSkipped) {
+            if (v == null || !v.frozen() || v.viewer == localHuman && !v.lost || v.loadSkipped) {
                 continue; // a view a battle ended before its load: nobody loaded, so nobody reloads
             }
-            boolean rejoins = mine != null && mine != v && mine.owner == v.owner && mine.rejoinAt == v.freeze;
+            boolean rejoins = mine != null && mine != v && mine.owner == v.owner && mine.rejoinAt == v.freeze && !mine.lost;
             // this PC's own view of that city loads the owner's whole save there instead (SOS-151)
             boolean atFreeze = v.owner != localHuman && clock.step() == v.freeze && !rejoins;
             boolean atThaw = v.thaw >= 0 && clock.step() == v.thaw - 1;
@@ -1094,7 +1121,7 @@ final class Session {
                 continue;
             }
             v.reloaded = at;
-            reloadOwnWorld();
+            ownWorldReload.run();
         }
     }
 
@@ -1171,6 +1198,12 @@ final class Session {
             return;
         }
         views[viewer] = new View(viewer, pcOf(viewer), owner, ownerPc, nextReportStep(step));
+    }
+
+    /** Host, between steps: whether the human in {@code viewer} has a view, open, about to, or still on its way in the log. */
+    boolean viewOpen(int viewer) {
+        View v = views[viewer];
+        return v != null && v.state != View.CANCELLED && v.state != View.ENDED || ai().viewComing(viewer);
     }
 
     /** At its step, every PC: an attacker in the running assault orders the retreat, for every attacker (mod spec §9). */
@@ -1306,7 +1339,7 @@ final class Session {
         if (cityHuman() != a.defender) {
             logAssaultEnd(a, -1, 0); // the host's own view ended: no PC can tell the outcome here
         } else if (a.forced >= 0) {
-            logAssaultEnd(a, a.forced, sosdet.game.GameAssault.invaders()); // the attackers' retreat; or a rig test's
+            logAssaultEnd(a, a.forced, sosdet.game.GameAssault.invaders(a.invasionRef)); // the attackers' retreat; or a rig test's
         } else if (a.detected >= 0) {
             logAssaultEnd(a, a.detected, a.survivors);
         } else if (!sosdet.game.GameAssault.invading()) {
@@ -1382,7 +1415,7 @@ final class Session {
             int army = i / perArmy;
             byDivision[i] = army == 0 ? defender : army == 1 ? attacker : sosdet.ai.AiEntry.AI;
         }
-        for (int i = 0; i < a.divOwners.length && i < perArmy; i++) { // the invasion fills army 1 in its own order
+        for (int i = 0; i < a.divOwners.length && i < perArmy; i++) { // the invasion fills army 1 as its divisions deploy
             int owner = a.divOwners[i];
             byDivision[perArmy + i] = commands(owner, a) ? sosdet.ai.Commanders.claimBy(pcOf(owner)) : sosdet.ai.AiEntry.AI;
         }
@@ -1605,8 +1638,9 @@ final class Session {
     }
 
     /**
-     * Why the battle {@code k} can't restart now; null when it can. Inside the step every PC reads it alike; between
-     * steps the host also asks {@link #restartRefusalHost} first.
+     * Why the battle {@code k} can't restart now; null when it can. Inside the step every PC reads it alike, so a leaving
+     * player counts from their removal's step ({@link #removeDue}), not from when a PC hears of it; between steps the host
+     * also asks {@link #restartRefusalHost} first.
      */
     String restartRefusal(BattleKey k) {
         switch (k.kind) {
@@ -1627,7 +1661,7 @@ final class Session {
             if (clock.step() <= b.freeze) {
                 return "That battle is starting.";
             }
-            if (removing[b.human] || retired(b.human)) {
+            if (removeDue[b.human] || retired(b.human)) {
                 return "Its player is leaving the game.";
             }
             return rejoinRefusal(b.human);
@@ -1658,6 +1692,9 @@ final class Session {
             return "The assault is ending.";
         }
         LocalBattle b = k.kind == BattleKey.LOCAL ? locals[k.human] : null;
+        if (b != null && removing[b.human]) {
+            return "Its player is leaving the game.";
+        }
         if (b != null && b.away) {
             // its PC hasn't caught up since generating it: a battle it couldn't make (a sally called off) sends its
             // result from there, and that comes first, so the restart is refused in its step on every PC alike
@@ -2041,6 +2078,9 @@ final class Session {
         }
         pacer.away(v.viewerPc, false);
         thawReports(v.viewer, step);
+        if (v.viewer == localHuman && !heldTxns.isEmpty()) {
+            applyHeldTxns(); // of a view that loaded nothing: its city never left, so no load back applied them
+        }
     }
 
     /** Every PC but the human's own, at its thaw step (a view, a local battle): the human's reports are read again. */
@@ -2060,11 +2100,14 @@ final class Session {
 
     /**
      * Why the human in {@code viewer} can't view {@code owner}'s city now; null when it can. {@code self} is that view
-     * when it is in the log already, or null for a view still to ask for ({@code Engine.viewRefusal}).
+     * when it is in the log already, or null for a view still to ask for ({@code Engine.viewRefusal}). One in the log
+     * freezes or not on every PC alike, so a leaving player counts from their removal's step, not from when a PC hears of
+     * it; the owner's city may then never come ({@link #viewsLost}).
      */
     String viewRefusal(int viewer, int owner, View self) {
+        boolean[] leaving = self == null ? removing : removeDue;
         if (viewer == owner || !isHuman(viewer) || !isHuman(owner) || retired(viewer) && !watching(viewer)
-                || retired(owner) || removing[viewer] || removing[owner] || iced(viewer) || iced(owner)) {
+                || retired(owner) || leaving[viewer] || leaving[owner] || iced(viewer) || iced(owner)) {
             return "That city can't be viewed.";
         }
         if (locals[viewer] != null) {
@@ -2453,6 +2496,7 @@ final class Session {
         if (slot != localHuman || reportsFrom >= 0) {
             return;
         }
+        inFlightStays();
         part = StepParts.CITY;
         for (sosdet.game.HeldTxn h : held) {
             Txn t = h.resolve(); // the loaded game's objects (SOS-97)
@@ -2696,6 +2740,7 @@ final class Session {
             ai().resyncIn(r.ai);
             return;
         }
+        inFlightDue = true;
         clock.reset();
         txns.appliedThrough(-1);
         streams.loaded();
@@ -3071,6 +3116,35 @@ final class Session {
         }
         reportsTaken++;
         reportNanos += System.nanoTime() - start;
+    }
+
+    /** What this PC's city sent that no world has applied: in its reports yet to apply, and for its next one. */
+    byte[] inFlightOut() {
+        java.util.List<Input> all = reports(localHuman).pendingInputs();
+        all.addAll(cityInputs);
+        return ViewCity.cityState(this, all);
+    }
+
+    /**
+     * Before the first report after a campaign save's load: what this city had in flight then is in flight again. Every
+     * PC's world is that save's step, which none of it had reached, so each is applied once. A returning human's isn't:
+     * the others played on from its save ({@link #thaw}).
+     */
+    void inFlightBack() {
+        if (!inFlightDue) {
+            return;
+        }
+        inFlightDue = false;
+        byte[] state = city().inFlight(localHuman);
+        if (state != null) {
+            ViewCity.restoreCity(this, state);
+            playerUpdateAcc = 0; // as after any load
+        }
+    }
+
+    /** A returning human's city: the worlds may have applied what it had in flight since its save. */
+    void inFlightStays() {
+        inFlightDue = false;
     }
 
     CitySource city() {

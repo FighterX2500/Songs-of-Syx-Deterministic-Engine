@@ -72,6 +72,150 @@ class ViewTest {
         Engine.end();
     }
 
+    // ------------------------------------------------------------ a player who leaves
+
+    /** This PC as the viewer at step 60 of its view's log; the removal of the owner, due at 76, comes before 50 or after 60. */
+    private int stateAtFreeze(byte[] first, byte[] later, boolean early) {
+        Session s = session(3);
+        s.ai(sosdet.ai.AiLog.peer(32, e -> s.viewEntry(e.step, e.intAt(0), e.intAt(1), e.intAt(2))));
+        Engine.localPc(1);
+        s.ai().logIn(first);
+        for (int i = 1; i <= 60; i++) {
+            if (i == 50 && early) {
+                s.ai().logIn(later);
+            }
+            s.takeRemovals();
+            assertTrue(s.ai().mayRun(i));
+            assertFalse(s.viewHolds(i));
+            s.viewsAt(i);
+            s.ai().stepBegin(i);
+        }
+        return s.views[3].state();
+    }
+
+    @Test
+    void aRemovalHeardOfEarlyChangesNoViewBeforeItsStep() {
+        Session s = session(0);
+        sosdet.ai.AiLog host = sosdet.ai.AiLog.host(32, e -> s.viewEntry(e.step, e.intAt(0), e.intAt(1), e.intAt(2)));
+        s.ai(host);
+        Engine.viewBegin(3, 5);
+        for (int i = 1; i <= 45; i++) {
+            host.stepBegin(i);
+        }
+        byte[] first = host.logOut(); // the view, from 31: it freezes at 60
+        host.captureRemove(sosdet.ai.AiEntry.ints(5, 0, 30));
+        host.stepBegin(46); // due at 76
+        byte[] later = host.logOut();
+        Engine.end();
+        assertEquals(View.LOADING, stateAtFreeze(first, later, false));
+        Engine.end();
+        assertEquals(View.LOADING, stateAtFreeze(first, later, true), "the same entries were due by its freeze");
+    }
+
+    @Test
+    void theHostRefusesAViewOfAPlayerWhoIsLeaving() {
+        Session s = session(0);
+        s.removing[5] = true; // logged, not due yet
+        assertNotNull(Engine.viewRefusal(3, 5));
+        assertNotNull(Engine.viewRefusal(5, 3));
+    }
+
+    @Test
+    void aViewerWhoseOwnerIsGoneRunsOnInItsOwnCity() {
+        Session s = session(3);
+        java.util.List<Long> reloads = new java.util.ArrayList<>();
+        s.ownWorldReload = () -> reloads.add(s.clock.step());
+        s.viewEntry(10, 3, 5, 2);
+        View v = s.views[3];
+        s.viewsAt(30);
+        s.clock.resetTo(30);
+        s.viewsLost();
+        s.viewWorldReloads();
+        assertTrue(s.viewHolds(31), "it waits for the owner's city");
+        assertTrue(reloads.isEmpty());
+
+        s.removing[5] = true; // the host logged the removal: the city never comes
+        s.viewsLost();
+        s.viewWorldReloads();
+        s.viewWorldReloads();
+        assertFalse(s.viewHolds(31));
+        assertFalse(v.loaded());
+        assertTrue(v.frozen(), "every world reads it frozen until the logged end");
+        assertNull(s.viewing());
+        assertEquals(3, s.cityHuman());
+        assertEquals(java.util.List.of(30L), reloads, "its world reloads where the other PCs' do, once");
+
+        s.endView(3, 61, View.CLOSED, null);
+        assertEquals(90, v.thaw());
+        s.clock.resetTo(89);
+        s.viewBackStart();
+        s.viewWorldReloads();
+        assertEquals(java.util.List.of(30L, 89L), reloads, "and before the thaw");
+        s.viewsAt(90);
+        assertEquals(View.ENDED, v.state());
+        assertFalse(s.viewHolds(91));
+    }
+
+    @Test
+    void aViewerWaitingToLoadAgainRunsOnOnceTheOwnerIsGone() {
+        Session s = session(3);
+        java.util.List<Long> reloads = new java.util.ArrayList<>();
+        s.ownWorldReload = () -> reloads.add(s.clock.step());
+        View v = joinedAt60(s);
+        assertTrue(Engine.viewRejoinDue());
+        s.removing[5] = true;
+        s.viewsLost();
+        s.viewWorldReloads();
+        s.viewsLost();
+        assertFalse(s.viewHolds(61));
+        assertSame(v, s.viewing(), "the copy it has runs until the view's end");
+        assertEquals(java.util.List.of(60L), reloads);
+    }
+
+    // ------------------------------------------------------------ what waits for a view
+
+    @Test
+    void whatTheWorldSentAViewerWhoLoadedNothingAppliesAtTheThaw() {
+        Session s = session(3);
+        java.util.List<Integer> applied = new java.util.ArrayList<>();
+        s.txnApplier = t -> applied.add(t.i);
+        s.viewEntry(10, 3, 5, 2);
+        s.viewsAt(30);
+        s.endView(3, 30, View.GAME, "A question asks for you.");
+        sosdet.txn.Txn t = s.txns.add(31);
+        t.kind = sosdet.txn.TxnKind.INVASION_CANCEL;
+        t.i = 42;
+        t.human = 3;
+        s.txns.apply(s.ownTxns);
+        assertTrue(applied.isEmpty(), "it waits as long as every world reads the city frozen");
+        s.viewsEnd(59);
+        s.viewsAt(60);
+        assertEquals(java.util.List.of(42), applied);
+        assertTrue(s.heldTxns.isEmpty(), "nothing is left for a later view");
+    }
+
+    @Test
+    void aViewStillInTheLogKeepsItsViewerFromAskingForAnother() {
+        Session s = session(0);
+        s.ai(sosdet.ai.AiLog.host(47, e -> s.viewEntry(e.step, e.intAt(0), e.intAt(1), e.intAt(2))));
+        assertNull(Engine.viewRefusal(3, 5));
+        Engine.viewBegin(3, 5);
+        for (int i = 1; i <= 31; i++) {
+            assertEquals("You are viewing a city already.", Engine.viewRefusal(3, 0), "at step " + i);
+            assertThrows(IllegalStateException.class, () -> Engine.viewBegin(3, 0));
+            assertEquals("Its player is about to view another city.", Engine.viewRefusal(5, 3), "at step " + i);
+            s.ai().stepBegin(i);
+        }
+        assertEquals(View.SCHEDULED, s.views[3].state());
+        assertNotNull(Engine.viewRefusal(3, 0), "scheduled now");
+        Engine.viewEnd(3);
+        for (int i = 32; i <= 62; i++) {
+            s.ai().stepBegin(i);
+        }
+        s.views[3].state = View.CANCELLED;
+        assertNull(Engine.viewRefusal(3, 5), "over");
+    }
+
     // ------------------------------------------------------------ the limits' clock
 
     @Test

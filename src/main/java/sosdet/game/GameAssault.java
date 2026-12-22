@@ -4,6 +4,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 import game.GAME;
+import game.battle.util.DivGeneration;
 import game.time.TIME;
 import init.type.HTYPES;
 import settlement.battle.invasion.InvasionSpec;
@@ -101,9 +102,19 @@ public final class GameAssault {
         }
     }
 
-    /** The invaders alive in the city now: the same on every PC that runs it. */
-    public static int invaders() {
-        return GAME.ARMIES().enemy().men();
+    /**
+     * The invaders alive now, the same on every PC that runs the city: those in it, and the divisions of invasion
+     * {@code ref} still to deploy, all of them during the bombardment.
+     */
+    public static int invaders(int ref) {
+        int men = GAME.ARMIES().enemy().men();
+        InvasionSpec spec = SETT.INVADOR().spec(ref);
+        if (spec != null) {
+            for (DivGeneration d : spec.divs) {
+                men += d.indus.length;
+            }
+        }
+        return men;
     }
 
     /** Test tooling: the fight as it stands here, in words. */

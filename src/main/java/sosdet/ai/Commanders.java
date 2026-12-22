@@ -182,18 +182,17 @@ public final class Commanders {
         return skipped;
     }
 
-    /** Mixed into the state hash while a table is set (the same on every PC). */
+    /**
+     * Mixed into the state hash while a table is set: who commands each division, the same on every PC. The artillery's is
+     * left out: an artillery order is known by a tile, so only a PC that runs that city sees which army's it claims.
+     */
     public long hash() {
         int[] d = byDivision;
-        int[] a = artilleryByArmy;
         long h = 0xcbf29ce484222325L;
         if (d == null) {
             return h;
         }
         for (int v : d) {
-            h = (h ^ v) * 0x100000001b3L;
-        }
-        for (int v : a) {
             h = (h ^ v) * 0x100000001b3L;
         }
         return h;

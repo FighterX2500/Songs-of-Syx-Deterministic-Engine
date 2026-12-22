@@ -232,6 +232,7 @@ public final class Hooks {
             // the load report goes out before this PC waits for the others' (SOS-46): with several humans every PC waits
             // for every other's first report, which none would send from a world part it may not run
             // taken at the last step run, so a regular report the next step takes is never a repeat of it
+            s.inFlightBack();
             s.takeReport(s.clock.step(), s.clock.step() + 1);
         }
         if (s.debugAt != null && s.clock.step() == s.debugAtStep) {
@@ -240,6 +241,7 @@ public final class Hooks {
             r.run(); // debugging: the rig's state dump at an exact step (SOS-82)
         }
         s.viewBackStart(); // a viewer before its thaw step loads its own city back (SOS-82)
+        s.viewsLost(); // a viewer whose view's owner has gone waits for its city no longer
         s.viewWorldReloads(); // every other PC reloads its world where the owner and the viewer load
         s.localBacks(); // after a local battle's result: its PC loads its city back, every other PC its world (SOS-93)
         s.restarts(); // after a restart's step: the battle's PC loads its start, every PC outside it its world (SOS-231)
@@ -1086,7 +1088,7 @@ public final class Hooks {
     public static void assaultSurvivors() {
         Session s = Engine.session();
         if (s != null && s.assault != null && s.assault.survivors < 0) {
-            s.assault.survivors = sosdet.game.GameAssault.invaders();
+            s.assault.survivors = sosdet.game.GameAssault.invaders(s.assault.invasionRef);
         }
     }
 
@@ -1505,6 +1507,15 @@ public final class Hooks {
             return null;
         }
         return new byte[][] {s.reports(slot).current().toBytes(), s.reports(slot).ledgerOut()};
+    }
+
+    /**
+     * As a save is written: what this PC's own city sent that no world has applied yet; null with no session, or while a
+     * battle runs or this PC runs another player's city, whose saves are the engine's own.
+     */
+    public static byte[] inFlightOut() {
+        Session s = Engine.session();
+        return s == null || !s.ownCity || s.battle != null || s.localRuns() || s.cityHuman() != s.localHuman ? null : s.inFlightOut();
     }
 
     /**
@@ -2247,7 +2258,8 @@ public final class Hooks {
 
     /**
      * Whether a player's order from PC {@code pc} for division {@code div} of the city this PC runs applies here (-1 for
-     * an order that names no division, such as artillery's). The general's, a battle's and a tape's always, as before.
+     * an order that names no division, such as artillery's). A battle's and a tape's always, as before; while this PC runs
+     * a local battle, nothing else; the general's otherwise always.
      * A player's otherwise in the city they command in, on every PC that runs it alike (SOS-209):
      * <ul>
      * <li>a stationed ally's division in the host's city (SOS-234): its player's while their view of the city runs, and
@@ -2259,15 +2271,29 @@ public final class Hooks {
      */
     public static boolean divOrderHere(int pc, int div) {
         Session s = Engine.session();
-        if (s == null || !s.ownCity || pc == sosdet.ai.AiEntry.AI || s.battle != null && !s.battle.awaiting
-                || s.ai().applyingTaped() || s.localRuns()) {
-            return true; // a local battle's divisions are the battle's, never the city's registry (owner, 2026-11-19)
+        if (s == null || !s.ownCity || s.battle != null && !s.battle.awaiting || s.ai().applyingTaped()) {
+            return true;
+        }
+        if (s.localRuns()) {
+            return false; // its divisions and artillery are the battle's: only its tape orders them, never the log
+        }
+        if (pc == sosdet.ai.AiEntry.AI) {
+            return true;
         }
         int owner = stationOwner(s, div);
         int ownerPc = owner < 0 ? -1 : s.pcOf(owner);
         boolean assault = s.assault != null && s.assault.started() && s.cityHuman() == s.assault.defender;
         return sosdet.game.station.StationOrders.applies(pc, s.cityPc(), ownerPc, ownerPc >= 0 && s.viewsCityHere(ownerPc),
                 owner >= 0 && stationGranted(div), assault, assault && s.viewsCityHere(pc));
+    }
+
+    /**
+     * Whether the command that applies now, on the artillery of army {@code army}, comes from a PC that commands it; its
+     * PC claims an artillery it may. The same on every PC that runs the battle.
+     */
+    public static boolean artilleryCommandHere(int army) {
+        Session s = Engine.session();
+        return s == null || s.ai().artilleryAllowed(army);
     }
 
     /**

@@ -407,6 +407,20 @@ public final class AiLog {
         return false;
     }
 
+    /** Host, between steps: whether a view of the human in {@code viewer} is captured or logged and hasn't begun yet. */
+    public boolean viewComing(int viewer) {
+        return comingView(pending, viewer) || comingView(captured, viewer);
+    }
+
+    private static boolean comingView(Iterable<AiEntry> entries, int viewer) {
+        for (AiEntry e : entries) {
+            if (e.kind == AiEntry.VIEW && e.intAt(0) == viewer && e.intAt(1) >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Host: PC {@code pc} is gone, its human removed (SOS-66): no more of its orders go into the log. */
     public void pcGone(int pc) {
         gonePcs.add(pc);
@@ -774,6 +788,22 @@ public final class AiLog {
             applyingPc = NOT_APPLYING;
             applyingTaped = false;
         }
+    }
+
+    /**
+     * While an entry applies: whether its PC commands army {@code army}'s artillery, which it then claims, as an artillery
+     * order does; true while none applies (co-op's direct commands).
+     */
+    public boolean artilleryAllowed(int army) {
+        if (applyingPc == NOT_APPLYING) {
+            return true;
+        }
+        if (!commanders.allowsArtillery(applyingPc, army)) {
+            commanders.skip();
+            return false;
+        }
+        commanders.claimArtillery(applyingPc, army);
+        return true;
     }
 
     /** While an entry from a local battle's tape applies: its command is the battle's, whoever gave it (SOS-167). */

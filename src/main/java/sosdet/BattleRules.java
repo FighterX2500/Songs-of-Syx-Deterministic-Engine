@@ -53,6 +53,32 @@ final class BattleRules {
         return Math.max(0, Math.min(lost, men));
     }
 
+    /**
+     * Cuts each division {@code owner} commands to the {@code kept} soldiers its list holds; every other commander's lists
+     * stay whole, those of one who left the field before too.
+     */
+    static <T> void trim(T[][] left, int[] owners, int owner, int[] kept) {
+        for (int i = 0; i < left.length; i++) {
+            if (owners[i] == owner && left[i] != null && kept[i] < left[i].length) {
+                left[i] = java.util.Arrays.copyOf(left[i], kept[i]);
+            }
+        }
+    }
+
+    /**
+     * The owners of an invasion's divisions in the order they deploy. The game takes the first division left each time and
+     * puts the last in its place ({@code DivDeployer}), so divisions A1, A2, B1 come as A1, B1, A2.
+     */
+    static int[] deployOrder(int[] owners) {
+        int[] left = owners.clone();
+        int[] order = new int[owners.length];
+        for (int i = 0, last = left.length - 1; last >= 0; i++, last--) {
+            order[i] = left[0];
+            left[0] = left[last];
+        }
+        return order;
+    }
+
     /** Each winner's part of {@code total}, by men brought; what doesn't divide evenly goes to the one with the most. */
     static int[] share(int total, int[] men) {
         int[] part = new int[men.length];

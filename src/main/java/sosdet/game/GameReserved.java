@@ -29,6 +29,7 @@ public final class GameReserved extends Savable {
         static final Method SIZE = GameRelations.method(WDivRegionalAll.class, "sosdetSize");
         static final Method GET = GameRelations.method(WDivRegionalAll.class, "sosdetReserved", int.class);
         static final Method SET = GameRelations.method(WDivRegionalAll.class, "sosdetReserved", int.class, int.class);
+        static final Method HASH = GameRelations.method(WDivRegionalAll.class, "sosdetReservedHash", long.class);
     }
 
     GameReserved() {
@@ -63,6 +64,11 @@ public final class GameReserved extends Savable {
         } catch (IllegalAccessException | InvocationTargetException e) {
             throw new IllegalStateException("SOSDET: cannot call WDivRegionalAll." + m.getName() + GameRelations.GAME_VERSION, e);
         }
+    }
+
+    /** Into the world hash: each division's reservation. */
+    static long hash(long h) {
+        return (Long) call(Handles.HASH, h);
     }
 
     /** The section's layout: version, count, one value per division, end marker. */

@@ -97,7 +97,7 @@ public final class Military {
             }),
             new Command(ARTILLERY_CLEAR, "artilleryClear", r -> {
                 RoomInstance room = Args.room(r);
-                if (!(room instanceof ArtilleryInstance)) {
+                if (!(room instanceof ArtilleryInstance) || !artilleryIts((ArtilleryInstance) room)) {
                     return false;
                 }
                 ((ArtilleryInstance) room).clearTarget();
@@ -107,7 +107,7 @@ public final class Military {
                 RoomInstance room = Args.room(r);
                 Div target = Args.div(r);
                 boolean userSet = r.b();
-                if (!(room instanceof ArtilleryInstance)) {
+                if (!(room instanceof ArtilleryInstance) || !artilleryIts((ArtilleryInstance) room)) {
                     return false;
                 }
                 ((ArtilleryInstance) room).targetDivSet(target, userSet);
@@ -116,6 +116,11 @@ public final class Military {
             new Command(RECRUIT_FOR_TEST, "divisionRecruitForTest", r -> applyRecruit(r.i())));
 
     private Military() {
+    }
+
+    /** Whether the PC whose command applies commands this artillery, as its other orders ask ({@code GameAi.artillery}). */
+    private static boolean artilleryIts(ArtilleryInstance a) {
+        return sosdet.Hooks.artilleryCommandHere(a.army().index());
     }
 
     /** Hook in {@code DivInfo.menSet}: a division's target size, set from the army screen or the division editor. */
