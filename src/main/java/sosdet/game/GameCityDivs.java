@@ -1,6 +1,7 @@
 package sosdet.game;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
@@ -9,6 +10,7 @@ import game.save.Savable;
 import snake2d.util.file.FileGetter;
 import snake2d.util.file.FilePutter;
 import world.army.AD;
+import world.army.WDivStoredAll;
 
 /**
  * The stored city divisions of every human but the one in slot 0 (SOS-46): each human's soldiers on the world map wait
@@ -22,6 +24,10 @@ final class GameCityDivs extends Savable {
     private static final String GAME_VERSION = " (SOSDET supports Songs of Syx V71, build 71.96)";
     private static final Method SAVE = method("sosdetSaveCityDivs", FilePutter.class);
     private static final Method LOAD = method("sosdetLoadCityDivs", FileGetter.class);
+    private static final Method OF = method("cityDivs");
+    /** Whose turn it is to send a soldier home, and the time towards the next turn. */
+    private static final Field TURN = field("upDI");
+    private static final Field TURN_TIME = field("upD");
 
     private final GameHumans humans;
 
@@ -73,23 +79,71 @@ final class GameCityDivs extends Savable {
         }
     }
 
-    /** The patched {@code AD}'s static {@code name(int slot, file)}: the engine compiles against the vanilla jar. */
-    private static Method method(String name, Class<?> file) {
+    /**
+     * Each human's store's turn, two values a human in slot order: a store sends its soldiers home division by division,
+     * and no save holds where it is. A game loaded whole starts from the first division and a running one goes on, so
+     * without these the PCs send home different soldiers after a view or a local battle.
+     */
+    static double[] turns() {
+        int[] s = GameHumans.get().slots();
+        double[] t = new double[s.length * 2];
         try {
-            return AD.class.getMethod(name, int.class, file);
+            for (int i = 0; i < s.length; i++) {
+                Object store = call(OF, s[i]);
+                t[i * 2] = TURN.getInt(store);
+                t[i * 2 + 1] = TURN_TIME.getDouble(store);
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("SOSDET: cannot read WDivStoredAll's turn" + GAME_VERSION, e);
+        }
+        return t;
+    }
+
+    /** Puts back what {@link #turns} took, from {@code from} in {@code m}; returns the place after it. */
+    static int turns(double[] m, int from) {
+        int at = from;
+        try {
+            for (int slot : GameHumans.get().slots()) {
+                Object store = call(OF, slot);
+                TURN.setInt(store, (int) m[at++]);
+                TURN_TIME.setDouble(store, m[at++]);
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("SOSDET: cannot write WDivStoredAll's turn" + GAME_VERSION, e);
+        }
+        return at;
+    }
+
+    private static Field field(String name) {
+        try {
+            Field f = WDivStoredAll.class.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            throw new IllegalStateException("SOSDET: no field WDivStoredAll." + name + " in this game build" + GAME_VERSION, e);
+        }
+    }
+
+    /** The patched {@code AD}'s static {@code name(int slot, more)}: the engine compiles against the vanilla jar. */
+    private static Method method(String name, Class<?>... more) {
+        Class<?>[] types = new Class<?>[more.length + 1];
+        types[0] = int.class;
+        System.arraycopy(more, 0, types, 1, more.length);
+        try {
+            return AD.class.getMethod(name, types);
         } catch (ReflectiveOperationException | RuntimeException e) {
             throw new IllegalStateException("SOSDET: no method AD." + name + " in this game build" + GAME_VERSION, e);
         }
     }
 
-    private static void call(Method m, int slot, Object file) {
+    private static Object call(Method m, Object... args) {
         try {
-            m.invoke(null, slot, file);
+            return m.invoke(null, args);
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("SOSDET: cannot call AD." + m.getName() + GAME_VERSION, e);
         } catch (InvocationTargetException e) {
             Throwable t = e.getCause();
-            throw t instanceof RuntimeException ? (RuntimeException) t : new IllegalStateException("SOSDET: AD." + m.getName() + " of slot " + slot, t);
+            throw t instanceof RuntimeException ? (RuntimeException) t : new IllegalStateException("SOSDET: AD." + m.getName() + " of slot " + args[0], t);
         }
     }
 }

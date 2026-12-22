@@ -299,7 +299,8 @@ public final class GameWorldLoad {
      * reused one keeps the move remainder of its last trip (V82F). The war event's load sets its timer to 16 seconds,
      * whatever was saved (V82I). Then each NPC court's day counter (V82X) and each recipe's NPC production boost
      * ({@link #FBOOST_MUL}), which no save holds either; then each faction's second its wars end, which a full load
-     * resets and a world load keeps (SOS-93, rig run L93H).
+     * resets and a world load keeps (rig run L93H); last each human's turn of sending soldiers home
+     * ({@link GameCityDivs#turns}).
      */
     public static double[] unsaved() {
         LIST<WEntity> fast = WORLD.ENTITIES().allFast();
@@ -308,7 +309,8 @@ public final class GameWorldLoad {
         List<Object> fboosts = fboosts();
         int n = fast.size() + slow.size();
         double[] peace = peaceTimes();
-        int size = n + 1 + npcs.size() + fboosts.size() + peace.length;
+        double[] turns = GameCityDivs.turns();
+        int size = n + 1 + npcs.size() + fboosts.size() + peace.length + turns.length;
         for (int k = 0; k < POOLS.length; k++) {
             size += 1 + pool(k).size();
         }
@@ -333,6 +335,7 @@ public final class GameWorldLoad {
             m[at++] = fboostMul(b);
         }
         System.arraycopy(peace, 0, m, at, peace.length);
+        System.arraycopy(turns, 0, m, at + peace.length, turns.length);
         return m;
     }
 
@@ -379,7 +382,7 @@ public final class GameWorldLoad {
         }
         double[] peace = peaceTimes();
         System.arraycopy(m, at, peace, 0, peace.length);
-        at += peace.length;
+        at = GameCityDivs.turns(m, at + peace.length);
         resetRaidMaps();
         if (at != m.length) {
             throw new IllegalStateException("SOSDET: " + m.length + " unsaved values, " + at + " for this world");

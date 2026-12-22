@@ -1738,16 +1738,20 @@ diff -ru -U2 a/world/region/RDMilitaryGar.java b/world/region/RDMilitaryGar.java
  					list.add(all[d.indexArmy()]);
  				}
  			}
-@@ -428,7 +443,7 @@
+@@ -428,9 +443,10 @@
  				suppliesNeeded = Alloc.ii(RESOURCES.ALL().size());
  			}
  			
 -			if (supplies == null || upI != GAME.updateI()) {
-+			if (!sosdet.Hooks.outsideStep() && (supplies == null || upI != GAME.updateI())) { // SOSDET: counted inside the step only; the sums are never cleared, so the UI's counts would change the step's (SOS-35)
++			if (!sosdet.Hooks.outsideStep() && (supplies == null || upI != GAME.updateI())) { // SOSDET: counted inside the step only, as the UI's counts would change the step's
  				upI = GAME.updateI();
+-				
++				java.util.Arrays.fill(suppliesHave, 0); // SOSDET: what the city has and needs now: vanilla adds every count up, and a city report counts every 30 steps, so a squad whose weapons came late went without them for days
++				java.util.Arrays.fill(suppliesNeeded, 0);
  				
- 				
-@@ -510,26 +525,32 @@
+ 				for (ENTITY e : SETT.ENTITIES().getAllEnts()) {
+ 					if (e instanceof Humanoid) {
+@@ -510,26 +526,32 @@
  
  			@Override
  			public int men() {
@@ -1783,7 +1787,7 @@ diff -ru -U2 a/world/region/RDMilitaryGar.java b/world/region/RDMilitaryGar.java
  				initSupplies();
  				double ee = (e.target(div())*supplies[e.indexMilitary()]);
  				ee = CLAMP.d(ee, 0, e.target(div()));
-@@ -538,7 +559,7 @@
+@@ -538,7 +560,7 @@
  
  			@Override
  			public double experience() {
@@ -1792,7 +1796,7 @@ diff -ru -U2 a/world/region/RDMilitaryGar.java b/world/region/RDMilitaryGar.java
  			}
  
  			@Override
-@@ -557,12 +578,14 @@
+@@ -557,12 +579,14 @@
  					}
  
  				}
@@ -1808,7 +1812,7 @@ diff -ru -U2 a/world/region/RDMilitaryGar.java b/world/region/RDMilitaryGar.java
  				
  				KeyMap<Induvidual> map = new KeyMap<>();
  				for (Induvidual ii : hs) {
-@@ -589,7 +612,7 @@
+@@ -589,7 +613,7 @@
  			}
  
  			@Override
@@ -1817,7 +1821,7 @@ diff -ru -U2 a/world/region/RDMilitaryGar.java b/world/region/RDMilitaryGar.java
  
  				
  				
-@@ -647,7 +670,7 @@
+@@ -647,7 +671,7 @@
  
  			@Override
  			public Faction faction() {
