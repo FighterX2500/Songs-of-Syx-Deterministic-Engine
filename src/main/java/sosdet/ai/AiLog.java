@@ -790,6 +790,22 @@ public final class AiLog {
         }
     }
 
+    /**
+     * While an entry applies: whether its PC commands army {@code army}'s artillery, which it then claims, as an artillery
+     * order does; true while none applies (co-op's direct commands).
+     */
+    public boolean artilleryAllowed(int army) {
+        if (applyingPc == NOT_APPLYING) {
+            return true;
+        }
+        if (!commanders.allowsArtillery(applyingPc, army)) {
+            commanders.skip();
+            return false;
+        }
+        commanders.claimArtillery(applyingPc, army);
+        return true;
+    }
+
     /** While an entry from a local battle's tape applies: its command is the battle's, whoever gave it (SOS-167). */
     public boolean applyingTaped() {
         return applyingTaped;

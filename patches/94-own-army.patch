@@ -24,6 +24,16 @@ diff -ru -U2 a/view/battle/BattlePlacer.java b/view/battle/BattlePlacer.java
  					allSelected &= s.selected(d);
  					s.select(d);
  				}
+@@ -101,7 +101,8 @@
+ 				d.order().task.set(task);
+ 			}
+ 			for (ArtilleryInstance ins : s.artillery.all()) {
+-				ins.clearTarget();
++				if (sosdet.game.OwnArmy.selectable(ins)) // SOSDET: this PC's own artillery, not the other player's
++					ins.clearTarget();
+ 			}
+ 		}
+ 		
 diff -ru -U2 a/view/battle/BattlePlacerSelect.java b/view/battle/BattlePlacerSelect.java
 --- a/view/battle/BattlePlacerSelect.java	2026-12-11 06:30:47.637842400 +0500
 +++ b/view/battle/BattlePlacerSelect.java	2026-12-11 06:30:47.638877800 +0500

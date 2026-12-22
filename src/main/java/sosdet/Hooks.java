@@ -2277,6 +2277,15 @@ public final class Hooks {
     }
 
     /**
+     * Whether the command that applies now, on the artillery of army {@code army}, comes from a PC that commands it; its
+     * PC claims an artillery it may. The same on every PC that runs the battle.
+     */
+    public static boolean artilleryCommandHere(int army) {
+        Session s = Engine.session();
+        return s == null || s.ai().artilleryAllowed(army);
+    }
+
+    /**
      * Inside the step, before the commanders table skips it (SOS-234): whether an order from {@code pc} for division
      * {@code div} is a stationed player's for its own soldiers in the city this PC runs, while their view of it runs.
      * Only the PCs that run that city can tell; elsewhere the order is skipped, which applies nowhere anyway, and the
