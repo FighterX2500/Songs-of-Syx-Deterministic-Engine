@@ -65,6 +65,18 @@ diff -ru -U2 a/game/battle/thread/general/offence/StepBlob.java b/game/battle/th
  			return;
  		
  		
+diff -ru -U2 a/game/battle/thread/general/offence/StepLinesBacker.java b/game/battle/thread/general/offence/StepLinesBacker.java
+--- a/game/battle/thread/general/offence/StepLinesBacker.java	2026-10-16 12:09:26.000000000 +0500
++++ b/game/battle/thread/general/offence/StepLinesBacker.java	2026-12-22 06:49:35.816165200 +0500
+@@ -159,7 +159,7 @@
+ 		double aa = GAME.ARMIES().factors.casulties(GAME.ARMIES().enemy());
+ 		double ab = GAME.ARMIES().factors.casulties(GAME.ARMIES().player());
+ 
+-		if (aa / (GAME.ARMIES().enemy().men() + 1.0) > 0.05 && aa > ab * 0.75)
++		if (aa / (sosdet.game.AiHooks.armyMen(GAME.ARMIES().enemy()) /* SOSDET: on the host's general thread, never the shared lazy count (B15) */ + 1.0) > 0.05 && aa > ab * 0.75)
+ 			return false;
+ 		
+ 		double pow = 0;
 diff -ru -U2 a/game/battle/thread/general/offence/StepLinesMoveTo.java b/game/battle/thread/general/offence/StepLinesMoveTo.java
 --- a/game/battle/thread/general/offence/StepLinesMoveTo.java	2026-12-11 06:30:47.465092500 +0500
 +++ b/game/battle/thread/general/offence/StepLinesMoveTo.java	2026-12-11 06:30:47.465092500 +0500
