@@ -82,7 +82,7 @@ diff -ru -U2 a/game/faction/FACTIONS.java b/game/faction/FACTIONS.java
 -		player.updateSpecial(ds, prof);
 +		for (int i = 0; i < all.size(); i++) { // SOSDET: every human's world half, in slot order, each the current human in turn (ADR 0004)
 +			if (all.get(i) instanceof Player && (i == 0 || sosdet.Hooks.everyHuman()) && !sosdet.Hooks.retired(i)) { // SOSDET: a removed human runs nothing (SOS-66)
-+				sosdet.Hooks.currentHuman(i);
++				sosdet.Hooks.currentHumanSwap(i); // its own slot: currentHuman(0) is the first living human, not a frozen slot 0
 +				if (sosdet.Hooks.humanSlots().length > 1)
 +					RD.DIST().neighs(); // SOSDET: this human's distances, current for the other humans' reads and the UI (SOS-46 M5)
 +				((Player) all.get(i)).updateSpecial(ds, prof);

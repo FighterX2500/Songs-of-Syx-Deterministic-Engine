@@ -307,9 +307,6 @@ public final class GameHumans extends Savable {
      */
     public void freeze(int slot) {
         human(slot);
-        if (slot == 0) {
-            throw new IllegalArgumentException("SOSDET: slot 0 is the host's human, which is never frozen");
-        }
         if (retired[slot]) {
             throw new IllegalArgumentException("SOSDET: slot " + slot + " is retired, not to freeze");
         }
@@ -368,9 +365,6 @@ public final class GameHumans extends Savable {
      */
     public void retire(int slot) {
         human(slot);
-        if (slot == 0 && !sosdet.Hooks.spectator(0)) {
-            throw new IllegalArgumentException("SOSDET: slot 0 is the host's human, removed only by elimination");
-        }
         retired[slot] = true;
         eliminated[slot] = sosdet.Hooks.spectator(slot);
         if (frozen.frozen(slot)) {

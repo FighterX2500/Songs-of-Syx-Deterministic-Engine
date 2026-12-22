@@ -1507,13 +1507,16 @@ final class Session {
 
     /** Recounts {@link #living} and, on a spectator's PC, keeps its orders out. Every PC, after a retirement or a load. */
     void spectatorsChanged() {
-        living = 0;
+        living = -1;
         for (int h : humans()) {
-            if (!retired(h)) {
-                living = h;
-                break;
+            if (!retired(h) && (living < 0 || icedSlots[living])) {
+                living = h; // a frozen one only when nobody plays
+                if (!icedSlots[h]) {
+                    break;
+                }
             }
         }
+        living = Math.max(living, 0);
         if (spectating()) {
             ai().watchOnly(true);
         }
@@ -2201,6 +2204,14 @@ final class Session {
         return humans;
     }
 
+    /**
+     * The human whose report the world reads for {@code human}: their own, or for a removed human, who has none, the first
+     * one living. The game's army strength scale asks for slot 0's, whose player may be the one who left.
+     */
+    int reportedHuman(int human) {
+        return retired(human) ? living : human;
+    }
+
     /** True for a human slot whose human was removed (SOS-66). */
     boolean retired(int slot) {
         humans();
@@ -2243,12 +2254,15 @@ final class Session {
 
     /** As {@link #humanRemoved(int)}; {@code freeze}: the human is frozen instead (SOS-193). */
     void humanRemoved(int slot, boolean freeze) {
-        if (!isHuman(slot) || slot == 0 && !spectators[0]) {
-            throw new IllegalStateException("SOSDET: a removal of slot " + slot + ", no human but the host's");
+        if (!isHuman(slot)) {
+            throw new IllegalStateException("SOSDET: a removal of slot " + slot + ", no human");
         }
         if (retired(slot)) {
             spectatorGone[slot] = spectators[slot]; // the entry of Engine.spectatorLeft: its PC watches no more
             return; // or retired already, after a load before its step (dueWithoutReports)
+        }
+        if (freeze && iced(slot)) {
+            return; // frozen already, the same way
         }
         removing[slot] = true;
         removeDue[slot] = true;
@@ -2273,6 +2287,11 @@ final class Session {
         reports(slot).restore(new CityReport(layout, slot, 0, 0, new double[layout.size()]));
     }
 
+    /** Whether every PC could read a report of the human in {@code slot} as it freezes: a live one, or the last save's. */
+    boolean reportToFreeze(int slot) {
+        return reports(slot).current() != null || reports(slot).pending() || city().lastReport(slot) != null;
+    }
+
     /**
      * As a freeze applies (SOS-193): the human keeps its slot and its last report, which every PC reads from now; its
      * battle ends with no result, as at a removal, and nobody waits for its PC.
@@ -2292,7 +2311,8 @@ final class Session {
         removing[slot] = false;
         freezing[slot] = false;
         locals[slot] = null;
-        humans = null;
+        humansChanged();
+        humans(); // the world works on another human now if it was the first
     }
 
     /**
@@ -2337,7 +2357,11 @@ final class Session {
             locals[slot] = null; // its battle ends with it: no result will come, and its armies and the speed go free
             if (spectators[slot]) {
                 pacer.drop(pcOf(slot)); // a spectator never limits the speed (SOS-111)
-                spectatorsChanged();
+            }
+            boolean first = currentHuman == living;
+            spectatorsChanged();
+            if (first) {
+                currentHuman = living; // the first human itself may have gone
             }
         }
     }

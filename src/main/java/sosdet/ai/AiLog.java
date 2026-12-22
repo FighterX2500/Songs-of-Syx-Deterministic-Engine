@@ -186,7 +186,7 @@ public final class AiLog {
     }
 
     /**
-     * This PC's player gave an order: the host logs it like the general's changes (its player is PC 0); a peer sends it
+     * This PC's player gave an order: the host logs it like the general's changes, from its own PC; a peer sends it
      * to the host through {@link #ordersOut}. Either way it is applied at the step the host stamps.
      */
     public void captureOrder(int kind, int div, byte[] payload) {
@@ -213,7 +213,7 @@ public final class AiLog {
             lastCommand = payload.clone();
         }
         if (mode == AiMode.HOST) {
-            captured.add(new AiEntry(-1, -1, kind, div, 0, payload.clone()));
+            captured.add(new AiEntry(-1, -1, kind, div, localPc, payload.clone()));
         } else if (mode == AiMode.PEER) {
             orders.add(kind, div, payload);
         } else {
@@ -301,8 +301,8 @@ public final class AiLog {
         if (mode != AiMode.HOST) {
             throw new IllegalStateException("SOSDET: ordersIn in mode " + mode);
         }
-        if (pc <= 0) {
-            throw new IllegalArgumentException("SOSDET: orders from PC " + pc + " (the host's own player is 0)");
+        if (pc < 0 || pc == localPc) {
+            throw new IllegalArgumentException("SOSDET: orders from PC " + pc + " (this PC, the host, is " + localPc + ")");
         }
         if (gonePcs.contains(pc)) {
             return; // its human is removed (SOS-66)
@@ -801,7 +801,7 @@ public final class AiLog {
         return applier == null ? 0 : applier.commandsSkipped();
     }
 
-    /** The mod's number for this PC: 0 on the host, from 1 on a peer. */
+    /** The mod's number for this PC, any on the host too: a campaign can be resumed by another player's PC. */
     public void localPc(int pc) {
         if (pc < 0) {
             throw new IllegalArgumentException("SOSDET: PC " + pc);

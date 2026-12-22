@@ -134,7 +134,17 @@ class PacerTest {
         peerCapacity = 800;
         hostStepNanos = 20_000_000; // 20 ms a step, the frames all steps: 50 steps a second
         assertEquals(2.8, run(p, 6, 80, 80), 0.11, "lowered for the host itself");
-        assertEquals(Pacer.HOST_PC, p.slowPc());
+        assertEquals(0, p.slowPc());
+    }
+
+    @Test
+    void theHostIsNamedByItsOwnPcNumber() {
+        Pacer p = pacer(5);
+        p.ownPc(2); // a campaign resumed by another player's PC
+        peerCapacity = 800;
+        hostStepNanos = 20_000_000;
+        assertEquals(2.8, run(p, 6, 80, 80), 0.11);
+        assertEquals(2, p.slowPc());
     }
 
     @Test

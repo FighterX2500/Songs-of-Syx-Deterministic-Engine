@@ -1767,8 +1767,9 @@ public final class Hooks {
     }
 
     // by slot, so this class's verification never loads the game's faction types (the tests run without the game)
-    private static double boostOf(BValue v, int human) {
+    private static double boostOf(BValue v, int of) {
         Session s = Engine.session();
+        int human = s.reportedHuman(of);
         int i = s.city().indexOf(Field.BOOST, v);
         if (i >= 0) {
             return s.reports(human).current().get(Field.BOOST, i);

@@ -574,7 +574,7 @@ diff -ru -U2 a/game/faction/trade/TradeManager.java b/game/faction/trade/TradeMa
 +	private void sosdetOtherHumans(boolean sell) {
 +		for (int h : sosdet.Hooks.humanSlots()) {
 +			Faction p = FACTIONS.getByIndex(h);
-+			if (h == 0 || !p.isActive() || p.capitolRegion() == null || sosdet.Hooks.dormant(h)) // SOSDET: a frozen human neither sells nor buys (SOS-240)
++			if (p == FACTIONS.player() || !p.isActive() || p.capitolRegion() == null || sosdet.Hooks.dormant(h)) // SOSDET: a frozen human neither sells nor buys
 +				continue;
 +			int was = sosdet.Hooks.currentHumanSwap(h);
 +			if (sell)

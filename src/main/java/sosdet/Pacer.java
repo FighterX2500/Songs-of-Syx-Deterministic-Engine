@@ -53,8 +53,6 @@ final class Pacer {
     static final int LINK = -2;
     /** The reason logged with the speed for a local battle's 1× (SOS-93): no PC is slow. */
     static final int LOCAL_BATTLE = -3;
-    /** The host's own PC number: its own capacity counts with its peers'. */
-    static final int HOST_PC = 0;
     /** A capacity leaves this many frames a second for drawing (SOS-94). */
     static final double FPS_FLOOR = 30;
     /** A capacity sample needs this many steps, and this much time not waiting, in its window. */
@@ -68,6 +66,8 @@ final class Pacer {
     /** A peer's capacity from its hashes (steps a second), or -1 before the first (SOS-94). */
     private final IntToLongFunction capacityOf;
     private int[] peers = new int[0];
+    /** This PC's number, any on the host too: on the host its own capacity counts with its peers'. */
+    private int ownPc;
     /** By PC: a viewer the pace doesn't wait for while it views another city (SOS-82). */
     private final boolean[] away = new boolean[64];
     private long lead;
@@ -364,10 +364,14 @@ final class Pacer {
         return 0;
     }
 
+    void ownPc(int pc) {
+        ownPc = pc;
+    }
+
     /** The PC with the lowest known capacity, the host's own among them, or -1 while none is known. */
     private int slowestCapacityPc() {
         double low = capacity();
-        int pc = low >= 0 ? HOST_PC : -1;
+        int pc = low >= 0 ? ownPc : -1;
         for (int p : peers) {
             long c = away[p] ? -1 : capacityOf.applyAsLong(p);
             if (c >= 0 && (pc == -1 || c < low)) {
@@ -391,7 +395,7 @@ final class Pacer {
     }
 
     private double capacityOfPc(int pc) {
-        return pc == HOST_PC ? capacity() : capacityOf.applyAsLong(pc);
+        return pc == ownPc ? capacity() : capacityOf.applyAsLong(pc);
     }
 
     private double change(double s, int pc, long now) {

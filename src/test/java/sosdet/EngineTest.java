@@ -749,6 +749,43 @@ class EngineTest {
         s.currentHuman = 0;
     }
 
+    @Test
+    void aFreezeBeforeThePeersFirstReportAppliesOnce() {
+        Session s = ownCity(0);
+        boolean[] frozen = new boolean[Session.SLOTS];
+        CityReport last = new CityReport(SMALL, 3, 900, 930, new double[SMALL.size()]);
+        byte[][] saved = {last.toBytes(), new sosdet.report.Reports().ledgerOut()};
+        s.city = savedGame(humans(0, 3), frozen, slot -> slot == 3 ? saved : null);
+        java.util.List<Integer> calls = new java.util.ArrayList<>();
+        s.freezer = slot -> {
+            calls.add(slot);
+            frozen[slot] = true;
+        };
+        s.ai(sosdet.ai.AiLog.host(1, REMOVALS));
+        Engine.pcHuman(0, 0);
+        Engine.pcHuman(1, 3);
+        Engine.runFreely();
+        assertNull(Engine.freezeRefusal(3));
+        Engine.freezeHuman(3);
+        assertEquals(40, steps(40, 1));
+        assertEquals(java.util.List.of(3), calls);
+        assertTrue(s.iced(3));
+    }
+
+    @Test
+    void aFreezeWithNoReportOfTheCityIsRefused() {
+        Session s = ownCity(0);
+        s.city = humans(0, 3);
+        s.ai(sosdet.ai.AiLog.host(1, REMOVALS));
+        Engine.pcHuman(0, 0);
+        Engine.pcHuman(1, 3);
+        Engine.runFreely();
+        assertEquals("That player's city hasn't reported yet.", Engine.freezeRefusal(3));
+        assertThrows(IllegalStateException.class, () -> Engine.freezeHuman(3));
+        assertFalse(s.removing[3], "nothing changed");
+        assertNull(Engine.removeRefusal(3, false), "a removal needs no report");
+    }
+
     /** Applies the removal entries of a log as the game's applier does (SOS-66); nothing else. */
     private static final sosdet.ai.AiApplier REMOVALS = e -> {
         if (e.kind == sosdet.ai.AiEntry.REMOVE) {
@@ -848,7 +885,7 @@ class EngineTest {
         assertEquals(59, steps(100, 1), "slot 3's last report, taken at 1, is read to step 59");
         assertThrows(IllegalArgumentException.class, () -> Engine.removeHuman(0), "the host's own human");
         assertThrows(IllegalArgumentException.class, () -> Engine.removeHuman(5), "no human");
-        assertNotNull(Engine.removeRefusal(0, false), "slot 0");
+        assertNotNull(Engine.removeRefusal(0, false), "the host's own player");
         assertNotNull(Engine.removeRefusal(5, false), "no human");
         assertNull(Engine.removeRefusal(3, false));
         assertNotNull(Engine.removeRefusal(3, true), "after the start");
@@ -1054,7 +1091,7 @@ class EngineTest {
         };
         Engine.pcHuman(0, 0);
         assertThrows(IllegalArgumentException.class, () -> Engine.freezeHumanAtStart(0), "the host's own human");
-        assertEquals("The player in slot 0 can't be frozen.", Engine.freezeAtStartRefusal(0));
+        assertEquals("The player at this PC can't be frozen.", Engine.freezeAtStartRefusal(0));
         assertEquals("Slot 5 is not a player's.", Engine.freezeAtStartRefusal(5));
         assertNull(Engine.freezeAtStartRefusal(3));
 

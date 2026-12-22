@@ -1314,7 +1314,7 @@ public final class Engine {
      * and it stays in its slot, retired. Until that step every PC reads the human's last report the host has and waits
      * for no later one, so feed none of that human's reports after the call.
      *
-     * <p>Refused for slot 0 and while a battle waits for that human's PC's battle save, which can't come: the host
+     * <p>Refused for this PC's own human and while a battle waits for that human's PC's battle save, which can't come: the host
      * returns to the last save then. {@link #removeRefusal} says beforehand whether the call would be refused.
      */
     public static void removeHuman(int slot) {
@@ -1337,7 +1337,11 @@ public final class Engine {
         if (r != null) {
             return r;
         }
-        return required().iced(slot) ? "That player is frozen already." : null;
+        Session s = required();
+        if (s.iced(slot)) {
+            return "That player is frozen already.";
+        }
+        return s.reportToFreeze(slot) ? null : "That player's city hasn't reported yet.";
     }
 
     /**
@@ -1475,6 +1479,9 @@ public final class Engine {
         if (battle != null) {
             throw new IllegalStateException("SOSDET: " + battle);
         }
+        if (freeze && !s.reportToFreeze(slot)) {
+            throw new IllegalStateException("SOSDET: the human in slot " + slot + " has no report to freeze its city with");
+        }
         int pc = s.pcOf(slot);
         long cutoff = s.receivedTakenAt[slot];
         s.removing[slot] = true;
@@ -1575,8 +1582,8 @@ public final class Engine {
         if (!s.ownCity) {
             return "Freezing a player needs own-city mode.";
         }
-        if (slot == 0) {
-            return "The player in slot 0 can't be frozen.";
+        if (slot == s.localHuman) {
+            return "The player at this PC can't be frozen.";
         }
         if (slot < 0 || slot >= Session.SLOTS || !s.isHuman(slot)) {
             return "Slot " + slot + " is not a player's.";
@@ -1606,8 +1613,8 @@ public final class Engine {
         if (!s.ownCity) {
             return "Removing a player needs own-city mode.";
         }
-        if (slot == 0) {
-            return "The player in slot 0 can't be removed.";
+        if (slot == s.localHuman) {
+            return "The player at this PC can't be removed.";
         }
         if (slot < 0 || slot >= Session.SLOTS || !s.isHuman(slot)) {
             return "Slot " + slot + " is not a player's.";
@@ -1640,8 +1647,8 @@ public final class Engine {
     }
 
     private static void removable(Session s, int slot) {
-        if (slot == 0) {
-            throw new IllegalArgumentException("SOSDET: slot 0 is the host's human, which is never removed");
+        if (slot == s.localHuman) {
+            throw new IllegalArgumentException("SOSDET: slot " + slot + " is this PC's human, which is never removed");
         }
         if (slot < 0 || slot >= Session.SLOTS || !s.isHuman(slot)) {
             throw new IllegalArgumentException("SOSDET: slot " + slot + " is not a human in this game");
@@ -2207,9 +2214,12 @@ public final class Engine {
         return before;
     }
 
-    /** The mod's number for this PC: 0 on the host, from 1 on a peer (for feedback only the issuer gets). */
+    /** The mod's number for this PC, any on the host too, set before the run: this PC's orders carry it, and only their issuer
+     * gets some feedback. */
     public static void localPc(int pc) {
-        required().ai().localPc(pc);
+        Session s = required();
+        s.ai().localPc(pc);
+        s.pacer.ownPc(pc);
     }
 
     /**
