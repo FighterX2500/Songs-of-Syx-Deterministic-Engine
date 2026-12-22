@@ -171,7 +171,7 @@ public final class GameFrozen extends Savable {
         }
         for (int i = 0; i < n; i++) {
             int slot = file.i();
-            if (slot <= 0 || slot >= frozen.length || frozen[slot]) {
+            if (slot < 0 || slot >= frozen.length || frozen[slot]) {
                 throw new IOException("SOSDET: frozen human slot " + slot);
             }
             frozen[slot] = true;

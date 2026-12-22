@@ -178,7 +178,7 @@ The one list of known limits. The README and the release notes repeat a short pa
 **The engine**
 - V71, build 71.96 only.
 - The host can't change during a session: `aiHost` and `aiPeer` throw after step 0.
-- `removeHuman` and `freezeHuman` refuse slot 0.
+- `removeHuman` and `freezeHuman` refuse the calling PC's own human (the host's), whichever slot it has. `freezeHuman` also refuses a human no PC has a report of yet, live or in the save.
 - In `ownCity` mode each city differs by PC, so only the world is compared.
 - The slowest PC caps the speed, and a speed change applies about half a second later.
 - In a session, Quick Load and the game's autosave are off, and each title is worth the base 0.5.
