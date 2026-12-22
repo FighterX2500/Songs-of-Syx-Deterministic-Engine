@@ -1198,6 +1198,12 @@ final class Session {
         views[viewer] = new View(viewer, pcOf(viewer), owner, ownerPc, nextReportStep(step));
     }
 
+    /** Host, between steps: whether the human in {@code viewer} has a view, open, about to, or still on its way in the log. */
+    boolean viewOpen(int viewer) {
+        View v = views[viewer];
+        return v != null && v.state != View.CANCELLED && v.state != View.ENDED || ai().viewComing(viewer);
+    }
+
     /** At its step, every PC: an attacker in the running assault orders the retreat, for every attacker (mod spec §9). */
     private void assaultRetreat(int human) {
         Assault a = assault;
@@ -2067,6 +2073,9 @@ final class Session {
         }
         pacer.away(v.viewerPc, false);
         thawReports(v.viewer, step);
+        if (v.viewer == localHuman && !heldTxns.isEmpty()) {
+            applyHeldTxns(); // of a view that loaded nothing: its city never left, so no load back applied them
+        }
     }
 
     /** Every PC but the human's own, at its thaw step (a view, a local battle): the human's reports are read again. */

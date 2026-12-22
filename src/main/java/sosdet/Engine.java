@@ -530,9 +530,8 @@ public final class Engine {
         if (viewer == owner || !s.isHuman(viewer) || !s.isHuman(owner)) {
             throw new IllegalArgumentException("SOSDET: human " + viewer + " can't view human " + owner + "'s city");
         }
-        View v = s.views[viewer];
-        if (v != null && v.state != View.CANCELLED && v.state != View.ENDED) {
-            throw new IllegalStateException("SOSDET: human " + viewer + " has a view already: " + v);
+        if (s.viewOpen(viewer)) {
+            throw new IllegalStateException("SOSDET: human " + viewer + " has a view already: " + s.views[viewer]);
         }
         s.ai().captureView(AiEntry.ints(viewer, owner, s.pcOf(owner)));
     }
@@ -597,7 +596,7 @@ public final class Engine {
     /**
      * Host, between steps: why a view of {@code owner}'s city by the human in {@code viewer} would be cancelled if it
      * began now, as a sentence for the player, or null when it wouldn't: the mod refuses such a request at once (mod
-     * spec §10). A view of that viewer not over yet refuses too.
+     * spec §10). A view of that viewer not over yet refuses too, one still on its way through the log included.
      */
     public static String viewRefusal(int viewer, int owner) {
         Session s = required();
@@ -607,12 +606,11 @@ public final class Engine {
         if (viewer < 0 || viewer >= Session.SLOTS || owner < 0 || owner >= Session.SLOTS) {
             return "That city can't be viewed.";
         }
-        View v = s.views[viewer];
-        if (v != null && v.state != View.CANCELLED && v.state != View.ENDED) {
+        if (s.viewOpen(viewer)) {
             return "You are viewing a city already.";
         }
         View o = s.views[owner];
-        if (o != null && o.state == View.SCHEDULED) {
+        if (o != null && o.state == View.SCHEDULED || s.ai().viewComing(owner)) {
             return "Its player is about to view another city.";
         }
         return s.viewRefusal(viewer, owner, null);

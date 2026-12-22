@@ -407,6 +407,20 @@ public final class AiLog {
         return false;
     }
 
+    /** Host, between steps: whether a view of the human in {@code viewer} is captured or logged and hasn't begun yet. */
+    public boolean viewComing(int viewer) {
+        return comingView(pending, viewer) || comingView(captured, viewer);
+    }
+
+    private static boolean comingView(Iterable<AiEntry> entries, int viewer) {
+        for (AiEntry e : entries) {
+            if (e.kind == AiEntry.VIEW && e.intAt(0) == viewer && e.intAt(1) >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Host: PC {@code pc} is gone, its human removed (SOS-66): no more of its orders go into the log. */
     public void pcGone(int pc) {
         gonePcs.add(pc);
