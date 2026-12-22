@@ -619,7 +619,7 @@ diff -ru -U2 a/game/faction/player/BoostCompound.java b/game/faction/player/Boos
 diff -ru -U2 a/game/faction/player/PBonusSetting.java b/game/faction/player/PBonusSetting.java
 --- a/game/faction/player/PBonusSetting.java	2026-12-11 06:39:20.835970700 +0500
 +++ b/game/faction/player/PBonusSetting.java	2026-12-11 06:39:20.836967900 +0500
-@@ -152,11 +152,13 @@
+@@ -154,11 +154,13 @@
  				
  				@Override
  				public double vGet(Player f) {
@@ -634,7 +634,7 @@ diff -ru -U2 a/game/faction/player/PBonusSetting.java b/game/faction/player/PBon
  					if (b == BOOSTABLES.BEHAVIOUR().HAPPI) {
  						if (t.cl == HCLASSES.CITIZEN() && STATS.POP().POP.data(HCLASSES.CITIZEN()).get(t.race) == 0)
  							return 0;
-@@ -200,23 +202,65 @@
+@@ -202,23 +204,65 @@
  
  	@Override
  	public void load(FileGetter file) throws IOException {
@@ -828,7 +828,14 @@ diff -ru -U2 a/game/faction/trade/TradeSorter.java b/game/faction/trade/TradeSor
  			int sellPrice = seller.price;
  			double v = buyer.buyer(res.res).buyPriority(batch, sellPrice);
  			
-@@ -289,14 +324,14 @@
+@@ -284,26 +319,38 @@
+ 				}
+ 				
+ 				int low = 0;
+-				int high = minLoad(res.res);
++				int high = Math.min(minLoad(res.res), sosdetMax(seller.p.faction(), res.res)); // SOSDET: never more than the seller has to sell
++				int paid = 0; // SOSDET: the price of the amount bought, not of the last one tried
+ 				am = 0;
  				
  				while (low <= high) {
  				    int mid = low + (high - low) / 2;   // avoid overflow
@@ -845,7 +852,25 @@ diff -ru -U2 a/game/faction/trade/TradeSorter.java b/game/faction/trade/TradeSor
  				    	high = mid - 1;      // too much, reduce
  				    }else {
  				    	am = mid;          // feasible, try more
-@@ -318,17 +353,20 @@
++				    	paid = sellPrice;
+ 				        low = mid + 1;
+ 				    }
+ 				}
+ 
++				sellPrice = paid;
++				if (am <= 0) { // SOSDET: nothing worth its price: this seller is done, the others go on
++					if (res.traders.hasMore()) {
++						res.value = buyer.buyer(res.res).buyPriority(batch, res.traders.greatest().price);
++						if (res.value > 0)
++							tree.add(res);
++					}
++					continue;
++				}
++
+ 				if (plog) {
+ 					LOG.ln("player buys " + res.res + " " + am + " for " + sellPrice + " " + sellPrice/am + " from " + seller.p.faction().name );
+ 					if (sellPrice > FACTIONS.player().credits().credits()) {
+@@ -318,17 +365,20 @@
  			}
  			
  			seller.p.trade(res.res, am);
