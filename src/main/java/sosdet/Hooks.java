@@ -232,6 +232,7 @@ public final class Hooks {
             // the load report goes out before this PC waits for the others' (SOS-46): with several humans every PC waits
             // for every other's first report, which none would send from a world part it may not run
             // taken at the last step run, so a regular report the next step takes is never a repeat of it
+            s.inFlightBack();
             s.takeReport(s.clock.step(), s.clock.step() + 1);
         }
         if (s.debugAt != null && s.clock.step() == s.debugAtStep) {
@@ -1506,6 +1507,15 @@ public final class Hooks {
             return null;
         }
         return new byte[][] {s.reports(slot).current().toBytes(), s.reports(slot).ledgerOut()};
+    }
+
+    /**
+     * As a save is written: what this PC's own city sent that no world has applied yet; null with no session, or while a
+     * battle runs or this PC runs another player's city, whose saves are the engine's own.
+     */
+    public static byte[] inFlightOut() {
+        Session s = Engine.session();
+        return s == null || !s.ownCity || s.battle != null || s.localRuns() || s.cityHuman() != s.localHuman ? null : s.inFlightOut();
     }
 
     /**

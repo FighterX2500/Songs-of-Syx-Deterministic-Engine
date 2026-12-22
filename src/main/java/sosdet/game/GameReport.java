@@ -212,6 +212,11 @@ public final class GameReport implements CitySource {
     }
 
     @Override
+    public byte[] inFlight(int slot) {
+        return GameHumans.get().inFlight().of(slot);
+    }
+
+    @Override
     public void fillMods(double[] mods) {
         GameHumans.get().mods().fillReport(mods); // other mods' values (engine ADR 0006)
     }

@@ -257,6 +257,8 @@ final class Session {
     final java.util.ArrayList<Input> cityInputs = new java.util.ArrayList<>();
     /** The supplies among them, which the city reads as sent until the world applies them. */
     final SentSupplies sentSupplies = new SentSupplies();
+    /** After a campaign save's load: what its city had in flight goes out with the first report ({@link #inFlightBack}). */
+    private boolean inFlightDue;
     /** Inputs the city's reports carried (ADR 0005 §2). */
     long inputsSent;
     /** World marks the city's scripted events set that its reports have yet to apply (B6). */
@@ -2470,6 +2472,7 @@ final class Session {
         if (slot != localHuman || reportsFrom >= 0) {
             return;
         }
+        inFlightStays();
         part = StepParts.CITY;
         for (sosdet.game.HeldTxn h : held) {
             Txn t = h.resolve(); // the loaded game's objects (SOS-97)
@@ -2713,6 +2716,7 @@ final class Session {
             ai().resyncIn(r.ai);
             return;
         }
+        inFlightDue = true;
         clock.reset();
         txns.appliedThrough(-1);
         streams.loaded();
@@ -3088,6 +3092,35 @@ final class Session {
         }
         reportsTaken++;
         reportNanos += System.nanoTime() - start;
+    }
+
+    /** What this PC's city sent that no world has applied: in its reports yet to apply, and for its next one. */
+    byte[] inFlightOut() {
+        java.util.List<Input> all = reports(localHuman).pendingInputs();
+        all.addAll(cityInputs);
+        return ViewCity.cityState(this, all);
+    }
+
+    /**
+     * Before the first report after a campaign save's load: what this city had in flight then is in flight again. Every
+     * PC's world is that save's step, which none of it had reached, so each is applied once. A returning human's isn't:
+     * the others played on from its save ({@link #thaw}).
+     */
+    void inFlightBack() {
+        if (!inFlightDue) {
+            return;
+        }
+        inFlightDue = false;
+        byte[] state = city().inFlight(localHuman);
+        if (state != null) {
+            ViewCity.restoreCity(this, state);
+            playerUpdateAcc = 0; // as after any load
+        }
+    }
+
+    /** A returning human's city: the worlds may have applied what it had in flight since its save. */
+    void inFlightStays() {
+        inFlightDue = false;
     }
 
     CitySource city() {

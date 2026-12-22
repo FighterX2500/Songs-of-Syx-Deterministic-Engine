@@ -88,11 +88,16 @@ final class ViewCity {
      * event marks in flight.
      */
     static byte[] cityState(Session s) {
+        return cityState(s, s.cityInputs);
+    }
+
+    /** As {@link #cityState(Session)}, with {@code inputs} for the city's next report. */
+    static byte[] cityState(Session s, java.util.List<Input> inputs) {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(b)) {
             out.writeDouble(s.playerUpdateAcc);
-            out.writeInt(s.cityInputs.size());
-            for (Input i : s.cityInputs) {
+            out.writeInt(inputs.size());
+            for (Input i : inputs) {
                 out.writeInt(i.kind.ordinal());
                 out.writeInt(i.arg);
                 byte[] data = i.data();

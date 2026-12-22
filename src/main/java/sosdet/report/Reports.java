@@ -91,6 +91,15 @@ public final class Reports {
         return !pending.isEmpty();
     }
 
+    /** What the reports yet to apply carry from the city to the world, in order. */
+    public java.util.List<Input> pendingInputs() {
+        java.util.List<Input> all = new java.util.ArrayList<>();
+        for (CityReport r : pending) {
+            all.addAll(r.inputs);
+        }
+        return all;
+    }
+
     /** The world's open changes, for a world resync: every PC continues with the host's. */
     public byte[] ledgerOut() {
         return ledger.toBytes();

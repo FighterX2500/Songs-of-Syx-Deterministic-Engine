@@ -42,6 +42,14 @@ public interface CitySource {
         return null;
     }
 
+    /**
+     * What the city of the human in {@code slot} had sent and no world had applied in the loaded save, as the session wrote
+     * it; null for none.
+     */
+    default byte[] inFlight(int slot) {
+        return null;
+    }
+
     /** The human in {@code slot} is retired, or eliminated, again in a game loaded from before that. */
     default void retiredAgain(int slot, boolean eliminated) {
     }

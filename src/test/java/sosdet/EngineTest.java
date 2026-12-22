@@ -988,9 +988,57 @@ class EngineTest {
         assertEquals(java.util.List.of(0.0), creditsAtRetire, "an empty report, the same on every PC");
     }
 
+    @Test
+    void aSupplyInFlightAtACampaignSaveReachesTheWorldOnceAfterItsLoad() {
+        supplyAcrossALoad(0, false); // waiting for the city's next report
+        supplyAcrossALoad(29, false); // in a report that hasn't applied
+    }
+
+    @Test
+    void aReturningPlayersCitySendsNothingAgainFromItsOldSave() {
+        supplyAcrossALoad(29, true);
+    }
+
+    private void supplyAcrossALoad(int stepsBeforeTheSave, boolean returning) {
+        Session s = ownCity(0);
+        Engine.pcHuman(0, 0);
+        Engine.runFreely();
+        java.util.List<sosdet.report.Input> delivered = new java.util.ArrayList<>();
+        s.inputApplier = r -> delivered.addAll(r.inputs);
+        assertEquals(1, steps(1, 1));
+        sosdet.report.Input supply = new sosdet.report.Input(sosdet.report.InputKind.SUPPLY, 2, new byte[] {7, 1, 5});
+        s.cityInputs.add(supply);
+        s.sentSupplies.sent(2, 7, 1, 5, 4, 10);
+        assertEquals(stepsBeforeTheSave, steps(stepsBeforeTheSave, 1));
+        assertTrue(delivered.isEmpty());
+        byte[] saved = Hooks.inFlightOut();
+        s.afterLoad();
+        s.city = savedGame(CITY, new boolean[Session.SLOTS], slot -> null, slot -> slot == 0 ? saved : null);
+        assertEquals(0, s.sentSupplies.pending(2, 7, 1));
+        if (returning) {
+            s.inFlightStays();
+        }
+        Engine.runFreely();
+        assertEquals(1, steps(1, 1));
+        assertEquals(returning ? 0 : 5, s.sentSupplies.pending(2, 7, 1), "the city counts it as on its way");
+        assertEquals(99, steps(99, 1));
+        assertEquals(returning ? java.util.List.of() : java.util.List.of(supply), delivered);
+        Engine.end();
+    }
+
     /** {@code base} as a loaded save has it: these frozen humans, and these last reports of the playing ones. */
     private static CitySource savedGame(CitySource base, boolean[] frozen, java.util.function.IntFunction<byte[][]> last) {
+        return savedGame(base, frozen, last, slot -> null);
+    }
+
+    private static CitySource savedGame(CitySource base, boolean[] frozen, java.util.function.IntFunction<byte[][]> last,
+            java.util.function.IntFunction<byte[]> inFlight) {
         return new CitySource() {
+            @Override
+            public byte[] inFlight(int slot) {
+                return inFlight.apply(slot);
+            }
+
             @Override
             public ReportLayout layout() {
                 return base.layout();
