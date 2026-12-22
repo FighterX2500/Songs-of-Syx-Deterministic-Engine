@@ -65,6 +65,11 @@ public final class View {
      * its own city on, and the view thaws after the battle as any other (SOS-82).
      */
     boolean loadSkipped;
+    /**
+     * The viewer's PC: the owner's PC went before its save came, so this PC loaded nothing and runs its own city on, as a
+     * PC outside the view (its worlds reload where the others' do).
+     */
+    boolean lost;
     volatile int state = SCHEDULED;
     volatile int why = OPEN;
     volatile String reason;
@@ -94,9 +99,12 @@ public final class View {
         return why;
     }
 
-    /** False when a battle at the freeze step ended the view before any PC loaded for it: the viewer saw nothing. */
+    /**
+     * False when a battle at the freeze step ended the view before any PC loaded for it, or, on the viewer's PC, when the
+     * owner's PC went before its city came: the viewer saw nothing.
+     */
     public boolean loaded() {
-        return !loadSkipped;
+        return !loadSkipped && !lost;
     }
 
     /** The sentence for a view the viewer's PC asked to end: null for {@link #CLOSED}. */

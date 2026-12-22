@@ -466,7 +466,7 @@ final class Session {
         }
         for (int c = b.roster.leads; c < b.roster.commanders.length; c++) { // every ally's PC (SOS-160)
             int ally = b.roster.commanders[c];
-            if (removing[ally] || retired(ally) || iced(ally)) {
+            if (removeDue[ally] || retired(ally) || iced(ally)) {
                 continue; // no view for a PC that leaves: it would be cancelled at each freeze
             }
             View v = views[ally];
@@ -903,6 +903,9 @@ final class Session {
         return v != null && v.frozen() || b != null && b.frozen(); // a local battle's human too (SOS-93)
     }
 
+    /** {@link #reloadOwnWorld}: the game; tests put in their own. */
+    Runnable ownWorldReload = this::reloadOwnWorld;
+
     /** Saves this PC's own world and loads it back, as another PC loads at the same step (a view, a local battle). */
     private void reloadOwnWorld() {
         long started = System.nanoTime();
@@ -1073,6 +1076,28 @@ final class Session {
     }
 
     /**
+     * This PC as a viewer, between steps while its view holds for the owner's save: the owner's PC has gone, so the save
+     * never comes. Its player stays in their own city, which never left, and reloads the world as a PC outside the view
+     * does ({@link #viewWorldReloads}); every world reads them frozen until the view's logged end. A save it waited for
+     * because another player joined ({@link View#rejoinAt}) is given up the same way, and the copy it runs goes on. When a
+     * PC hears of the owner's leaving is its own business here: the world stays the same either way.
+     */
+    void viewsLost() {
+        View v = views[localHuman];
+        if (v == null || viewLoading || !removing[v.owner] && !removeDue[v.owner] && !retired(v.owner) && !iced(v.owner)) {
+            return;
+        }
+        if (v.state == View.LOADING && clock.step() == v.freeze) {
+            v.lost = true;
+            v.state = View.RUNNING;
+            v.back = true; // its own city never left
+        } else if (viewRejoinDue()) {
+            v.rejoinLoaded = v.rejoinAt;
+            ownWorldReload.run();
+        }
+    }
+
+    /**
      * Between steps, before each step: every PC but a view's owner and viewer saves its own world and loads it back
      * after the view's freeze step, and the owner too before its thaw step, where the viewer loads, as the owner loads
      * its save for the view. A load resets world state no save holds; so it does on every PC alike, and the world
@@ -1082,10 +1107,10 @@ final class Session {
     void viewWorldReloads() {
         View mine = views[localHuman];
         for (View v : views) {
-            if (v == null || !v.frozen() || v.viewer == localHuman || v.loadSkipped) {
+            if (v == null || !v.frozen() || v.viewer == localHuman && !v.lost || v.loadSkipped) {
                 continue; // a view a battle ended before its load: nobody loaded, so nobody reloads
             }
-            boolean rejoins = mine != null && mine != v && mine.owner == v.owner && mine.rejoinAt == v.freeze;
+            boolean rejoins = mine != null && mine != v && mine.owner == v.owner && mine.rejoinAt == v.freeze && !mine.lost;
             // this PC's own view of that city loads the owner's whole save there instead (SOS-151)
             boolean atFreeze = v.owner != localHuman && clock.step() == v.freeze && !rejoins;
             boolean atThaw = v.thaw >= 0 && clock.step() == v.thaw - 1;
@@ -1094,7 +1119,7 @@ final class Session {
                 continue;
             }
             v.reloaded = at;
-            reloadOwnWorld();
+            ownWorldReload.run();
         }
     }
 
@@ -1602,8 +1627,9 @@ final class Session {
     }
 
     /**
-     * Why the battle {@code k} can't restart now; null when it can. Inside the step every PC reads it alike; between
-     * steps the host also asks {@link #restartRefusalHost} first.
+     * Why the battle {@code k} can't restart now; null when it can. Inside the step every PC reads it alike, so a leaving
+     * player counts from their removal's step ({@link #removeDue}), not from when a PC hears of it; between steps the host
+     * also asks {@link #restartRefusalHost} first.
      */
     String restartRefusal(BattleKey k) {
         switch (k.kind) {
@@ -1624,7 +1650,7 @@ final class Session {
             if (clock.step() <= b.freeze) {
                 return "That battle is starting.";
             }
-            if (removing[b.human] || retired(b.human)) {
+            if (removeDue[b.human] || retired(b.human)) {
                 return "Its player is leaving the game.";
             }
             return rejoinRefusal(b.human);
@@ -1655,6 +1681,9 @@ final class Session {
             return "The assault is ending.";
         }
         LocalBattle b = k.kind == BattleKey.LOCAL ? locals[k.human] : null;
+        if (b != null && removing[b.human]) {
+            return "Its player is leaving the game.";
+        }
         if (b != null && b.away) {
             // its PC hasn't caught up since generating it: a battle it couldn't make (a sally called off) sends its
             // result from there, and that comes first, so the restart is refused in its step on every PC alike
@@ -2057,11 +2086,14 @@ final class Session {
 
     /**
      * Why the human in {@code viewer} can't view {@code owner}'s city now; null when it can. {@code self} is that view
-     * when it is in the log already, or null for a view still to ask for ({@code Engine.viewRefusal}).
+     * when it is in the log already, or null for a view still to ask for ({@code Engine.viewRefusal}). One in the log
+     * freezes or not on every PC alike, so a leaving player counts from their removal's step, not from when a PC hears of
+     * it; the owner's city may then never come ({@link #viewsLost}).
      */
     String viewRefusal(int viewer, int owner, View self) {
+        boolean[] leaving = self == null ? removing : removeDue;
         if (viewer == owner || !isHuman(viewer) || !isHuman(owner) || retired(viewer) && !watching(viewer)
-                || retired(owner) || removing[viewer] || removing[owner] || iced(viewer) || iced(owner)) {
+                || retired(owner) || leaving[viewer] || leaving[owner] || iced(viewer) || iced(owner)) {
             return "That city can't be viewed.";
         }
         if (locals[viewer] != null) {

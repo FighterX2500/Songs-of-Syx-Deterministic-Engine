@@ -89,6 +89,25 @@ class LocalBattleTest {
         }
     }
 
+    /** A restart of human 3's battle at step 1500, with human 3's removal logged for a later step. */
+    private boolean restartsAt1500(boolean removalHeardFirst) {
+        Session s = session(0);
+        LocalBattle b = s.localEngage(1234, 3);
+        s.localsAt(1260);
+        s.removing[3] = removalHeardFirst;
+        s.clock.resetTo(1499);
+        s.battleRestart(1500, new BattleKey(BattleKey.LOCAL, 3, 1234));
+        assertEquals(removalHeardFirst, s.restartRefusalHost(new BattleKey(BattleKey.LOCAL, 3, 1234)) != null);
+        return b.restartAt == 1500;
+    }
+
+    @Test
+    void aRemovalHeardOfEarlyStopsNoRestartBeforeItsStep() {
+        assertTrue(restartsAt1500(false));
+        Engine.end();
+        assertTrue(restartsAt1500(true), "the same entries were due by its step");
+    }
+
     @Test
     void onlyTheBattlePcRunsTheBattle() {
         Session battlePc = session(3);

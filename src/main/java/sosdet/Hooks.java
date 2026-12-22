@@ -240,6 +240,7 @@ public final class Hooks {
             r.run(); // debugging: the rig's state dump at an exact step (SOS-82)
         }
         s.viewBackStart(); // a viewer before its thaw step loads its own city back (SOS-82)
+        s.viewsLost(); // a viewer whose view's owner has gone waits for its city no longer
         s.viewWorldReloads(); // every other PC reloads its world where the owner and the viewer load
         s.localBacks(); // after a local battle's result: its PC loads its city back, every other PC its world (SOS-93)
         s.restarts(); // after a restart's step: the battle's PC loads its start, every PC outside it its world (SOS-231)
