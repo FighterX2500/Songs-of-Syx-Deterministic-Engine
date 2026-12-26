@@ -2550,8 +2550,8 @@ public final class Hooks {
     /** The division popup's Leave for the camp (owner, 2026-11-19): its hover. */
     public static final String CAMP_TITLE = "Leave for the camp";
     public static final String CAMP_TEXT = "This stationed division leaves the city by the entry point and waits in its "
-            + "army's camp beside the city. The army can move once every division is in the camp; Station again brings "
-            + "them back in.";
+            + "army's camp beside the city. The army can move once every division is in the camp. Use Station again to "
+            + "bring them back in.";
 
     /**
      * Patch 95-player-orders, the division popup's Leave for the camp (owner, 2026-11-19), between steps: for the one
@@ -3453,9 +3453,9 @@ public final class Hooks {
         s.worldPromptReady = 0;
         s.pvpEngageAt = -1;
         // the prompt ends a view (SOS-82): both humans' between two humans (SOS-83)
-        s.endView(s.worldPromptHuman, s.clock.step(), View.GAME, "A battle prompt asks for you.");
+        s.endView(s.worldPromptHuman, s.clock.step(), View.GAME, "A battle needs your answer.");
         if (s.worldPromptOther >= 0) {
-            s.endView(s.worldPromptOther, s.clock.step(), View.GAME, "A battle prompt asks for you.");
+            s.endView(s.worldPromptOther, s.clock.step(), View.GAME, "A battle needs your answer.");
         }
         s.promptTimer.open();
         return s.worldPromptHuman == s.localHuman || s.worldPromptOther == s.localHuman;
@@ -3965,7 +3965,7 @@ public final class Hooks {
         long key = step * 64 + n;
         int human = world ? s.currentHuman : s.cityHuman(); // a viewed city's questions are its owner's (SOS-82)
         if (world) {
-            s.endView(human, step, View.GAME, "A question asks for you."); // a world question ends its human's view
+            s.endView(human, step, View.GAME, "A question needs your answer."); // a world question ends its human's view
         }
         s.stepPrompts.put(key, new Object[] {yes, no, human});
         if (human != s.localHuman) {

@@ -1140,7 +1140,7 @@ class EngineTest {
         Engine.pcHuman(0, 0);
         assertThrows(IllegalArgumentException.class, () -> Engine.freezeHumanAtStart(0), "the host's own human");
         assertEquals("The player at this PC can't be frozen.", Engine.freezeAtStartRefusal(0));
-        assertEquals("Slot 5 is not a player's.", Engine.freezeAtStartRefusal(5));
+        assertEquals("Slot 5 doesn't belong to a player.", Engine.freezeAtStartRefusal(5));
         assertNull(Engine.freezeAtStartRefusal(3));
 
         Engine.freezeHumanAtStart(3);

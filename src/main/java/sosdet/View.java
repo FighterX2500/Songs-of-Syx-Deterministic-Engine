@@ -115,7 +115,7 @@ public final class View {
         case FELL_BEHIND:
             return "Your PC fell behind the city for too long.";
         case DESYNC:
-            return "The view lost step with the city.";
+            return "The view went out of sync with the city.";
         default:
             return null;
         }
@@ -128,7 +128,7 @@ public final class View {
         case FELL_BEHIND:
             return "Your PC fell too far behind the battle.";
         case DESYNC:
-            return "The view lost step with the battle.";
+            return "The view went out of sync with the battle.";
         default:
             return null;
         }
