@@ -118,7 +118,7 @@ public final class HumanDeals {
 
     private static final String SPECTATOR = "A spectator can't act in the game.";
     /** As vanilla's text for an NPC out of reach, with a player's wider reach (SOS-197). */
-    static final String OUT_OF_REACH = "Out of reach: this needs that player to be your neighbour, or reached through"
+    static final String OUT_OF_REACH = "Out of reach. That player must be your neighbour, or you must be able to reach them through"
             + " land your trade may cross or a colleague's land.";
 
     /** On a spectator's PC the game's player is a living human, who must not act through it (SOS-111). */
@@ -747,7 +747,7 @@ public final class HumanDeals {
             return null;
         }
         Faction besieged = Hooks.humanBlockaded(from) ? from : Hooks.humanBlockaded(to) ? to : null;
-        return besieged == null ? null : besieged.name + "'s capital is besieged: no goods can reach it or leave it.";
+        return besieged == null ? null : besieged.name + "'s capital is besieged, so no goods can reach it or leave it.";
     }
 
     /** Why {@code from} can't cancel every treaty with {@code to} at once; null when they can. */
@@ -815,7 +815,7 @@ public final class HumanDeals {
             return now == DIP.WAR() ? null : "The two are not at war.";
         }
         if (now == DIP.WAR()) {
-            return "At war, only peace can be agreed.";
+            return "During a war you can only agree on peace.";
         }
         if (treaty == DealBook.CANCEL_ALL) {
             return now == DIP.NEUTRAL() ? "There is no treaty to cancel." : null;
@@ -825,7 +825,7 @@ public final class HumanDeals {
             return "That treaty is in place already.";
         }
         if (s != DIP.TRADE() && (DIP.overlord(a) != null || DIP.overlord(b) != null)) {
-            return "A vassal agrees only trade with others.";
+            return "A vassal can only make trade agreements with others.";
         }
         return null;
     }

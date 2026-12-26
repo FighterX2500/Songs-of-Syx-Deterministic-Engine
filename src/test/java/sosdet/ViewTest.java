@@ -181,7 +181,7 @@ class ViewTest {
         s.txnApplier = t -> applied.add(t.i);
         s.viewEntry(10, 3, 5, 2);
         s.viewsAt(30);
-        s.endView(3, 30, View.GAME, "A question asks for you.");
+        s.endView(3, 30, View.GAME, "A question needs your answer.");
         sosdet.txn.Txn t = s.txns.add(31);
         t.kind = sosdet.txn.TxnKind.INVASION_CANCEL;
         t.i = 42;
@@ -322,7 +322,7 @@ class ViewTest {
         s.views[3] = null;
         View w = frozenView(s);
         s.viewEntry(31, 3, -1, View.DESYNC);
-        assertEquals("The view lost step with the city.", w.reason());
+        assertEquals("The view went out of sync with the city.", w.reason());
         s.views[3] = null;
         s.viewEntry(10, 3, 5, 2);
         s.viewEntry(12, 3, -1, -1); // an end entry of M1, without a reason
@@ -335,7 +335,7 @@ class ViewTest {
     void aBattlePromptForTheViewerEndsItsViewAndPutsTheThawOffWhileOpen() {
         Session s = session(0);
         View v = frozenView(s);
-        s.endView(3, 40, View.GAME, "A battle prompt asks for you."); // as Hooks.worldPromptOpened does
+        s.endView(3, 40, View.GAME, "A battle needs your answer."); // as Hooks.worldPromptOpened does
         s.worldPrompt = new Object();
         assertEquals(60, v.thaw());
         s.viewsEnd(58);
@@ -346,7 +346,7 @@ class ViewTest {
         s.viewsEnd(89);
         assertEquals(90, v.thaw());
         assertEquals(View.GAME, v.why());
-        assertEquals("A battle prompt asks for you.", v.reason());
+        assertEquals("A battle needs your answer.", v.reason());
     }
 
     @Test
@@ -378,7 +378,7 @@ class ViewTest {
         s.viewsAt(30);
         assertEquals(View.LOADING, v.state());
         assertTrue(s.viewHolds(31), "it holds for the owner's city");
-        s.endView(3, 30, View.GAME, "A battle prompt asks for you.");
+        s.endView(3, 30, View.GAME, "A battle needs your answer.");
         assertFalse(v.loaded());
         assertEquals(View.RUNNING, v.state());
         assertTrue(v.frozen(), "every world reads its frozen report until the thaw");
@@ -561,7 +561,7 @@ class ViewTest {
     void aJoinEndedInItsFreezeStepLeavesTheViewsThereAsTheyAre() {
         Session s = session(3);
         View v = joinedAt60(s);
-        s.endView(0, 60, View.GAME, "A battle prompt asks for you.");
+        s.endView(0, 60, View.GAME, "A battle needs your answer.");
         assertEquals(-1, v.rejoinAt(), "the owner doesn't reload");
         assertFalse(s.viewHolds(61));
         assertFalse(Engine.viewRejoinDue());

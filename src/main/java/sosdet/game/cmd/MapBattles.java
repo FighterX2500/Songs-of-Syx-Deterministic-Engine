@@ -52,7 +52,7 @@ public final class MapBattles {
     static final String SALLY_OFF_NOTICE = "The invaders began their assault before our army could meet them. We fight"
             + " them in the city.";
 
-    static final String WORLD_COMMAND_NOTICE = "SOSDET: a world map action came in during the battle and was not done."
+    static final String WORLD_COMMAND_NOTICE = "SOSDET: a world map action came in during the battle and was skipped."
             + " Do it again after the battle.";
 
     static final List<Command> ALL = List.of(

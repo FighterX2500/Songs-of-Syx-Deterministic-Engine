@@ -63,7 +63,7 @@ public final class Debug {
 
     static final String OFF_NOTICE = "is off in multiplayer.";
     static final String NO_DEV_TOOLS_NOTICE = "needs developer tools, which this session doesn't have.";
-    static final String WATCHING_NOTICE = "can't be used while you only watch: in another player's city, the panels"
+    static final String WATCHING_NOTICE = "can't be used while you watch another player's city. The panels"
             + " work in your own city only.";
     static final String NOT_NOW_NOTICE = "can't be sent now (the game is loading or a step is running). Try again.";
 

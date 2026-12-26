@@ -1188,7 +1188,7 @@ final class Session {
                 a.reopen = true; // the owner's reload would lose every other view too: all reload together
                 for (View o : views) {
                     if (assaultView(o, a)) {
-                        endView(o.viewer, step, View.DESYNC, "The assault's view reloads.");
+                        endView(o.viewer, step, View.DESYNC, "The assault's view is reloading.");
                     }
                 }
             }

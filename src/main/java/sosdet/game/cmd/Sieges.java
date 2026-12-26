@@ -178,7 +178,7 @@ public final class Sieges {
     public static String termsRefusal(int kind, int percent, int[] people) {
         sosdet.Assault a = Engine.assaultTaken();
         if (a == null || a.chooser != FACTIONS.player().index()) {
-            return "There is no throne of yours to decide on.";
+            return "You haven't taken a throne to decide on.";
         }
         return AssaultTerms.refusal(kind, percent, people);
     }
@@ -432,7 +432,7 @@ public final class Sieges {
             return "The assault on your capital has begun.";
         }
         if (Hooks.worldPrompt() != null && Hooks.worldPromptHuman() == f.index()) {
-            return "A battle question for you is open: answer it first.";
+            return "You have an open battle question. Answer it first.";
         }
         return null;
     }

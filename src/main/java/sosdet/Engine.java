@@ -1584,7 +1584,7 @@ public final class Engine {
             return "The player at this PC can't be frozen.";
         }
         if (slot < 0 || slot >= Session.SLOTS || !s.isHuman(slot)) {
-            return "Slot " + slot + " is not a player's.";
+            return "Slot " + slot + " doesn't belong to a player.";
         }
         if (s.iced(slot) || s.freezing[slot]) {
             return "That player is frozen already.";
@@ -1596,7 +1596,7 @@ public final class Engine {
             return "The game has already started.";
         }
         if (s.city().lastReport(slot) == null) {
-            return "This campaign was saved by an older version, which keeps no report of that player's city to freeze."
+            return "This campaign was saved by an older version, so it doesn't have the report needed to freeze that player's city."
                     + " Remove the player or wait for them instead.";
         }
         return null;
@@ -1615,7 +1615,7 @@ public final class Engine {
             return "The player at this PC can't be removed.";
         }
         if (slot < 0 || slot >= Session.SLOTS || !s.isHuman(slot)) {
-            return "Slot " + slot + " is not a player's.";
+            return "Slot " + slot + " doesn't belong to a player.";
         }
         if (s.retired(slot) || s.removing[slot]) {
             return "That player is already removed.";
@@ -1634,12 +1634,12 @@ public final class Engine {
     private static String battleRefusal(Session s, int slot) {
         OwnBattle b = s.battle;
         if (b != null && b.awaiting && b.human == slot) {
-            return "the battle of step " + b.step + " waits for the battle save of slot " + slot
-                    + "'s PC, which can't come; return to the last save instead";
+            return "the battle of step " + b.step + " is waiting for a battle save from slot " + slot
+                    + "'s PC, which can't send it. Return to the last save instead.";
         }
         if (s.ai().commandPendingFrom(s.pcOf(slot), sosdet.game.cmd.WorldBattles::isEngage)) {
             // that battle would wait for a battle save from the PC that is gone
-            return "slot " + slot + "'s PC engaged a battle that is still to begin; return to the last save instead";
+            return "slot " + slot + "'s PC engaged in a battle that hasn't begun yet. Return to the last save instead.";
         }
         return null;
     }

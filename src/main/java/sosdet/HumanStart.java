@@ -89,7 +89,7 @@ public final class HumanStart {
         for (int i = 0; i < otherTx.length; i++) {
             double d = Math.hypot(tx - otherTx[i], ty - otherTy[i]);
             if (d < MIN_DISTANCE) {
-                return String.format(Locale.ROOT, "%.1f tiles from another player's location; at least %.0f", d,
+                return String.format(Locale.ROOT, "%.1f tiles from another player's location; the minimum is %.0f", d,
                         MIN_DISTANCE);
             }
         }

@@ -171,7 +171,7 @@ public final class GameStations extends Savable {
             return null;
         }
         return "Stationed in " + FACTIONS.getByIndex(book.host(i)).name
-                + "'s city. Bring its divisions out to the camp first: Leave for the camp, near an entry point of the city.";
+                + "'s city. Bring its divisions out to the camp first, with Leave for the camp, near an entry point of the city.";
     }
 
     /** Why world division {@code d} can't be recalled or moved to another army now, or null (owner, 2026-11-19). */
@@ -180,7 +180,7 @@ public final class GameStations extends Savable {
             return null;
         }
         return "Stationed in " + FACTIONS.getByIndex(book.host(record(d.army()))).name
-                + "'s city. Bring it out to the camp first: Leave for the camp, near an entry point of the city.";
+                + "'s city. Bring it out to the camp first, with Leave for the camp, near an entry point of the city.";
     }
 
     /**
@@ -243,7 +243,7 @@ public final class GameStations extends Savable {
             return "This army isn't stationed.";
         }
         if (FACTIONS.player().index() != book.owner(i)) {
-            return "Only the army's player can give its command.";
+            return "Only the army's player can give command of it to someone else.";
         }
         return null;
     }
